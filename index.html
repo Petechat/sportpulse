@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SportPulse Tab — Résultats Sportifs en Direct</title>
+  <title>SportPulse Tab — Résultats Sportifs & WEC Dashboard</title>
 
   <!-- Balises PWA pour installation plein écran sur Tablette Android -->
   <meta name="theme-color" content="#0E1117" />
@@ -111,21 +111,19 @@
         <span class="text-[10px] font-extrabold tracking-wider uppercase mt-1.5 text-slate-500 dark:text-slate-400">Pulse</span>
       </div>
 
-      <nav id="nav-rail" class="flex-1 flex flex-col items-center gap-1.5 w-full px-2 overflow-y-auto custom-scroll">
-        <!-- Généré par JS -->
-      </nav>
+      <nav id="nav-rail" class="flex-1 flex flex-col items-center gap-1.5 w-full px-2 overflow-y-auto custom-scroll"></nav>
 
-      <!-- Indicateur API Live + Bouton Installer PWA -->
-      <div class="mt-2 pt-2.5 border-t border-m3-outlineLight dark:border-m3-outlineDark w-full flex flex-col items-center gap-2">
+      <div class="mt-2 pt-2.5 border-t border-m3-outlineLight dark:border-m3-outlineDark w-full flex flex-col items-center gap-1.5">
+        <button onclick="openApiKeysModal()" title="Configurer OpenWEC & WEC API"
+          class="m3-touch flex flex-col items-center gap-0.5 p-1.5 rounded-2xl hover:bg-m3-surfaceHighLight dark:hover:bg-m3-surfaceHighDark transition">
+          <span class="material-symbols-outlined text-red-500 text-[20px]">key</span>
+          <span class="text-[10px] font-semibold text-slate-600 dark:text-slate-300">API WEC</span>
+        </button>
         <button onclick="openPwaModal()" title="Installer sur Tablette Android (PWA)"
-          class="m3-touch flex flex-col items-center gap-0.5 p-2 rounded-2xl hover:bg-m3-surfaceHighLight dark:hover:bg-m3-surfaceHighDark transition">
-          <span class="material-symbols-outlined text-blue-500 text-[22px]">install_mobile</span>
+          class="m3-touch flex flex-col items-center gap-0.5 p-1.5 rounded-2xl hover:bg-m3-surfaceHighLight dark:hover:bg-m3-surfaceHighDark transition">
+          <span class="material-symbols-outlined text-blue-500 text-[20px]">install_mobile</span>
           <span class="text-[10px] font-semibold text-blue-600 dark:text-blue-400">Installer</span>
         </button>
-        <div id="api-status-badge" class="flex items-center gap-1 text-[9px] font-bold text-emerald-500" title="Connecté : ESPN, TheSportsDB, Jolpica-F1, OpenF1, ScoreBat & Flux RSS FR">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-          <span>6 API LIVE</span>
-        </div>
       </div>
     </aside>
 
@@ -139,12 +137,12 @@
         <div class="flex flex-wrap items-center justify-between gap-2.5">
 
           <!-- Recherche globale -->
-          <div class="relative flex-1 min-w-[220px] max-w-md">
+          <div class="relative flex-1 min-w-[200px] max-w-md">
             <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">search</span>
             <input
               id="search-input"
               type="text"
-              placeholder="Ex: Ping pong, Top 14, F1, WEC, Serie A, NHL, Lebrun..."
+              placeholder="Ex: WEC, Natation, Volley, Ping pong, Top 14, Ligue 2..."
               class="w-full pl-11 pr-9 py-2 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-sm text-slate-900 dark:text-slate-100 placeholder-slate-500 dark:placeholder-slate-400 border border-transparent focus:border-m3-primaryLight dark:focus:border-m3-primaryDark focus:outline-none transition"
             />
             <button id="clear-search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-0.5 rounded-full">
@@ -186,21 +184,17 @@
         </div>
       </header>
 
-      <!-- =================================================================== -->
       <!-- 3A. VUE MASTER-DETAIL (En direct / Résultats / Favoris / Recherche) -->
-      <!-- =================================================================== -->
       <main id="view-master-detail" class="flex-1 flex min-h-0 overflow-hidden relative">
         <section id="master-pane" class="w-full lg:w-[44%] xl:w-[42%] flex flex-col border-r border-m3-outlineLight dark:border-m3-outlineDark bg-m3-bgLight dark:bg-m3-bgDark min-h-0">
           <div id="master-subbar" class="px-4 pt-3 pb-2 shrink-0 space-y-2.5 border-b border-m3-outlineLight/60 dark:border-m3-outlineDark/60"></div>
-          <div id="matches-list" class="flex-1 overflow-y-auto custom-scroll px-3 sm:px-4 py-3 pb-24 md:pb-6 space-y-4"></div>
+          <div id="matches-list" class="flex-1 overflow-y-auto custom-scroll px-3 sm:px-4 py-3 pb-24 md:pb-6 space-y-3"></div>
         </section>
 
         <section id="detail-pane" class="hidden lg:flex flex-1 flex-col bg-m3-surfaceLight dark:bg-m3-surfaceDark min-h-0 overflow-hidden absolute inset-0 lg:static z-20"></section>
       </main>
 
-      <!-- =================================================================== -->
-      <!-- 3B. VUE CALENDRIER (Vrai mois courant + Filtres multi-critères)     -->
-      <!-- =================================================================== -->
+      <!-- 3B. VUE CALENDRIER -->
       <main id="view-calendar" class="hidden flex-1 flex-col min-h-0 overflow-hidden bg-m3-bgLight dark:bg-m3-bgDark">
         <div id="calendar-filters" class="shrink-0 bg-m3-surfaceLight dark:bg-m3-surfaceDark border-b border-m3-outlineLight dark:border-m3-outlineDark px-4 py-3"></div>
         <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
@@ -209,9 +203,7 @@
         </div>
       </main>
 
-      <!-- =================================================================== -->
-      <!-- 3C. VUE ACTUS & RÉSUMÉS FR (L'Équipe, Endurance-Info, Motorsport)   -->
-      <!-- =================================================================== -->
+      <!-- 3C. VUE ACTUS & RÉSUMÉS FR (Regroupées + Filtres multi-sélection) -->
       <main id="view-news" class="hidden flex-1 min-h-0 overflow-hidden relative bg-m3-bgLight dark:bg-m3-bgDark">
         <section id="news-list-pane" class="w-full lg:w-[45%] xl:w-[43%] flex flex-col border-r border-m3-outlineLight dark:border-m3-outlineDark min-h-0">
           <div id="news-subbar" class="px-4 pt-3 pb-2.5 shrink-0 space-y-2.5 bg-m3-surfaceLight dark:bg-m3-surfaceDark border-b border-m3-outlineLight dark:border-m3-outlineDark"></div>
@@ -219,6 +211,9 @@
         </section>
         <section id="news-detail-pane" class="hidden lg:flex flex-1 flex-col bg-m3-surfaceLight dark:bg-m3-surfaceDark min-h-0 overflow-hidden absolute inset-0 lg:static z-20"></section>
       </main>
+
+      <!-- 3D. VUE FIA WEC DASHBOARD (OpenWEC + WEC API + Simulateur) -->
+      <main id="view-wec" class="hidden flex-1 flex-col min-h-0 overflow-y-auto custom-scroll bg-m3-bgLight dark:bg-m3-bgDark p-4 sm:p-6 pb-24 md:pb-8"></main>
     </div>
 
     <!-- Navigation Mobile (< md) -->
@@ -245,7 +240,7 @@
       <div class="px-6 py-3 bg-m3-bgLight dark:bg-m3-bgDark border-b border-m3-outlineLight dark:border-m3-outlineDark space-y-3">
         <div class="relative">
           <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[19px]">search</span>
-          <input id="fav-manager-search" type="text" placeholder="Filtrer un sport, une ligue (Serie A, Top 14, WEC, IndyCar...) ou un club..."
+          <input id="fav-manager-search" type="text" placeholder="Filtrer un sport (Natation, Volley...), une ligue (WEC, Top 14...) ou un club..."
             class="w-full pl-10 pr-4 py-2 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceHighDark text-sm border border-m3-outlineLight dark:border-m3-outlineDark focus:outline-none focus:border-blue-500" />
         </div>
         <div id="fav-manager-tabs" class="flex gap-2"></div>
@@ -255,7 +250,54 @@
   </div>
 
   <!-- ======================================================================= -->
-  <!-- MODALE 2 : GUIDE INSTALLATION PWA TABLETTE ANDROID                      -->
+  <!-- MODALE 2 : CLÉS API ENDURANCE (OPENWEC & WEC API BLACKTOP)              -->
+  <!-- ======================================================================= -->
+  <div id="apikeys-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark shadow-2xl overflow-hidden p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="material-symbols-outlined text-red-500 text-[26px]">key</span>
+          <div>
+            <h3 class="text-lg font-extrabold">Clés API Endurance (WEC)</h3>
+            <p class="text-xs text-slate-500">Stockées uniquement sur votre appareil (localStorage)</p>
+          </div>
+        </div>
+        <button onclick="closeApiKeysModal()" class="w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="p-3.5 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="font-bold text-sm">WEC API (ocblacktop.com)</label>
+            <a href="https://ocblacktop.com/api/wec" target="_blank" rel="noopener noreferrer" class="text-blue-500 font-semibold hover:underline">Obtenir clé gratuite (7500 req/mois) ↗</a>
+          </div>
+          <p class="text-slate-500">Calendrier WEC depuis 2012, classements Hypercar & LMGT3 (pilotes, équipes, constructeurs).</p>
+          <input id="input-blacktop-key" type="password" placeholder="Collez votre x-api-key Blacktop..."
+            class="w-full px-3.5 py-2 rounded-xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-sm focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="font-bold text-sm">OpenWEC API (api.openwec.com)</label>
+            <a href="https://api.openwec.com/docs" target="_blank" rel="noopener noreferrer" class="text-blue-500 font-semibold hover:underline">Swagger / Demander une clé ↗</a>
+          </div>
+          <p class="text-slate-500">Données live & historiques WEC, ELMS, ALMS, Le Mans Cup, IMSA (relais, stints, race control).</p>
+          <input id="input-openwec-key" type="password" placeholder="Collez votre clé OpenWEC..."
+            class="w-full px-3.5 py-2 rounded-xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-sm focus:outline-none focus:border-blue-500" />
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeApiKeysModal()" class="px-4 py-2 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-xs font-bold">Fermer</button>
+        <button onclick="saveApiKeys()" class="px-5 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Enregistrer & Synchroniser</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODALE 3 : GUIDE INSTALLATION PWA TABLETTE ANDROID                      -->
   <!-- ======================================================================= -->
   <div id="pwa-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-lg rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark shadow-2xl overflow-hidden p-6">
@@ -268,14 +310,10 @@
           <span class="material-symbols-outlined">close</span>
         </button>
       </div>
-      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
-        Cette application est prête pour fonctionner en <strong>PWA</strong> en plein écran sur votre tablette Android avec 6 sources sportives gratuites en direct :
-      </p>
       <ol class="space-y-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200 mb-5 list-decimal pl-5">
         <li>Hébergez ce fichier en tant que <code>index.html</code> sur votre dépôt <strong>GitHub Pages</strong>.</li>
         <li>Ouvrez le lien dans <strong>Google Chrome</strong> sur votre tablette Android.</li>
         <li>Appuyez sur le menu <strong>⋮</strong> en haut à droite puis sur <strong>« Ajouter à l'écran d'accueil / Installer l'application »</strong>.</li>
-        <li>SportPulse Tab s'ouvrira comme une vraie application Android plein écran !</li>
       </ol>
       <div class="flex justify-end gap-2">
         <button id="btn-native-install" onclick="triggerNativeInstall()" class="hidden px-4 py-2 rounded-full bg-blue-600 text-white text-xs font-bold">Installer maintenant</button>
@@ -291,7 +329,7 @@
   </div>
 
   <!-- ======================================================================= -->
-  <!-- MOTEUR APPLICATIF : ESPN + THESPORTSDB + JOLPICA/OPENF1 + SCOREBAT + RSS-->
+  <!-- MOTEUR APPLICATIF COMPLET                                               -->
   <!-- ======================================================================= -->
   <script>
     // -------------------------------------------------------------------------
@@ -299,14 +337,13 @@
     // -------------------------------------------------------------------------
     (function initPwaManifest() {
       const manifest = {
-        name: 'SportPulse Tab — Résultats Sportifs',
+        name: 'SportPulse Tab — Résultats Sportifs & WEC',
         short_name: 'SportPulse',
         start_url: '.',
         display: 'standalone',
         orientation: 'landscape',
         background_color: '#0E1117',
         theme_color: '#0E1117',
-        description: 'Résultats sportifs en direct, classements, vidéos et actus FR pour tablette Android.'
       };
       const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
       document.getElementById('pwa-manifest').href = URL.createObjectURL(blob);
@@ -318,7 +355,6 @@
       deferredInstallPrompt = e;
       document.getElementById('btn-native-install').classList.remove('hidden');
     });
-
     function triggerNativeInstall() {
       if (!deferredInstallPrompt) return;
       deferredInstallPrompt.prompt();
@@ -327,7 +363,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // 2. CATALOGUE ÉTENDU DES SPORTS, COMPÉTITIONS & FLUX RSS FR
+    // 2. CATALOGUE DES SPORTS (AVEC NATATION & VOLLEY), COMPÉTITIONS & RSS FR
     // -------------------------------------------------------------------------
     const SPORTS = [
       { id: 'football',     name: 'Football',        icon: 'sports_soccer',      color: '#10B981', dotClass: 'bg-emerald-500' },
@@ -335,6 +371,8 @@
       { id: 'basket',       name: 'Basket',          icon: 'sports_basketball',  color: '#F97316', dotClass: 'bg-orange-500' },
       { id: 'rugby',        name: 'Rugby',           icon: 'sports_rugby',       color: '#8B5CF6', dotClass: 'bg-violet-500' },
       { id: 'tennis',       name: 'Tennis',          icon: 'sports_tennis',      color: '#EAB308', dotClass: 'bg-yellow-500' },
+      { id: 'volley',       name: 'Volley',          icon: 'sports_volleyball',  color: '#F59E0B', dotClass: 'bg-amber-500' },
+      { id: 'swimming',     name: 'Natation',        icon: 'pool',               color: '#0EA5E9', dotClass: 'bg-sky-500' },
       { id: 'hockey',       name: 'Hockey',          icon: 'sports_hockey',      color: '#38BDF8', dotClass: 'bg-sky-400' },
       { id: 'table_tennis', name: 'Tennis de table', icon: 'sports_tennis',      color: '#06B6D4', dotClass: 'bg-cyan-500' },
       { id: 'handball',     name: 'Handball',        icon: 'sports_handball',    color: '#3B82F6', dotClass: 'bg-blue-500' },
@@ -342,9 +380,8 @@
       { id: 'mma',          name: 'Combat / MMA',    icon: 'sports_mma',         color: '#F43F5E', dotClass: 'bg-rose-500' },
     ];
 
-    // Pack 100% Sans Clé : Extension complète ESPN + TheSportsDB + Jolpica/OpenF1
     const COMPETITIONS = [
-      // Football (ESPN étendu + TSDB National)
+      // Football
       { id: 'ligue1',     sportId: 'football',   name: 'Ligue 1 McDonald\'s',     aliases: ['ligue 1', 'l1', 'france', 'foot', 'football'], country: 'France',     api: 'espn', espnSport: 'soccer',     espnLeague: 'fra.1',            freeStream: null },
       { id: 'ligue2',     sportId: 'football',   name: 'Ligue 2 BKT',             aliases: ['ligue 2', 'l2'],                               country: 'France',     api: 'espn', espnSport: 'soccer',     espnLeague: 'fra.2',            freeStream: null },
       { id: 'cdf',        sportId: 'football',   name: 'Coupe de France',         aliases: ['coupe de france', 'cdf'],                      country: 'France',     api: 'espn', espnSport: 'soccer',     espnLeague: 'fra.coupe_de_france', freeStream: { provider: 'France TV (Matchs sélectionnés)', url: 'https://www.france.tv/sport/football/coupe-de-france/' } },
@@ -358,7 +395,7 @@
       { id: 'bundesliga', sportId: 'football',   name: 'Bundesliga',              aliases: ['bundesliga', 'allemagne'],                     country: 'Allemagne',  api: 'espn', espnSport: 'soccer',     espnLeague: 'ger.1',            freeStream: null },
       { id: 'mls',        sportId: 'football',   name: 'MLS',                     aliases: ['mls', 'usa soccer'],                           country: 'USA',        api: 'espn', espnSport: 'soccer',     espnLeague: 'usa.1',            freeStream: null },
 
-      // Sport Auto (ESPN F1/IndyCar/NASCAR + Jolpica/OpenF1 + TSDB Endurance)
+      // Sport Auto
       { id: 'f1',         sportId: 'motorsport', name: 'Formule 1',               aliases: ['f1', 'formula 1', 'sport auto', 'grand prix'], country: 'Monde',      api: 'espn', espnSport: 'racing',     espnLeague: 'f1',               freeStream: null },
       { id: 'wec',        sportId: 'motorsport', name: 'FIA WEC (Endurance)',     aliases: ['wec', 'le mans', 'hypercar', 'endurance'],     country: 'Monde',      api: 'tsdb', tsdbId: '4413',                                           freeStream: { provider: 'YouTube FIA WEC (Temps forts)', url: 'https://www.youtube.com/@FIAWEC' } },
       { id: 'gtwc',       sportId: 'motorsport', name: 'GT World Challenge',      aliases: ['gtwc', 'gt world', 'gt3'],                     country: 'Europe',     api: 'tsdb', tsdbId: '4484',                                           freeStream: { provider: 'YouTube GTWorld (Gratuit)', url: 'https://www.youtube.com/@GTWorld' } },
@@ -367,15 +404,18 @@
       { id: 'indycar',    sportId: 'motorsport', name: 'IndyCar Series',          aliases: ['indycar', 'indy 500'],                         country: 'USA',        api: 'espn', espnSport: 'racing',     espnLeague: 'irl',              freeStream: null },
       { id: 'nascar',     sportId: 'motorsport', name: 'NASCAR Cup Series',       aliases: ['nascar'],                                      country: 'USA',        api: 'espn', espnSport: 'racing',     espnLeague: 'nascar-premier',   freeStream: null },
 
-      // Rugby (ESPN étendu)
+      // Rugby
       { id: 'top14',      sportId: 'rugby',      name: 'Top 14',                  aliases: ['top 14', 'rugby', 'top14'],                    country: 'France',     api: 'espn', espnSport: 'rugby',      espnLeague: '270559',           freeStream: null },
       { id: 'championsr', sportId: 'rugby',      name: 'Champions Cup (Rugby)',   aliases: ['champions cup', 'epcr', 'rugby europe'],       country: 'Europe',     api: 'espn', espnSport: 'rugby',      espnLeague: '271937',           freeStream: { provider: 'France TV (Matchs sélectionnés)', url: 'https://www.france.tv/sport/rugby/champions-cup/' } },
       { id: 'sixnations', sportId: 'rugby',      name: 'Tournoi des 6 Nations',   aliases: ['6 nations', 'six nations'],                    country: 'Europe',     api: 'espn', espnSport: 'rugby',      espnLeague: '180659',           freeStream: { provider: 'France TV (Gratuit)', url: 'https://www.france.tv/sport/rugby/tournoi-des-six-nations/' } },
 
-      // Basket, Tennis (ATP+WTA), Hockey (NHL), Ping-Pong, Handball, Cyclisme, MMA
+      // Basket, Tennis, Volley, Natation, Hockey, Ping-Pong, Handball, Cyclisme, MMA
       { id: 'nba',        sportId: 'basket',       name: 'NBA',                   aliases: ['nba', 'basket', 'basketball'],                 country: 'USA',        api: 'espn', espnSport: 'basketball', espnLeague: 'nba',              freeStream: null },
       { id: 'atp',        sportId: 'tennis',       name: 'ATP Tour',              aliases: ['atp', 'tennis'],                               country: 'Monde',      api: 'espn', espnSport: 'tennis',     espnLeague: 'atp',              freeStream: null },
       { id: 'wta',        sportId: 'tennis',       name: 'WTA Tour',              aliases: ['wta', 'tennis feminin'],                       country: 'Monde',      api: 'espn', espnSport: 'tennis',     espnLeague: 'wta',              freeStream: null },
+      { id: 'volley_fr',  sportId: 'volley',       name: 'Marmara SpikeLigue',    aliases: ['volley', 'volleyball', 'spikeligue', 'ligue a'], country: 'France',   api: 'tsdb', tsdbId: '4963',                                           freeStream: { provider: 'LNV TV / YouTube Volley', url: 'https://www.youtube.com/@VolleyballWorld' } },
+      { id: 'volley_cev', sportId: 'volley',       name: 'CEV Champions League',  aliases: ['cev', 'volley europe'],                        country: 'Europe',     api: 'tsdb', tsdbId: '4966',                                           freeStream: { provider: 'YouTube European Volleyball', url: 'https://www.youtube.com/@CEVolleyball' } },
+      { id: 'swimming_w', sportId: 'swimming',     name: 'World Aquatics / FFN',  aliases: ['natation', 'swimming', 'ffn', 'marchand', 'piscine'], country: 'Monde', api: 'tsdb', tsdbId: '5085',                                         freeStream: { provider: 'YouTube World Aquatics', url: 'https://www.youtube.com/@WorldAquatics' } },
       { id: 'nhl',        sportId: 'hockey',       name: 'NHL (Hockey)',          aliases: ['nhl', 'hockey', 'glace'],                      country: 'USA/CAN',    api: 'espn', espnSport: 'hockey',     espnLeague: 'nhl',              freeStream: null },
       { id: 'wtt',        sportId: 'table_tennis', name: 'WTT (Tennis de table)', aliases: ['ping pong', 'ping-pong', 'pingpong', 'tennis de table', 'table tennis', 'wtt', 'ittf', 'lebrun'], country: 'Monde', api: 'tsdb', tsdbId: '5076', freeStream: { provider: 'YouTube WTT Officiel (Direct Gratuit)', url: 'https://www.youtube.com/@WTTGlobal' } },
       { id: 'starligue',  sportId: 'handball',     name: 'Liqui Moly StarLigue',  aliases: ['hand', 'handball', 'starligue'],               country: 'France',     api: 'tsdb', tsdbId: '4909',                                           freeStream: null },
@@ -383,21 +423,65 @@
       { id: 'ufc',        sportId: 'mma',          name: 'UFC (MMA)',             aliases: ['ufc', 'mma', 'combat'],                        country: 'Monde',      api: 'espn', espnSport: 'mma',        espnLeague: 'ufc',              freeStream: null },
     ];
 
-    // Flux RSS Sportifs FR (via rss2json, 100% sans clé)
     const RSS_FEEDS = [
-      { id: 'lequipe_une',    label: "L'Équipe — À la une",          source: "L'Équipe",       icon: 'newspaper',          url: 'https://dwh.lequipe.fr/api/edito/rss?path=/' },
-      { id: 'endurance_info', label: 'Endurance (WEC / ELMS / GT)',  source: 'Endurance-Info', icon: 'sports_motorsports', url: 'https://www.endurance-info.com/rss.xml' },
-      { id: 'motorsport_fr',  label: 'Motorsport.com (F1 / Moto)',   source: 'Motorsport.com', icon: 'speed',              url: 'https://fr.motorsport.com/rss/all/news/' },
-      { id: 'lequipe_foot',   label: "L'Équipe — Football",          source: "L'Équipe",       icon: 'sports_soccer',      url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Football/' },
-      { id: 'lequipe_auto',   label: "L'Équipe — Sport Auto",        source: "L'Équipe",       icon: 'directions_car',     url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Sport-auto/' },
-      { id: 'lequipe_ping',   label: "L'Équipe — Tennis de table",   source: "L'Équipe",       icon: 'sports_tennis',      url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Tennis-de-table/' },
-      { id: 'lequipe_rugby',  label: "L'Équipe — Rugby",             source: "L'Équipe",       icon: 'sports_rugby',       url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Rugby/' },
+      { id: 'lequipe_une',    label: "À la une",           source: "L'Équipe",           icon: 'newspaper',          url: 'https://dwh.lequipe.fr/api/edito/rss?path=/' },
+      { id: 'endurance_mag',  label: 'Endurance Mag',      source: 'Endurance Magazine', icon: 'sports_motorsports', url: 'https://endurancemag.fr/feed/' },
+      { id: 'motorsport_wec', label: 'WEC / Endurance',    source: 'Motorsport.com',     icon: 'flag',               url: 'https://fr.motorsport.com/rss/wec/news/' },
+      { id: 'sportscar365',   label: 'GTWC / IMSA',        source: 'Sportscar365',       icon: 'emoji_events',       url: 'https://sportscar365.com/feed/' },
+      { id: 'motorsport_fr',  label: 'F1 / Auto',          source: 'Motorsport.com',     icon: 'speed',              url: 'https://fr.motorsport.com/rss/all/news/' },
+      { id: 'lequipe_foot',   label: "Football",           source: "L'Équipe",           icon: 'sports_soccer',      url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Football/' },
+      { id: 'lequipe_rugby',  label: "Rugby",              source: "L'Équipe",           icon: 'sports_rugby',       url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Rugby/' },
+      { id: 'lequipe_nat',    label: "Natation",           source: "L'Équipe",           icon: 'pool',               url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Natation/' },
+      { id: 'lequipe_volley', label: "Volley",             source: "L'Équipe",           icon: 'sports_volleyball',  url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Volley-ball/' },
+      { id: 'lequipe_ping',   label: "Ping-Pong",          source: "L'Équipe",           icon: 'sports_tennis',      url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Tennis-de-table/' },
     ];
 
     const DEFAULT_DAILY_COMPS = ['ligue1', 'ligue2', 'pl', 'ucl', 'uel', 'seriea', 'bundesliga', 'top14', 'nba', 'f1', 'atp', 'nhl'];
 
+    // Données de référence FIA WEC 2026 (utilisées si aucune clé API Blacktop/OpenWEC n'est encore configurée)
+    const WEC_FALLBACK_2026 = {
+      sourceLabel: 'Données de référence WEC 2026 (ajoutez une clé WEC API / OpenWEC pour le direct)',
+      calendar: [
+        { round: 1, name: 'Qatar 1812 km', circuit: 'Lusail International Circuit', date: '2026-03-28', status: 'finished', winnerHypercar: '#51 Ferrari AF Corse', winnerGT3: '#92 Manthey Porsche' },
+        { round: 2, name: '6 Heures d\'Imola', circuit: 'Autodromo Enzo e Dino Ferrari', date: '2026-04-19', status: 'finished', winnerHypercar: '#50 Ferrari AF Corse', winnerGT3: '#46 Team WRT BMW' },
+        { round: 3, name: '6 Heures de Spa-Francorchamps', circuit: 'Circuit de Spa-Francorchamps', date: '2026-05-09', status: 'finished', winnerHypercar: '#6 Porsche Penske', winnerGT3: '#59 United Autosports' },
+        { round: 4, name: '24 Heures du Mans', circuit: 'Circuit de la Sarthe', date: '2026-06-13', status: 'finished', winnerHypercar: '#83 AF Corse Ferrari', winnerGT3: '#91 Manthey EMA' },
+        { round: 5, name: '6 Heures de São Paulo', circuit: 'Interlagos', date: '2026-07-12', status: 'finished', winnerHypercar: '#8 Toyota Gazoo Racing', winnerGT3: '#27 Heart of Racing' },
+        { round: 6, name: 'Lone Star Le Mans (COTA)', circuit: 'Circuit of the Americas', date: '2026-09-06', status: 'finished', winnerHypercar: '#20 BMW M Team WRT', winnerGT3: '#54 Vista AF Corse' },
+        { round: 7, name: '6 Heures de Fuji', circuit: 'Fuji Speedway', date: '2026-09-27', status: 'finished', winnerHypercar: '#7 Toyota Gazoo Racing', winnerGT3: '#81 TF Sport Corvette' },
+        { round: 8, name: '8 Heures de Bahreïn', circuit: 'Bahrain International Circuit', date: '2026-11-07', status: 'finished', winnerHypercar: '#51 Ferrari AF Corse', winnerGT3: '#92 Manthey Porsche' },
+      ],
+      hypercarDrivers: [
+        { pos: 1, name: 'Pier Guidi / Calado / Giovinazzi', team: 'Ferrari AF Corse #51', car: 'Ferrari 499P', pts: 158 },
+        { pos: 2, name: 'Estre / Lotterer / Vanthoor', team: 'Porsche Penske #6', car: 'Porsche 963', pts: 146 },
+        { pos: 3, name: 'Fuoco / Molina / Nielsen', team: 'Ferrari AF Corse #50', car: 'Ferrari 499P', pts: 139 },
+        { pos: 4, name: 'Buemi / Hartley / Hirakawa', team: 'Toyota Gazoo Racing #8', car: 'Toyota GR010', pts: 124 },
+        { pos: 5, name: 'Conway / Kobayashi / De Vries', team: 'Toyota Gazoo Racing #7', car: 'Toyota GR010', pts: 112 },
+        { pos: 6, name: 'Rast / Frijns / Van der Linde', team: 'BMW M Team WRT #20', car: 'BMW M Hybrid V8', pts: 94 },
+        { pos: 7, name: 'Milesi / Chatin / Habsburg', team: 'Alpine Endurance #35', car: 'Alpine A424', pts: 76 },
+        { pos: 8, name: 'Vergne / Jensen / Di Resta', team: 'Peugeot TotalEnergies #93', car: 'Peugeot 9X8', pts: 62 },
+      ],
+      hypercarManufacturers: [
+        { pos: 1, name: 'Ferrari', pts: 218, color: '#DC2626' },
+        { pos: 2, name: 'Porsche', pts: 196, color: '#F59E0B' },
+        { pos: 3, name: 'Toyota', pts: 184, color: '#EF4444' },
+        { pos: 4, name: 'BMW', pts: 128, color: '#2563EB' },
+        { pos: 5, name: 'Cadillac', pts: 109, color: '#EAB308' },
+        { pos: 6, name: 'Alpine', pts: 95, color: '#3B82F6' },
+        { pos: 7, name: 'Peugeot', pts: 78, color: '#10B981' },
+      ],
+      lmgt3Teams: [
+        { pos: 1, name: 'Manthey PureRxcing #92', car: 'Porsche 911 GT3 R', pts: 148 },
+        { pos: 2, name: 'Team WRT #46', car: 'BMW M4 GT3', pts: 131 },
+        { pos: 3, name: 'Vista AF Corse #54', car: 'Ferrari 296 GT3', pts: 119 },
+        { pos: 4, name: 'Heart of Racing #27', car: 'Aston Martin Vantage GT3', pts: 104 },
+        { pos: 5, name: 'United Autosports #59', car: 'McLaren 720S GT3', pts: 92 },
+        { pos: 6, name: 'TF Sport #81', car: 'Corvette Z06 GT3.R', pts: 84 },
+      ],
+    };
+
     // -------------------------------------------------------------------------
-    // 3. UTILITAIRES DE DATE
+    // 3. UTILITAIRES DE DATE & CLÉS API
     // -------------------------------------------------------------------------
     function toIsoDate(d) {
       const y = d.getFullYear();
@@ -405,29 +489,33 @@
       const day = String(d.getDate()).padStart(2, '0');
       return `${y}-${m}-${day}`;
     }
-
     function toEspnDate(iso) { return iso.replace(/-/g, ''); }
-
     function formatDateFr(iso) {
       if (!iso) return '';
       const [y, m, d] = iso.split('-').map(Number);
       return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
     }
-
     function formatTimeLocal(isoTimestamp) {
       if (!isoTimestamp) return '--:--';
       const d = new Date(isoTimestamp);
       if (isNaN(d.getTime())) return isoTimestamp.slice(0, 5);
       return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     }
-
     const TODAY_ISO = toIsoDate(new Date());
+
+    const API_KEYS_STORAGE = 'sportpulse_wec_api_keys_v1';
+    function loadApiKeys() {
+      try {
+        const raw = localStorage.getItem(API_KEYS_STORAGE);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { blacktop: '', openwec: '' };
+    }
 
     // -------------------------------------------------------------------------
     // 4. FAVORIS MULTI-NIVEAUX (LOCALSTORAGE)
     // -------------------------------------------------------------------------
     const STORAGE_KEY = 'sportpulse_live_favs_v3';
-
     function loadFavorites() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -473,14 +561,24 @@
       selectedCompOverview: null,
       standingsCache: {},
       summaryCache: {},
+      openF1Cache: null,
+      scoreBatCache: null,
+      rssCache: {},
+      collapsedGroups: new Set(),
 
-      // Nouvelles caches Pack Sans Clé
-      openF1Cache: null,            // { session, weather }
-      scoreBatCache: null,          // Array of video highlights
-      rssCache: {},                 // feedId -> Array of articles
+      // WEC Dashboard & API Keys
+      apiKeys: loadApiKeys(),
+      wecData: null,
+      wecTab: 'standings', // 'standings' | 'calendar' | 'simulator'
+      wecClass: 'hypercar', // 'hypercar' | 'lmgt3'
+      wecSimWinner: 0,
+      wecSimSecond: 1,
+      wecSimThird: 2,
+      wecSimDoublePts: false,
+      isLoadingWec: false,
 
       favs: loadFavorites(),
-      activeView: 'results',        // 'live' | 'results' | 'calendar' | 'news' | 'favorites' | 'sport:<id>'
+      activeView: 'results', // 'live' | 'results' | 'calendar' | 'news' | 'wec' | 'favorites' | 'sport:<id>'
       activeDate: TODAY_ISO,
       resultsSportFilter: 'all',
       favFilterChip: 'all',
@@ -489,7 +587,7 @@
       isLoadingDetail: false,
       isSearchingRemote: false,
       selectedEventId: null,
-      activeDetailTab: 'summary',   // 'summary' | 'stats' | 'standings'
+      activeDetailTab: 'summary',
       mobileDetailOpen: false,
 
       // Calendrier
@@ -504,9 +602,10 @@
       calEvents: [],
       isLoadingCal: false,
 
-      // Actus FR (RSS)
-      activeRssFeed: 'lequipe_une',
-      selectedArticleIdx: 0,
+      // Actus FR (toutes chargées d'un coup + badges multi-sélection)
+      selectedRssFeeds: new Set(), // vide = Toutes les sources
+      allNewsArticles: [],
+      selectedArticleKey: null,
       isLoadingNews: false,
       mobileNewsDetailOpen: false,
 
@@ -516,7 +615,7 @@
     };
 
     // -------------------------------------------------------------------------
-    // 6. CONNECTEURS API RÉELS (ESPN, TSDB, JOLPICA-F1, OPENF1, SCOREBAT, RSS)
+    // 6. CONNECTEURS API RÉELS (ESPN, TSDB, JOLPICA, OPENF1, SCOREBAT, OPENWEC, WEC API, RSS)
     // -------------------------------------------------------------------------
     function getSport(sportId) { return SPORTS.find(s => s.id === sportId) || SPORTS[0]; }
     function getComp(compId) { return COMPETITIONS.find(c => c.id === compId) || null; }
@@ -647,54 +746,28 @@
       return items.map(raw => parseTsdbEvent(raw, comp));
     }
 
-    // --- JOLPICA-F1 (Classements officiels Pilotes & Constructeurs F1) ---
+    // --- JOLPICA-F1 & OPENF1 ---
     async function fetchJolpicaF1Standings() {
       try {
         const [drvRes, conRes] = await Promise.allSettled([
           fetch('https://api.jolpi.ca/ergast/f1/current/driverStandings.json').then(r => r.json()),
           fetch('https://api.jolpi.ca/ergast/f1/current/constructorStandings.json').then(r => r.json()),
         ]);
-
-        const drivers = drvRes.status === 'fulfilled'
-          ? (drvRes.value?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings || [])
-          : [];
-        const constructors = conRes.status === 'fulfilled'
-          ? (conRes.value?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings || [])
-          : [];
-        const season = drvRes.status === 'fulfilled'
-          ? (drvRes.value?.MRData?.StandingsTable?.season || '')
-          : '';
-
+        const drivers = drvRes.status === 'fulfilled' ? (drvRes.value?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings || []) : [];
+        const constructors = conRes.status === 'fulfilled' ? (conRes.value?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings || []) : [];
+        const season = drvRes.status === 'fulfilled' ? (drvRes.value?.MRData?.StandingsTable?.season || '') : '';
         if (!drivers.length && !constructors.length) return null;
-
         return {
           title: `Championnat du Monde F1 ${season} (Jolpica-F1)`,
           cols: ['#', 'Pilote / Écurie', 'Vic.', 'Écurie', 'Pts'],
-          rows: drivers.map(d => ({
-            pos: d.position,
-            name: `${d.Driver.givenName} ${d.Driver.familyName}`,
-            logo: '',
-            played: d.wins,
-            diff: d.Constructors?.[0]?.name || '-',
-            pts: d.points,
-          })),
+          rows: drivers.map(d => ({ pos: d.position, name: `${d.Driver.givenName} ${d.Driver.familyName}`, logo: '', played: d.wins, diff: d.Constructors?.[0]?.name || '-', pts: d.points })),
           secondaryTitle: `Classement Constructeurs F1 ${season}`,
           secondaryCols: ['#', 'Constructeur', 'Vic.', 'Nat.', 'Pts'],
-          secondaryRows: constructors.map(c => ({
-            pos: c.position,
-            name: c.Constructor.name,
-            logo: '',
-            played: c.wins,
-            diff: c.Constructor.nationality || '-',
-            pts: c.points,
-          })),
+          secondaryRows: constructors.map(c => ({ pos: c.position, name: c.Constructor.name, logo: '', played: c.wins, diff: c.Constructor.nationality || '-', pts: c.points })),
         };
-      } catch (e) {
-        return null;
-      }
+      } catch (e) { return null; }
     }
 
-    // --- OPENF1 (Météo circuit & dernière session télémétrie F1) ---
     async function fetchOpenF1Context() {
       if (state.openF1Cache) return state.openF1Cache;
       try {
@@ -705,77 +778,202 @@
         const session = sessRes.status === 'fulfilled' && Array.isArray(sessRes.value) ? sessRes.value[0] : null;
         const weatherArr = weatherRes.status === 'fulfilled' && Array.isArray(weatherRes.value) ? weatherRes.value : [];
         const weather = weatherArr.length ? weatherArr[weatherArr.length - 1] : null;
-        if (session || weather) {
-          state.openF1Cache = { session, weather };
-          return state.openF1Cache;
-        }
+        if (session || weather) { state.openF1Cache = { session, weather }; return state.openF1Cache; }
       } catch (e) {}
       return null;
     }
 
-    // --- SCOREBAT VIDEO API (Résumés vidéo officiels Football) ---
+    // --- SCOREBAT ---
     async function fetchScoreBatVideos() {
-      if (state.scoreBatCache !== null) return state.scoreBatCache;
+      if (state.scoreBatCache) return state.scoreBatCache;
       try {
         const res = await fetch('https://www.scorebat.com/video-api/v3/');
-        if (!res.ok) { state.scoreBatCache = []; return []; }
+        if (!res.ok) return [];
         const data = await res.json();
-        state.scoreBatCache = Array.isArray(data?.response) ? data.response : [];
-      } catch (e) {
-        state.scoreBatCache = [];
-      }
-      return state.scoreBatCache;
+        state.scoreBatCache = data?.response || [];
+        return state.scoreBatCache;
+      } catch (e) { return []; }
     }
 
     function findScoreBatMatch(ev, videos) {
-      if (!videos?.length || ev.sportId !== 'football') return null;
-      const h = normalizeText(ev.home.name).split(' ').filter(w => w.length > 3);
-      const a = normalizeText(ev.away.name).split(' ').filter(w => w.length > 3);
+      if (!videos?.length) return null;
+      const h = normalizeText(ev.home.name);
+      const a = normalizeText(ev.away.name);
       return videos.find(v => {
         const t = normalizeText(v.title);
-        const hitH = h.some(w => t.includes(w)) || t.includes(normalizeText(ev.home.name));
-        const hitA = a.some(w => t.includes(w)) || t.includes(normalizeText(ev.away.name));
-        return hitH && hitA;
+        return (h.length >= 3 && t.includes(h)) || (a.length >= 3 && t.includes(a));
       }) || null;
     }
 
-    // --- FLUX RSS SPORTIFS FR (L'Équipe, Endurance-Info, Motorsport.com) ---
-    async function loadRssFeed(feedId, force = false) {
-      state.activeRssFeed = feedId;
-      state.selectedArticleIdx = 0;
-      state.mobileNewsDetailOpen = false;
+    // --- WEC API (ocblacktop.com) & OPENWEC (api.openwec.com) ---
+    async function loadWecDashboardData(force = false) {
+      if (!force && state.wecData) { renderWecDashboard(); return; }
+      state.isLoadingWec = true;
+      renderWecDashboard();
 
-      if (!force && state.rssCache[feedId]) {
-        renderNewsView();
-        return;
+      const data = JSON.parse(JSON.stringify(WEC_FALLBACK_2026));
+      const { blacktop, openwec } = state.apiKeys;
+
+      // 1. Si clé WEC API (Blacktop) configurée
+      if (blacktop) {
+        try {
+          const headers = { 'x-api-key': blacktop };
+          const [evRes, stRes] = await Promise.allSettled([
+            fetch('https://api.ocblacktop.com/v1/wec/events', { headers }).then(r => r.ok ? r.json() : null),
+            fetch('https://api.ocblacktop.com/v1/wec/standings', { headers }).then(r => r.ok ? r.json() : null),
+          ]);
+          let updated = false;
+          if (evRes.status === 'fulfilled' && evRes.value) {
+            const list = [...(evRes.value.completed || []), ...(evRes.value.upcoming || []), ...(evRes.value.events || [])];
+            if (list.length) {
+              data.calendar = list.map((e, i) => ({
+                round: e.round || i + 1,
+                name: e.name || 'Manche WEC',
+                circuit: e.location?.name || e.circuit || '',
+                date: e.dateStart || e.date || '',
+                status: e.status || (e.dateStart && e.dateStart < TODAY_ISO ? 'finished' : 'upcoming'),
+                winnerHypercar: e.winner || e.results?.[0]?.team || '-',
+                winnerGT3: e.winnerGT3 || '-',
+              }));
+              updated = true;
+            }
+          }
+          if (stRes.status === 'fulfilled' && stRes.value) {
+            if (Array.isArray(stRes.value.hypercar?.drivers) && stRes.value.hypercar.drivers.length) {
+              data.hypercarDrivers = stRes.value.hypercar.drivers.map((d, i) => ({
+                pos: d.position || i + 1, name: d.name || d.driver, team: d.team || '', car: d.car || 'Hypercar', pts: Number(d.points) || 0,
+              }));
+              updated = true;
+            }
+            if (Array.isArray(stRes.value.hypercar?.manufacturers) && stRes.value.hypercar.manufacturers.length) {
+              data.hypercarManufacturers = stRes.value.hypercar.manufacturers.map((m, i) => ({
+                pos: m.position || i + 1, name: m.name || m.manufacturer, pts: Number(m.points) || 0, color: '#EF4444',
+              }));
+              updated = true;
+            }
+          }
+          if (updated) data.sourceLabel = 'Connecté en direct : WEC API (ocblacktop.com)';
+        } catch (e) {}
       }
 
-      const feed = RSS_FEEDS.find(f => f.id === feedId) || RSS_FEEDS[0];
-      state.isLoadingNews = true;
-      renderNewsView();
+      // 2. Si clé OpenWEC configurée (WEC, ELMS, IMSA)
+      if (openwec) {
+        try {
+          const headers = { 'X-API-Key': openwec };
+          const res = await fetch(`https://api.openwec.com/api/v1/series/wec/seasons/${new Date().getFullYear()}/events`, { headers });
+          if (res.ok) {
+            const evs = await res.json();
+            if (Array.isArray(evs) && evs.length) {
+              data.calendar = evs.map((e, i) => ({
+                round: e.round || i + 1,
+                name: e.name || e.event_name || 'Manche WEC',
+                circuit: e.circuit || e.venue || '',
+                date: (e.start_date || e.date || '').slice(0, 10),
+                status: e.status || 'upcoming',
+                winnerHypercar: e.winner || '-',
+                winnerGT3: '-',
+              }));
+              data.sourceLabel = 'Connecté en direct : OpenWEC API (api.openwec.com)';
+            }
+          }
+        } catch (e) {}
+      }
 
+      state.wecData = data;
+      state.isLoadingWec = false;
+      renderWecDashboard();
+    }
+
+    // --- FLUX RSS SPORTIFS FR (TOUTES LES SOURCES D'UN COUP + MULTI-FILTRE) ---
+    async function fetchSingleRssFeed(feed) {
+      let items = [];
       try {
-        const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`;
-        const res = await fetch(apiUrl);
+        const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`);
         const data = await res.json();
-        if (data?.status === 'ok' && Array.isArray(data.items)) {
-          state.rssCache[feedId] = data.items.map(item => ({
+        if (data?.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
+          items = data.items.map(item => ({
+            key: `${feed.id}::${item.link || item.title}`,
+            feedId: feed.id,
+            feedLabel: feed.label,
             title: item.title || 'Article',
             link: item.link || '#',
             pubDate: item.pubDate || '',
-            author: item.author || feed.source,
+            ts: item.pubDate ? new Date(item.pubDate).getTime() || 0 : 0,
             thumbnail: item.thumbnail || item.enclosure?.link || '',
             description: (item.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
             source: feed.source,
           }));
-        } else {
-          state.rssCache[feedId] = [];
         }
-      } catch (e) {
-        state.rssCache[feedId] = [];
-      }
+      } catch (e) {}
 
+      if (items.length === 0) {
+        try {
+          const res = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(feed.url)}`);
+          if (res.ok) {
+            const xmlText = await res.text();
+            const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+            items = Array.from(doc.querySelectorAll('item')).slice(0, 12).map(node => {
+              const rawDesc = node.querySelector('description')?.textContent || '';
+              const enc = node.querySelector('enclosure')?.getAttribute('url')
+                || node.getElementsByTagName('media:content')?.[0]?.getAttribute('url')
+                || (rawDesc.match(/<img[^>]+src="([^"]+)"/i)?.[1] || '');
+              const pd = node.querySelector('pubDate')?.textContent?.trim() || '';
+              const link = node.querySelector('link')?.textContent?.trim() || '#';
+              const title = node.querySelector('title')?.textContent?.trim() || 'Article';
+              return {
+                key: `${feed.id}::${link || title}`,
+                feedId: feed.id,
+                feedLabel: feed.label,
+                title,
+                link,
+                pubDate: pd,
+                ts: pd ? new Date(pd).getTime() || 0 : 0,
+                thumbnail: enc,
+                description: rawDesc.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+                source: feed.source,
+              };
+            });
+          }
+        } catch (e) {}
+      }
+      state.rssCache[feed.id] = items;
+      return items;
+    }
+
+    async function loadAllRssFeeds(force = false) {
+      if (!force && state.allNewsArticles.length > 0) {
+        renderNewsView();
+        return;
+      }
+      state.isLoadingNews = true;
+      renderNewsView();
+
+      const results = await Promise.allSettled(RSS_FEEDS.map(f => (!force && state.rssCache[f.id]) ? Promise.resolve(state.rssCache[f.id]) : fetchSingleRssFeed(f)));
+      const map = new Map();
+      results.forEach(r => {
+        if (r.status === 'fulfilled' && Array.isArray(r.value)) {
+          r.value.forEach(art => {
+            if (!map.has(art.title)) map.set(art.title, art);
+          });
+        }
+      });
+
+      state.allNewsArticles = Array.from(map.values()).sort((a, b) => b.ts - a.ts);
+      if (state.allNewsArticles.length > 0 && !state.selectedArticleKey) {
+        state.selectedArticleKey = state.allNewsArticles[0].key;
+      }
       state.isLoadingNews = false;
+      renderNewsView();
+    }
+
+    function toggleNewsFeedFilter(feedId) {
+      if (feedId === 'ALL') {
+        state.selectedRssFeeds.clear();
+      } else if (state.selectedRssFeeds.has(feedId)) {
+        state.selectedRssFeeds.delete(feedId);
+      } else {
+        state.selectedRssFeeds.add(feedId);
+      }
       renderNewsView();
     }
 
@@ -822,19 +1020,14 @@
       const comp = getComp(compId);
       if (!comp) return null;
 
-      // Priorité Jolpica-F1 pour la Formule 1 (Pilotes + Constructeurs complets)
       if (compId === 'f1') {
         const f1Table = await fetchJolpicaF1Standings();
-        if (f1Table) {
-          state.standingsCache[compId] = f1Table;
-          return f1Table;
-        }
+        if (f1Table) { state.standingsCache[compId] = f1Table; return f1Table; }
       }
 
       try {
         if (comp.api === 'espn') {
-          const url = `https://site.api.espn.com/apis/v2/sports/${comp.espnSport}/${comp.espnLeague}/standings`;
-          const res = await fetch(url);
+          const res = await fetch(`https://site.api.espn.com/apis/v2/sports/${comp.espnSport}/${comp.espnLeague}/standings`);
           if (!res.ok) return null;
           const data = await res.json();
           const entries = data.children?.[0]?.standings?.entries || data.standings?.entries || [];
@@ -853,8 +1046,7 @@
           state.standingsCache[compId] = table;
           return table;
         } else if (comp.api === 'tsdb' && comp.tsdbId) {
-          const url = `https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=${comp.tsdbId}`;
-          const res = await fetch(url);
+          const res = await fetch(`https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=${comp.tsdbId}`);
           if (!res.ok) return null;
           const data = await res.json();
           const rows = (data.table || []).map((r, idx) => ({
@@ -876,19 +1068,11 @@
     async function fetchEventSummary(ev) {
       if (state.summaryCache[ev.id]) return state.summaryCache[ev.id];
       const fallback = { stats: [], keyEvents: [], recap: ev.recapText || '', videos: [], scoreBat: null, openF1: null };
+      if (ev.videoUrl) fallback.videos.push({ title: 'Temps forts / Vidéo officielle', url: ev.videoUrl });
 
-      if (ev.videoUrl) {
-        fallback.videos.push({ title: 'Temps forts / Vidéo officielle', url: ev.videoUrl });
-      }
-
-      // Enrichissement ScoreBat (Football) ou OpenF1 (Formule 1) en parallèle
       const extraPromises = [];
-      if (ev.sportId === 'football') {
-        extraPromises.push(fetchScoreBatVideos().then(vids => { fallback.scoreBat = findScoreBatMatch(ev, vids); }));
-      }
-      if (ev.compId === 'f1') {
-        extraPromises.push(fetchOpenF1Context().then(ctx => { fallback.openF1 = ctx; }));
-      }
+      if (ev.sportId === 'football') extraPromises.push(fetchScoreBatVideos().then(vids => { fallback.scoreBat = findScoreBatMatch(ev, vids); }));
+      if (ev.compId === 'f1') extraPromises.push(fetchOpenF1Context().then(ctx => { fallback.openF1 = ctx; }));
 
       if (ev.source !== 'espn') {
         await Promise.all(extraPromises);
@@ -908,32 +1092,23 @@
           const hStats = teamsBox[0].statistics || [];
           const aStats = teamsBox[1].statistics || [];
           hStats.slice(0, 10).forEach((s, i) => {
-            stats.push({
-              label: s.label || s.name || 'Stat',
-              home: s.displayValue ?? '0',
-              away: aStats[i]?.displayValue ?? '0',
-            });
+            stats.push({ label: s.label || s.name || 'Stat', home: s.displayValue ?? '0', away: aStats[i]?.displayValue ?? '0' });
           });
         }
-
         const keyEvents = (data.keyEvents || []).map(k => ({
           time: k.clock?.displayValue || '',
           player: k.participants?.[0]?.athlete?.displayName || k.type?.text || 'Fait de jeu',
           detail: k.text || k.shortText || '',
         }));
-
         const videos = (data.videos || []).map(v => ({
           title: v.headline || v.title || 'Résumé vidéo',
           url: v.links?.web?.href || v.links?.source?.href || `https://www.youtube.com/results?search_query=${encodeURIComponent(ev.home.name + ' ' + ev.away.name + ' highlights')}`,
         }));
-
         const recap = data.article?.description || data.header?.competitions?.[0]?.notes?.[0]?.headline || '';
         const summary = { stats, keyEvents, recap, videos, scoreBat: fallback.scoreBat, openF1: fallback.openF1 };
         state.summaryCache[ev.id] = summary;
         return summary;
-      } catch (e) {
-        return fallback;
-      }
+      } catch (e) { return fallback; }
     }
 
     async function selectEvent(evId, openMobile = true) {
@@ -945,50 +1120,39 @@
       renderDetailPane();
 
       const ev = [...state.searchResults, ...state.events, ...state.calEvents].find(e => e.id === evId);
-      if (ev) {
-        await Promise.all([fetchEventSummary(ev), fetchStandings(ev.compId)]);
-      }
+      if (ev) await Promise.all([fetchEventSummary(ev), fetchStandings(ev.compId)]);
       state.isLoadingDetail = false;
       renderDetailPane();
     }
 
     // -------------------------------------------------------------------------
-    // 8. RECHERCHE GLOBALE INTELLIGENTE (SYNONYMES FR->EN + LIGUES + ATHLÈTES)
+    // 8. RECHERCHE GLOBALE INTELLIGENTE (NATATION, VOLLEY, PING-PONG, WEC...)
     // -------------------------------------------------------------------------
     let searchDebounce = null;
     let allTsdbLeaguesCache = null;
 
     function normalizeText(str) {
-      return (str || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[-_']/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
+      return (str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[-_']/g, ' ').replace(/\s+/g, ' ').trim();
     }
 
     const SMART_INTENTS = [
-      { keys: ['ping pong', 'pingpong', 'tennis de table', 'table tennis', 'wtt', 'ittf', 'lebrun'], sportEn: 'Table Tennis', terms: ['Table Tennis', 'WTT', 'ITTF'], label: 'Tennis de table (Ping-Pong)', ytUrl: 'https://www.youtube.com/@WTTGlobal', rssFeed: 'lequipe_ping' },
+      { keys: ['ping pong', 'pingpong', 'tennis de table', 'table tennis', 'wtt', 'ittf', 'lebrun'], sportEn: 'Table Tennis', terms: ['Table Tennis', 'WTT'], label: 'Tennis de table (Ping-Pong)', ytUrl: 'https://www.youtube.com/@WTTGlobal', rssFeed: 'lequipe_ping' },
+      { keys: ['natation', 'swimming', 'ffn', 'marchand', 'piscine', 'aquatics'], sportEn: 'Swimming', terms: ['Swimming', 'Aquatics'], label: 'Natation', ytUrl: 'https://www.youtube.com/@WorldAquatics', rssFeed: 'lequipe_nat' },
+      { keys: ['volley', 'volleyball', 'spikeligue', 'cev', 'ngapeth'], sportEn: 'Volleyball', terms: ['Volleyball', 'CEV'], label: 'Volleyball', ytUrl: 'https://www.youtube.com/@VolleyballWorld', rssFeed: 'lequipe_volley' },
       { keys: ['hand', 'handball', 'starligue'], sportEn: 'Handball', terms: ['Handball', 'Starligue'], label: 'Handball', ytUrl: 'https://www.youtube.com/results?search_query=handball+highlights', rssFeed: 'lequipe_une' },
-      { keys: ['volley', 'volleyball'], sportEn: 'Volleyball', terms: ['Volleyball'], label: 'Volleyball', ytUrl: 'https://www.youtube.com/@VolleyballWorld', rssFeed: 'lequipe_une' },
-      { keys: ['velo', 'cyclisme', 'cycling', 'tour de france', 'tdf', 'uci', 'pogacar'], sportEn: 'Cycling', terms: ['Cycling', 'Tour de France', 'UCI'], label: 'Cyclisme', ytUrl: 'https://www.youtube.com/results?search_query=cyclisme+resume', rssFeed: 'lequipe_une' },
+      { keys: ['velo', 'cyclisme', 'cycling', 'tour de france', 'tdf', 'uci', 'pogacar'], sportEn: 'Cycling', terms: ['Cycling', 'Tour de France'], label: 'Cyclisme', ytUrl: 'https://www.youtube.com/results?search_query=cyclisme+resume', rssFeed: 'lequipe_une' },
       { keys: ['hockey', 'nhl', 'glace'], sportEn: 'Ice Hockey', terms: ['Ice Hockey', 'NHL'], label: 'Hockey sur glace', ytUrl: 'https://www.youtube.com/@NHL', rssFeed: 'lequipe_une' },
-      { keys: ['boxe', 'boxing', 'mma', 'ufc', 'combat'], sportEn: 'Fighting', terms: ['UFC', 'Boxing', 'MMA'], label: 'Sports de combat (MMA / Boxe)', ytUrl: 'https://www.youtube.com/@ufc', rssFeed: 'lequipe_une' },
-      { keys: ['golf', 'pga', 'ryder'], sportEn: 'Golf', terms: ['Golf', 'PGA'], label: 'Golf', ytUrl: 'https://www.youtube.com/@PGATOUR', rssFeed: 'lequipe_une' },
-      { keys: ['ski', 'biathlon', 'alpin'], sportEn: 'Skiing', terms: ['Skiing', 'Biathlon', 'FIS'], label: 'Ski & Biathlon', ytUrl: 'https://www.youtube.com/results?search_query=biathlon+ski+highlights', rssFeed: 'lequipe_une' },
-      { keys: ['rallye', 'wrc', 'motogp', 'moto', 'wec', 'endurance', 'f1', 'sport auto', 'imsa', 'elms', 'gt', 'indycar', 'nascar'], sportEn: 'Motorsport', terms: ['Motorsport', 'WEC', 'WRC', 'MotoGP', 'Formula 1'], label: 'Sport Auto / Endurance', ytUrl: 'https://www.youtube.com/@FIAWEC', rssFeed: 'endurance_info' },
+      { keys: ['boxe', 'boxing', 'mma', 'ufc', 'combat'], sportEn: 'Fighting', terms: ['UFC', 'Boxing'], label: 'Sports de combat', ytUrl: 'https://www.youtube.com/@ufc', rssFeed: 'lequipe_une' },
+      { keys: ['rallye', 'wrc', 'motogp', 'moto', 'wec', 'endurance', 'f1', 'sport auto', 'imsa', 'elms', 'gt', 'indycar', 'nascar'], sportEn: 'Motorsport', terms: ['Motorsport', 'WEC', 'Formula 1'], label: 'Sport Auto / Endurance', ytUrl: 'https://www.youtube.com/@FIAWEC', rssFeed: 'endurance_mag' },
       { keys: ['rugby', 'top 14', 'pro d2', '6 nations', 'champions cup'], sportEn: 'Rugby', terms: ['Rugby', 'Top 14'], label: 'Rugby', ytUrl: 'https://www.youtube.com/@TOP14Officiel', rssFeed: 'lequipe_rugby' },
       { keys: ['foot', 'football', 'ligue 1', 'ligue 2', 'ligue 3', 'national', 'serie a', 'bundesliga', 'europa'], sportEn: 'Soccer', terms: ['Soccer', 'Ligue'], label: 'Football', ytUrl: 'https://www.youtube.com/results?search_query=ligue+1+resume', rssFeed: 'lequipe_foot' },
-      { keys: ['basket', 'basketball', 'nba', 'euroligue'], sportEn: 'Basketball', terms: ['Basketball', 'NBA'], label: 'Basketball', ytUrl: 'https://www.youtube.com/@NBA', rssFeed: 'lequipe_une' },
+      { keys: ['basket', 'basketball', 'nba'], sportEn: 'Basketball', terms: ['Basketball', 'NBA'], label: 'Basketball', ytUrl: 'https://www.youtube.com/@NBA', rssFeed: 'lequipe_une' },
     ];
 
     function detectSmartIntent(rawQuery) {
       const nq = normalizeText(rawQuery);
       if (!nq) return null;
-      return SMART_INTENTS.find(intent =>
-        intent.keys.some(k => nq.includes(k) || (nq.length >= 4 && k.includes(nq)))
-      ) || null;
+      return SMART_INTENTS.find(intent => intent.keys.some(k => nq.includes(k) || (nq.length >= 4 && k.includes(nq)))) || null;
     }
 
     async function getAllTsdbLeagues() {
@@ -997,9 +1161,7 @@
         const res = await fetch('https://www.thesportsdb.com/api/v1/json/3/all_leagues.php');
         const data = await res.json();
         allTsdbLeaguesCache = data?.leagues || [];
-      } catch (e) {
-        allTsdbLeaguesCache = [];
-      }
+      } catch (e) { allTsdbLeaguesCache = []; }
       return allTsdbLeaguesCache;
     }
 
@@ -1018,25 +1180,18 @@
         return;
       }
 
-      if (state.activeView === 'calendar' || state.activeView === 'news') {
-        setView('results');
-      }
+      if (['calendar', 'news', 'wec'].includes(state.activeView)) setView('results');
 
       const nq = normalizeText(query);
-      const intent = detectSmartIntent(query);
-      state.searchSmartHint = intent;
-
+      state.searchSmartHint = detectSmartIntent(query);
       state.searchComps = COMPETITIONS.filter(c => {
         const cname = normalizeText(c.name);
         const sname = normalizeText(getSport(c.sportId).name);
-        return cname.includes(nq) ||
-          sname.includes(nq) ||
-          c.aliases.some(a => nq.includes(normalizeText(a)) || normalizeText(a).includes(nq));
+        return cname.includes(nq) || sname.includes(nq) || c.aliases.some(a => nq.includes(normalizeText(a)) || normalizeText(a).includes(nq));
       });
 
       state.isSearchingRemote = true;
       renderMasterPane();
-
       clearTimeout(searchDebounce);
       searchDebounce = setTimeout(() => executeRemoteSearch(query.trim()), 420);
     }
@@ -1052,10 +1207,8 @@
       state.searchComps.slice(0, 3).forEach(comp => {
         fetchStandings(comp.id);
         if (comp.api === 'espn') {
-          const end = new Date();
-          end.setDate(end.getDate() + 7);
-          const start = new Date();
-          start.setDate(start.getDate() - 14);
+          const end = new Date(); end.setDate(end.getDate() + 7);
+          const start = new Date(); start.setDate(start.getDate() - 14);
           const range = `${toEspnDate(toIsoDate(start))}-${toEspnDate(toIsoDate(end))}`;
           tasks.push(fetchEspnScoreboard(comp, range).then(evs => gathered.push(...evs)).catch(() => {}));
         } else if (comp.api === 'tsdb') {
@@ -1067,85 +1220,56 @@
         getAllTsdbLeagues().then(async (leagues) => {
           const matched = leagues.filter(l => {
             const lName = normalizeText(l.strLeague);
-            const lAlt = normalizeText(l.strLeagueAlternate);
             const lSport = normalizeText(l.strSport);
             if (intent && normalizeText(intent.sportEn) === lSport) return true;
-            if (lName.includes(nq) || lAlt.includes(nq) || lSport.includes(nq)) return true;
+            if (lName.includes(nq) || lSport.includes(nq)) return true;
             if (intent && intent.terms.some(t => lName.includes(normalizeText(t)))) return true;
             return false;
           });
-
-          const knownTsdbIds = new Set(state.searchComps.map(c => c.tsdbId).filter(Boolean));
-          const topLeagues = matched.filter(l => !knownTsdbIds.has(l.idLeague)).slice(0, 6);
+          const knownIds = new Set(state.searchComps.map(c => c.tsdbId).filter(Boolean));
+          const topLeagues = matched.filter(l => !knownIds.has(l.idLeague)).slice(0, 6);
           remoteLeagues.push(...topLeagues);
-
           await Promise.all(topLeagues.slice(0, 2).map(l =>
             fetchTsdbLeagueEvents({ id: `tsdb-l-${l.idLeague}`, sportId: intent ? mapSportEnToId(intent.sportEn) : 'football', name: l.strLeague, tsdbId: l.idLeague })
-              .then(evs => gathered.push(...evs))
-              .catch(() => {})
+              .then(evs => gathered.push(...evs)).catch(() => {})
           ));
         }).catch(() => {})
       );
 
-      const eventQueries = [query];
-      if (intent && intent.terms[0] && normalizeText(intent.terms[0]) !== nq) {
-        eventQueries.push(intent.terms[0]);
-      }
-      eventQueries.forEach(eq => {
-        tasks.push(
-          fetch(`https://www.thesportsdb.com/api/v1/json/3/searchevents.php?e=${encodeURIComponent(eq)}`)
-            .then(r => r.json())
-            .then(data => {
-              if (data?.event?.length) {
-                data.event.slice(0, 15).forEach(raw => {
-                  const matchedC = COMPETITIONS.find(c => c.tsdbId === raw.idLeague) || null;
-                  gathered.push(parseTsdbEvent(raw, matchedC));
-                });
-              }
-            }).catch(() => {})
-        );
-      });
+      tasks.push(
+        fetch(`https://www.thesportsdb.com/api/v1/json/3/searchevents.php?e=${encodeURIComponent(query)}`)
+          .then(r => r.json()).then(data => {
+            if (data?.event?.length) data.event.slice(0, 12).forEach(raw => gathered.push(parseTsdbEvent(raw, COMPETITIONS.find(c => c.tsdbId === raw.idLeague) || null)));
+          }).catch(() => {})
+      );
 
       tasks.push(
         fetch(`https://www.thesportsdb.com/api/v1/json/3/searchteams.php?t=${encodeURIComponent(query)}`)
-          .then(r => r.json())
-          .then(async (data) => {
+          .then(r => r.json()).then(async (data) => {
             if (data?.teams?.length) {
-              const topTeams = data.teams.slice(0, 4);
-              topTeams.forEach(t => entities.push({
-                type: 'team',
-                id: t.idTeam,
-                name: t.strTeam,
-                sub: `${t.strSport || ''} • ${t.strLeague || t.strCountry || ''}`,
-                logo: t.strBadge || t.strTeamBadge || '',
-                sportId: mapSportEnToId(t.strSport)
+              data.teams.slice(0, 4).forEach(t => entities.push({
+                type: 'team', id: t.idTeam, name: t.strTeam, sub: `${t.strSport || ''} • ${t.strLeague || t.strCountry || ''}`,
+                logo: t.strBadge || t.strTeamBadge || '', sportId: mapSportEnToId(t.strSport)
               }));
-              const t0 = topTeams[0];
+              const t0 = data.teams[0];
               const [lastR, nextR] = await Promise.allSettled([
                 fetch(`https://www.thesportsdb.com/api/v1/json/3/eventslast.php?id=${t0.idTeam}`).then(r => r.json()),
                 fetch(`https://www.thesportsdb.com/api/v1/json/3/eventsnext.php?id=${t0.idTeam}`).then(r => r.json()),
               ]);
-              const teamEvs = [
-                ...(lastR.status === 'fulfilled' && lastR.value?.results ? lastR.value.results : []),
-                ...(nextR.status === 'fulfilled' && nextR.value?.events ? nextR.value.events : [])
-              ];
-              teamEvs.forEach(raw => gathered.push(parseTsdbEvent(raw, COMPETITIONS.find(c => c.tsdbId === raw.idLeague) || null)));
+              [...(lastR.status === 'fulfilled' && lastR.value?.results ? lastR.value.results : []),
+               ...(nextR.status === 'fulfilled' && nextR.value?.events ? nextR.value.events : [])]
+                .forEach(raw => gathered.push(parseTsdbEvent(raw, COMPETITIONS.find(c => c.tsdbId === raw.idLeague) || null)));
             }
           }).catch(() => {})
       );
 
       tasks.push(
         fetch(`https://www.thesportsdb.com/api/v1/json/3/searchplayers.php?p=${encodeURIComponent(query)}`)
-          .then(r => r.json())
-          .then(data => {
+          .then(r => r.json()).then(data => {
             if (data?.player?.length) {
               data.player.slice(0, 4).forEach(p => entities.push({
-                type: 'player',
-                id: p.idPlayer,
-                name: p.strPlayer,
-                sub: `${p.strSport || ''} • ${p.strNationality || ''} ${p.strTeam && p.strTeam !== '_Retired Soccer' ? '• ' + p.strTeam : ''}`,
-                logo: p.strCutout || p.strThumb || '',
-                sportId: mapSportEnToId(p.strSport)
+                type: 'player', id: p.idPlayer, name: p.strPlayer, sub: `${p.strSport || ''} • ${p.strNationality || ''}`,
+                logo: p.strCutout || p.strThumb || '', sportId: mapSportEnToId(p.strSport)
               }));
             }
           }).catch(() => {})
@@ -1155,8 +1279,7 @@
 
       state.events.forEach(ev => {
         const compName = getComp(ev.compId)?.name || ev.compNameOverride || '';
-        const hay = normalizeText(`${ev.home.name} ${ev.away.name} ${compName} ${ev.title || ''}`);
-        if (hay.includes(nq)) gathered.push(ev);
+        if (normalizeText(`${ev.home.name} ${ev.away.name} ${compName} ${ev.title || ''}`).includes(nq)) gathered.push(ev);
       });
 
       const unique = new Map();
@@ -1166,15 +1289,15 @@
       state.searchEntities = entities;
       state.isSearchingRemote = false;
 
-      if (state.searchResults.length > 0 && !state.selectedEventId) {
-        selectEvent(state.searchResults[0].id, false);
-      }
+      if (state.searchResults.length > 0 && !state.selectedEventId) selectEvent(state.searchResults[0].id, false);
       renderMasterPane();
     }
 
     function mapSportEnToId(strSport) {
       const s = normalizeText(strSport);
       if (s.includes('table tennis')) return 'table_tennis';
+      if (s.includes('volleyball')) return 'volley';
+      if (s.includes('swimming') || s.includes('aquatics')) return 'swimming';
       if (s.includes('motorsport')) return 'motorsport';
       if (s.includes('basketball')) return 'basket';
       if (s.includes('rugby')) return 'rugby';
@@ -1189,8 +1312,7 @@
     async function exploreRemoteLeague(leagueId, leagueName, sportEn) {
       state.isSearchingRemote = true;
       renderMasterPane();
-      const tempComp = { id: `tsdb-l-${leagueId}`, sportId: mapSportEnToId(sportEn), name: leagueName, tsdbId: leagueId };
-      const evs = await fetchTsdbLeagueEvents(tempComp).catch(() => []);
+      const evs = await fetchTsdbLeagueEvents({ id: `tsdb-l-${leagueId}`, sportId: mapSportEnToId(sportEn), name: leagueName, tsdbId: leagueId }).catch(() => []);
       if (evs.length > 0) {
         const map = new Map(state.searchResults.map(e => [e.id, e]));
         evs.forEach(e => map.set(e.id, e));
@@ -1210,8 +1332,7 @@
       if (evInComp) {
         selectEvent(evInComp.id, true);
       } else {
-        const comp = getComp(compId);
-        state.selectedCompOverview = comp;
+        state.selectedCompOverview = getComp(compId);
         state.mobileDetailOpen = true;
         state.isLoadingDetail = true;
         renderDetailPane();
@@ -1223,35 +1344,39 @@
 
     function openNewsFeedDirect(feedId) {
       clearSearchIfActive();
-      state.activeRssFeed = feedId;
+      state.selectedRssFeeds = new Set([feedId]);
       setView('news');
     }
 
     // -------------------------------------------------------------------------
-    // 9. UTILITAIRES D'AFFICHAGE (LOGOS, FAVORIS, SNACKBAR)
+    // 9. UTILITAIRES D'AFFICHAGE (LOGOS, FAVORIS, PLIAGE, SNACKBAR)
     // -------------------------------------------------------------------------
     function renderTeamLogo(team, size = 'md') {
       const dims = size === 'lg' ? 'w-14 h-14 text-sm' : 'w-9 h-9 text-[10px]';
       const short = (team.short || 'SP').slice(0, 4).replace(/[<>&"']/g, '');
       const color = team.color || '#2563EB';
       if (!team.logo) {
-        return `
-          <div class="${dims} shrink-0 rounded-2xl flex items-center justify-center font-extrabold tracking-tight shadow-sm border border-white/15 text-white"
-               style="background: linear-gradient(135deg, ${color} 0%, #1e293b 100%);">
-            ${short}
-          </div>
-        `;
+        return `<div class="${dims} shrink-0 rounded-2xl flex items-center justify-center font-extrabold tracking-tight shadow-sm border border-white/15 text-white" style="background: linear-gradient(135deg, ${color} 0%, #1e293b 100%);">${short}</div>`;
       }
       return `
         <div class="${dims} shrink-0 rounded-2xl bg-white/90 dark:bg-slate-800 p-1.5 flex items-center justify-center border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm">
-          <img src="${team.logo}" alt="${short}" class="w-full h-full object-contain"
-               onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-          <span class="hidden w-full h-full rounded-xl flex items-center justify-center font-extrabold tracking-tight text-white"
-                style="background: linear-gradient(135deg, ${color} 0%, #1e293b 100%);">
-            ${short}
-          </span>
+          <img src="${team.logo}" alt="${short}" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+          <span class="hidden w-full h-full rounded-xl flex items-center justify-center font-extrabold tracking-tight text-white" style="background: linear-gradient(135deg, ${color} 0%, #1e293b 100%);">${short}</span>
         </div>
       `;
+    }
+
+    function toggleGroupCollapse(groupKey) {
+      if (state.collapsedGroups.has(groupKey)) state.collapsedGroups.delete(groupKey);
+      else state.collapsedGroups.add(groupKey);
+      renderMasterPane();
+    }
+
+    function toggleAllGroups(groupKeys) {
+      const allCollapsed = groupKeys.every(k => state.collapsedGroups.has(k));
+      if (allCollapsed) groupKeys.forEach(k => state.collapsedGroups.delete(k));
+      else groupKeys.forEach(k => state.collapsedGroups.add(k));
+      renderMasterPane();
     }
 
     function isEventFavorited(ev, filterMode = 'all') {
@@ -1267,15 +1392,9 @@
     function toggleFavSport(sportId, e) {
       if (e) e.stopPropagation();
       const sp = getSport(sportId);
-      if (state.favs.sports.has(sportId)) {
-        state.favs.sports.delete(sportId);
-        showSnackbar(`${sp.name} retiré des favoris`, 'star_outline');
-      } else {
-        state.favs.sports.add(sportId);
-        showSnackbar(`${sp.name} ajouté aux favoris`, 'star');
-      }
-      saveFavorites();
-      renderAll();
+      if (state.favs.sports.has(sportId)) { state.favs.sports.delete(sportId); showSnackbar(`${sp.name} retiré des favoris`, 'star_outline'); }
+      else { state.favs.sports.add(sportId); showSnackbar(`${sp.name} ajouté aux favoris`, 'star'); }
+      saveFavorites(); renderAll();
       if (!document.getElementById('fav-manager-modal').classList.contains('hidden')) renderFavManager();
     }
 
@@ -1283,30 +1402,17 @@
       if (e) e.stopPropagation();
       const comp = getComp(compId);
       if (!comp) return;
-      if (state.favs.competitions.has(compId)) {
-        state.favs.competitions.delete(compId);
-        showSnackbar(`${comp.name} retirée des favoris`, 'star_outline');
-      } else {
-        state.favs.competitions.add(compId);
-        showSnackbar(`${comp.name} ajoutée aux favoris`, 'star');
-        loadDailyData(false);
-      }
-      saveFavorites();
-      renderAll();
+      if (state.favs.competitions.has(compId)) { state.favs.competitions.delete(compId); showSnackbar(`${comp.name} retirée des favoris`, 'star_outline'); }
+      else { state.favs.competitions.add(compId); showSnackbar(`${comp.name} ajoutée aux favoris`, 'star'); loadDailyData(false); }
+      saveFavorites(); renderAll();
       if (!document.getElementById('fav-manager-modal').classList.contains('hidden')) renderFavManager();
     }
 
     function toggleFavTeam(teamName, logo, sportId, e) {
       if (e) e.stopPropagation();
-      if (state.favs.teams.has(teamName)) {
-        state.favs.teams.delete(teamName);
-        showSnackbar(`${teamName} retiré des favoris`, 'star_outline');
-      } else {
-        state.favs.teams.set(teamName, { name: teamName, logo: logo || '', sportId: sportId || 'football' });
-        showSnackbar(`${teamName} ajouté aux favoris`, 'star');
-      }
-      saveFavorites();
-      renderAll();
+      if (state.favs.teams.has(teamName)) { state.favs.teams.delete(teamName); showSnackbar(`${teamName} retiré des favoris`, 'star_outline'); }
+      else { state.favs.teams.set(teamName, { name: teamName, logo: logo || '', sportId: sportId || 'football' }); showSnackbar(`${teamName} ajouté aux favoris`, 'star'); }
+      saveFavorites(); renderAll();
       if (!document.getElementById('fav-manager-modal').classList.contains('hidden')) renderFavManager();
     }
 
@@ -1325,7 +1431,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // 10. RENDU : NAVIGATION & LISTE MASTER
+    // 10. RENDU : NAVIGATION & LISTE MASTER (EN-TÊTES PLIABLES / DÉPLIABLES)
     // -------------------------------------------------------------------------
     function renderNavigation() {
       const rail = document.getElementById('nav-rail');
@@ -1334,11 +1440,12 @@
       const favCount = state.favs.sports.size + state.favs.competitions.size + state.favs.teams.size;
 
       const mainItems = [
-        { id: 'live',      label: 'En direct',  icon: 'sensors',        badge: liveCount > 0 ? liveCount : null, badgeColor: 'bg-red-500' },
-        { id: 'results',   label: 'Résultats',  icon: 'scoreboard',     badge: null },
-        { id: 'calendar',  label: 'Calendrier', icon: 'calendar_month', badge: null },
-        { id: 'news',      label: 'Actus FR',   icon: 'newspaper',      badge: null },
-        { id: 'favorites', label: 'Favoris',    icon: 'star',           badge: favCount > 0 ? favCount : null, badgeColor: 'bg-amber-500' },
+        { id: 'live',      label: 'En direct',  icon: 'sensors',            badge: liveCount > 0 ? liveCount : null, badgeColor: 'bg-red-500' },
+        { id: 'results',   label: 'Résultats',  icon: 'scoreboard',         badge: null },
+        { id: 'calendar',  label: 'Calendrier', icon: 'calendar_month',     badge: null },
+        { id: 'news',      label: 'Actus FR',   icon: 'newspaper',          badge: null },
+        { id: 'wec',       label: 'WEC Hub',    icon: 'sports_motorsports', badge: null },
+        { id: 'favorites', label: 'Favoris',    icon: 'star',               badge: favCount > 0 ? favCount : null, badgeColor: 'bg-amber-500' },
       ];
 
       const favSports = SPORTS.filter(s => state.favs.sports.has(s.id));
@@ -1348,36 +1455,35 @@
         return `
           <button onclick="setView('${item.id}')" class="m3-touch group w-full flex flex-col items-center gap-1 py-1.5 focus:outline-none">
             <div class="relative w-14 h-8 rounded-full flex items-center justify-center transition-colors ${
-              active
-                ? 'bg-m3-primaryContainerLight dark:bg-m3-primaryContainerDark text-m3-onPrimaryContainerLight dark:text-m3-onPrimaryContainerDark'
-                : 'text-slate-600 dark:text-slate-400 group-hover:bg-m3-surfaceHighLight dark:group-hover:bg-m3-surfaceHighDark'
+              active ? 'bg-m3-primaryContainerLight dark:bg-m3-primaryContainerDark text-m3-onPrimaryContainerLight dark:text-m3-onPrimaryContainerDark'
+                     : 'text-slate-600 dark:text-slate-400 group-hover:bg-m3-surfaceHighLight dark:group-hover:bg-m3-surfaceHighDark'
             }">
-              <span class="material-symbols-outlined ${active ? 'filled' : ''} text-[22px]">${item.icon}</span>
+              <span class="material-symbols-outlined ${active ? 'filled' : ''} text-[21px]">${item.icon}</span>
               ${item.badge !== null ? `<span class="absolute -top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center ${item.badgeColor}">${item.badge}</span>` : ''}
             </div>
-            <span class="text-[11px] font-semibold tracking-tight ${active ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'}">${item.label}</span>
+            <span class="text-[10px] font-semibold tracking-tight ${active ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'}">${item.label}</span>
           </button>
         `;
       }).join('') + (favSports.length > 0 ? `
-        <div class="w-10 border-t border-m3-outlineLight dark:border-m3-outlineDark my-2"></div>
-        <span class="text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-1">Mes Sports</span>
+        <div class="w-10 border-t border-m3-outlineLight dark:border-m3-outlineDark my-1.5"></div>
+        <span class="text-[9px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Mes Sports</span>
         ${favSports.map(sp => {
           const active = state.activeView === `sport:${sp.id}`;
           return `
-            <button onclick="setView('sport:${sp.id}')" title="${sp.name}" class="m3-touch group w-full flex flex-col items-center gap-1 py-1">
-              <div class="w-12 h-8 rounded-full flex items-center justify-center transition-colors ${
+            <button onclick="setView('sport:${sp.id}')" title="${sp.name}" class="m3-touch group w-full flex flex-col items-center gap-0.5 py-1">
+              <div class="w-12 h-7 rounded-full flex items-center justify-center transition-colors ${
                 active ? 'bg-m3-primaryContainerLight dark:bg-m3-primaryContainerDark text-m3-onPrimaryContainerLight dark:text-m3-onPrimaryContainerDark'
                        : 'text-slate-500 dark:text-slate-400 group-hover:bg-m3-surfaceHighLight dark:group-hover:bg-m3-surfaceHighDark'
               }">
-                <span class="material-symbols-outlined ${active ? 'filled' : ''} text-[20px]">${sp.icon}</span>
+                <span class="material-symbols-outlined ${active ? 'filled' : ''} text-[19px]">${sp.icon}</span>
               </div>
-              <span class="text-[10px] font-medium truncate max-w-[74px] ${active ? 'text-slate-900 dark:text-white font-semibold' : 'text-slate-500'}">${sp.name}</span>
+              <span class="text-[9px] font-medium truncate max-w-[74px] ${active ? 'text-slate-900 dark:text-white font-semibold' : 'text-slate-500'}">${sp.name}</span>
             </button>
           `;
         }).join('')}
       ` : '');
 
-      mobile.innerHTML = mainItems.map(item => {
+      mobile.innerHTML = mainItems.slice(0, 5).map(item => {
         const active = state.activeView === item.id;
         return `
           <button onclick="setView('${item.id}')" class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl">
@@ -1390,7 +1496,6 @@
 
     function getMasterEvents() {
       if (state.searchQuery.trim()) return state.searchResults;
-
       return state.events.filter(ev => {
         if (state.activeView === 'live') return ev.status === 'live';
         if (state.activeView === 'favorites') return isEventFavorited(ev, state.favFilterChip);
@@ -1404,20 +1509,29 @@
       });
     }
 
+    let currentVisibleGroupKeys = [];
+
     function renderMasterPane() {
       const subbar = document.getElementById('master-subbar');
       const listEl = document.getElementById('matches-list');
       const isSearching = Boolean(state.searchQuery.trim());
       const filtered = getMasterEvents();
 
+      const groups = new Map();
+      filtered.forEach(ev => {
+        const key = getComp(ev.compId)?.name || ev.compNameOverride || 'Compétition';
+        if (!groups.has(key)) groups.set(key, { compId: ev.compId, sportId: ev.sportId, events: [] });
+        groups.get(key).events.push(ev);
+      });
+      currentVisibleGroupKeys = Array.from(groups.keys());
+      const allCollapsed = currentVisibleGroupKeys.length > 0 && currentVisibleGroupKeys.every(k => state.collapsedGroups.has(k));
+
       let title = 'Résultats';
       let chipsHtml = '';
 
-      if (isSearching) {
-        title = `Recherche : "${state.searchQuery}"`;
-      } else if (state.activeView === 'live') {
-        title = 'En direct maintenant';
-      } else if (state.activeView === 'results') {
+      if (isSearching) title = `Recherche : "${state.searchQuery}"`;
+      else if (state.activeView === 'live') title = 'En direct maintenant';
+      else if (state.activeView === 'results') {
         title = `Matchs du ${formatDateFr(state.activeDate)}`;
         chipsHtml = `
           <div class="flex items-center gap-1.5 overflow-x-auto custom-scroll pb-1">
@@ -1428,8 +1542,7 @@
               <button onclick="setResultsSport('${sp.id}')" class="shrink-0 flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition ${
                 state.resultsSportFilter === sp.id ? 'bg-m3-primaryLight dark:bg-m3-primaryDark text-m3-onPrimaryLight dark:text-m3-onPrimaryDark' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300'
               }">
-                <span class="material-symbols-outlined text-[15px]">${sp.icon}</span>
-                ${sp.name}
+                <span class="material-symbols-outlined text-[15px]">${sp.icon}</span>${sp.name}
               </button>
             `).join('')}
           </div>
@@ -1456,22 +1569,26 @@
       }
 
       subbar.innerHTML = `
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">${title}</h1>
             <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-m3-primaryContainerLight dark:bg-m3-primaryContainerDark text-m3-onPrimaryContainerLight dark:text-m3-onPrimaryContainerDark">${filtered.length}</span>
           </div>
-          ${state.isSearchingRemote ? '<span class="text-[11px] font-semibold text-blue-500 animate-pulse">Recherche API...</span>' : ''}
+          <div class="flex items-center gap-2 shrink-0">
+            ${state.isSearchingRemote ? '<span class="text-[11px] font-semibold text-blue-500 animate-pulse">API...</span>' : ''}
+            ${currentVisibleGroupKeys.length > 1 ? `
+              <button onclick="toggleAllGroups(currentVisibleGroupKeys)" class="m3-touch flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300 hover:text-blue-500 transition">
+                <span class="material-symbols-outlined text-[15px]">${allCollapsed ? 'unfold_more' : 'unfold_less'}</span>
+                <span>${allCollapsed ? 'Tout déplier' : 'Tout plier'}</span>
+              </button>
+            ` : ''}
+          </div>
         </div>
         ${chipsHtml}
       `;
 
       if (state.isLoadingList && !isSearching) {
-        listEl.innerHTML = `
-          <div class="space-y-3 py-4">
-            ${[1,2,3,4].map(() => `<div class="h-28 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark animate-pulse"></div>`).join('')}
-          </div>
-        `;
+        listEl.innerHTML = `<div class="space-y-3 py-4">${[1,2,3,4].map(() => `<div class="h-28 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark animate-pulse"></div>`).join('')}</div>`;
         return;
       }
 
@@ -1485,14 +1602,13 @@
               <span>Recherche intelligente : ${h.label}</span>
             </div>
             <div class="flex flex-wrap gap-2">
-              <a href="${h.ytUrl}" target="_blank" rel="noopener noreferrer"
-                class="m3-touch inline-flex items-center gap-1 px-3 py-1 rounded-full bg-red-600 text-white text-[11px] font-bold">
-                <span class="material-symbols-outlined text-[14px]">play_circle</span>Directs & Vidéos YouTube
+              <a href="${h.ytUrl}" target="_blank" rel="noopener noreferrer" class="m3-touch inline-flex items-center gap-1 px-3 py-1 rounded-full bg-red-600 text-white text-[11px] font-bold">
+                <span class="material-symbols-outlined text-[14px]">play_circle</span>Vidéos YouTube
               </a>
-              <button onclick="openNewsFeedDirect('${h.rssFeed}')"
-                class="m3-touch inline-flex items-center gap-1 px-3 py-1 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark text-[11px] font-bold">
-                <span class="material-symbols-outlined text-[14px]">newspaper</span>Actus & Résumés FR
+              <button onclick="openNewsFeedDirect('${h.rssFeed}')" class="m3-touch inline-flex items-center gap-1 px-3 py-1 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark text-[11px] font-bold">
+                <span class="material-symbols-outlined text-[14px]">newspaper</span>Actus FR
               </button>
+              ${h.sportEn === 'Motorsport' ? `<button onclick="setView('wec')" class="m3-touch inline-flex items-center gap-1 px-3 py-1 rounded-full bg-red-500/15 text-red-500 border border-red-500/30 text-[11px] font-bold"><span class="material-symbols-outlined text-[14px]">sports_motorsports</span>WEC Dashboard</button>` : ''}
             </div>
           </div>
         `;
@@ -1501,36 +1617,24 @@
       if (isSearching && (state.searchComps.length > 0 || state.searchRemoteLeagues.length > 0)) {
         compCardsHtml += `
           <div class="space-y-2 mb-4">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1">Compétitions & Ligues trouvées</p>
-            ${state.searchComps.map(c => {
-              const isFav = state.favs.competitions.has(c.id);
-              return `
-                <div class="p-3.5 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-blue-500/40 flex items-center justify-between gap-2">
-                  <div>
-                    <p class="font-bold text-sm">${c.name}</p>
-                    <p class="text-[11px] text-slate-500">${getSport(c.sportId).name} • ${c.country}</p>
-                  </div>
-                  <div class="flex items-center gap-1.5">
-                    <button onclick="openCompStandingsDirect('${c.id}')" class="m3-touch px-3 py-1.5 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center gap-1">
-                      <span class="material-symbols-outlined text-[15px]">leaderboard</span>Classement
-                    </button>
-                    <button onclick="toggleFavComp('${c.id}', event)" class="w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center">
-                      <span class="material-symbols-outlined text-[19px] ${isFav ? 'filled text-amber-400' : 'text-slate-400'}">star</span>
-                    </button>
-                  </div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1">Compétitions & Ligues</p>
+            ${state.searchComps.map(c => `
+              <div class="p-3 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-blue-500/40 flex items-center justify-between gap-2">
+                <div><p class="font-bold text-sm">${c.name}</p><p class="text-[11px] text-slate-500">${getSport(c.sportId).name} • ${c.country}</p></div>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="openCompStandingsDirect('${c.id}')" class="m3-touch px-3 py-1.5 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[15px]">leaderboard</span>Classement
+                  </button>
+                  <button onclick="toggleFavComp('${c.id}', event)" class="w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[19px] ${state.favs.competitions.has(c.id) ? 'filled text-amber-400' : 'text-slate-400'}">star</span>
+                  </button>
                 </div>
-              `;
-            }).join('')}
+              </div>
+            `).join('')}
             ${state.searchRemoteLeagues.map(l => `
               <div class="p-3 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <p class="font-bold text-xs sm:text-sm truncate">${l.strLeague}</p>
-                  <p class="text-[11px] text-slate-500">${l.strSport}</p>
-                </div>
-                <button onclick="exploreRemoteLeague('${l.idLeague}', '${(l.strLeague || '').replace(/'/g, "\\'")}', '${(l.strSport || '').replace(/'/g, "\\'")}')"
-                  class="m3-touch shrink-0 px-3 py-1.5 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-xs font-bold hover:bg-blue-600 hover:text-white transition">
-                  Voir matchs
-                </button>
+                <div class="min-w-0"><p class="font-bold text-xs sm:text-sm truncate">${l.strLeague}</p><p class="text-[11px] text-slate-500">${l.strSport}</p></div>
+                <button onclick="exploreRemoteLeague('${l.idLeague}', '${(l.strLeague || '').replace(/'/g, "\\'")}', '${(l.strSport || '').replace(/'/g, "\\'")}')" class="m3-touch shrink-0 px-3 py-1.5 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-xs font-bold hover:bg-blue-600 hover:text-white transition">Voir matchs</button>
               </div>
             `).join('')}
           </div>
@@ -1542,24 +1646,17 @@
           <div class="space-y-2 mb-4">
             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1">Clubs & Athlètes</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              ${state.searchEntities.map(en => {
-                const isFav = state.favs.teams.has(en.name);
-                return `
-                  <div class="p-2.5 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 min-w-0">
-                      ${en.logo ? `<img src="${en.logo}" class="w-8 h-8 rounded-xl object-contain bg-white/10 p-0.5 shrink-0" onerror="this.style.display='none'" />` : `<span class="material-symbols-outlined text-slate-400">person</span>`}
-                      <div class="min-w-0">
-                        <p class="font-bold text-xs truncate">${en.name}</p>
-                        <p class="text-[10px] text-slate-500 truncate">${en.sub}</p>
-                      </div>
-                    </div>
-                    <button onclick="toggleFavTeam('${en.name.replace(/'/g, "\\'")}', '${en.logo || ''}', '${en.sportId}', event)"
-                      class="shrink-0 w-7 h-7 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center">
-                      <span class="material-symbols-outlined text-[17px] ${isFav ? 'filled text-amber-400' : 'text-slate-400'}">star</span>
-                    </button>
+              ${state.searchEntities.map(en => `
+                <div class="p-2.5 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    ${en.logo ? `<img src="${en.logo}" class="w-8 h-8 rounded-xl object-contain bg-white/10 p-0.5 shrink-0" onerror="this.style.display='none'" />` : `<span class="material-symbols-outlined text-slate-400">person</span>`}
+                    <div class="min-w-0"><p class="font-bold text-xs truncate">${en.name}</p><p class="text-[10px] text-slate-500 truncate">${en.sub}</p></div>
                   </div>
-                `;
-              }).join('')}
+                  <button onclick="toggleFavTeam('${en.name.replace(/'/g, "\\'")}', '${en.logo || ''}', '${en.sportId}', event)" class="shrink-0 w-7 h-7 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[17px] ${state.favs.teams.has(en.name) ? 'filled text-amber-400' : 'text-slate-400'}">star</span>
+                  </button>
+                </div>
+              `).join('')}
             </div>
           </div>
         `;
@@ -1570,28 +1667,29 @@
           <div class="text-center py-12 px-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark">
             <span class="material-symbols-outlined text-[40px] text-slate-400 mb-2">event_busy</span>
             <p class="font-bold text-sm">Aucun match trouvé</p>
-            <p class="text-xs text-slate-500 mt-1">Essayez une autre date, un autre sport ou consultez l'onglet <strong>Actus FR</strong>.</p>
+            <p class="text-xs text-slate-500 mt-1">Essayez une autre date, un autre sport ou consultez <strong>Actus FR</strong> / <strong>WEC Hub</strong>.</p>
           </div>
         `;
         return;
       }
 
-      const groups = new Map();
-      filtered.forEach(ev => {
-        const key = getComp(ev.compId)?.name || ev.compNameOverride || 'Compétition';
-        if (!groups.has(key)) groups.set(key, { compId: ev.compId, sportId: ev.sportId, events: [] });
-        groups.get(key).events.push(ev);
-      });
-
       const groupsHtml = Array.from(groups.entries()).map(([compName, group]) => {
         const sp = getSport(group.sportId);
         const isCompFav = state.favs.competitions.has(group.compId);
+        const isCollapsed = state.collapsedGroups.has(compName);
+        const liveInGroup = group.events.filter(e => e.status === 'live').length;
+        const safeKey = compName.replace(/'/g, "\\'");
+
         return `
           <div class="space-y-2">
-            <div class="flex items-center justify-between px-1">
-              <div class="flex items-center gap-1.5 min-w-0">
+            <div onclick="toggleGroupCollapse('${safeKey}')"
+              class="m3-touch cursor-pointer select-none flex items-center justify-between px-3 py-2 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight/80 dark:border-m3-outlineDark/80 hover:border-blue-500/40 transition">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="material-symbols-outlined text-[18px] text-slate-400 transition-transform ${isCollapsed ? '-rotate-90' : ''}">expand_more</span>
                 <span class="material-symbols-outlined text-[16px]" style="color:${sp.color}">${sp.icon}</span>
-                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">${compName}</span>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200 truncate">${compName}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-500">${group.events.length}</span>
+                ${liveInGroup > 0 ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-red-500/15 text-red-500">LIVE ${liveInGroup}</span>` : ''}
               </div>
               ${getComp(group.compId) ? `
                 <button onclick="toggleFavComp('${group.compId}', event)" class="p-1 rounded-full hover:bg-black/5 dark:hover:bg-white/10">
@@ -1599,16 +1697,16 @@
                 </button>
               ` : ''}
             </div>
-            ${group.events.map(ev => {
+
+            ${isCollapsed ? '' : group.events.map(ev => {
               const selected = ev.id === state.selectedEventId && !state.selectedCompOverview;
               const isLive = ev.status === 'live';
               const isFinished = ev.status === 'finished';
               return `
                 <div onclick="selectEvent('${ev.id}', true)"
                   class="m3-touch cursor-pointer p-3.5 rounded-3xl border transition ${
-                    selected
-                      ? 'bg-m3-primaryContainerLight/40 dark:bg-m3-primaryContainerDark/35 border-m3-primaryLight dark:border-m3-primaryDark shadow-md'
-                      : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500/50'
+                    selected ? 'bg-m3-primaryContainerLight/40 dark:bg-m3-primaryContainerDark/35 border-m3-primaryLight dark:border-m3-primaryDark shadow-md'
+                             : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500/50'
                   }">
                   <div class="flex items-center justify-between text-[11px] font-bold mb-2.5">
                     ${isLive
@@ -1622,17 +1720,11 @@
                   </div>
                   <div class="space-y-2">
                     <div class="flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-2.5 min-w-0">
-                        ${renderTeamLogo(ev.home, 'md')}
-                        <span class="font-bold text-sm truncate">${ev.home.name}</span>
-                      </div>
+                      <div class="flex items-center gap-2.5 min-w-0">${renderTeamLogo(ev.home, 'md')}<span class="font-bold text-sm truncate">${ev.home.name}</span></div>
                       <span class="text-base font-extrabold tabular-nums shrink-0">${ev.home.score}</span>
                     </div>
                     <div class="flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-2.5 min-w-0">
-                        ${renderTeamLogo(ev.away, 'md')}
-                        <span class="font-bold text-sm truncate">${ev.away.name}</span>
-                      </div>
+                      <div class="flex items-center gap-2.5 min-w-0">${renderTeamLogo(ev.away, 'md')}<span class="font-bold text-sm truncate">${ev.away.name}</span></div>
                       <span class="text-base font-extrabold tabular-nums shrink-0">${ev.away.score}</span>
                     </div>
                   </div>
@@ -1647,7 +1739,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // 11. RENDU : VOLET DROIT (FICHE DÉTAILLÉE, OPENF1, SCOREBAT, JOLPICA)
+    // 11. RENDU : VOLET DROIT (FICHE DÉTAILLÉE)
     // -------------------------------------------------------------------------
     function renderDetailPane() {
       const pane = document.getElementById('detail-pane');
@@ -1660,13 +1752,8 @@
         pane.innerHTML = `
           <div class="p-5 border-b border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-between">
             <div class="flex items-center gap-3">
-              <button onclick="closeMobileDetail()" class="lg:hidden w-9 h-9 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center">
-                <span class="material-symbols-outlined">arrow_back</span>
-              </button>
-              <div>
-                <p class="text-xs font-bold uppercase text-blue-500">${getSport(comp.sportId).name}</p>
-                <h2 class="text-lg font-extrabold">${comp.name}</h2>
-              </div>
+              <button onclick="closeMobileDetail()" class="lg:hidden w-9 h-9 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center"><span class="material-symbols-outlined">arrow_back</span></button>
+              <div><p class="text-xs font-bold uppercase text-blue-500">${getSport(comp.sportId).name}</p><h2 class="text-lg font-extrabold">${comp.name}</h2></div>
             </div>
             <button onclick="toggleFavComp('${comp.id}', event)" class="px-3.5 py-1.5 rounded-full text-xs font-bold border border-m3-outlineLight dark:border-m3-outlineDark flex items-center gap-1">
               <span class="material-symbols-outlined text-[16px] ${state.favs.competitions.has(comp.id) ? 'filled text-amber-400' : ''}">star</span>
@@ -1686,7 +1773,7 @@
           <div class="flex-1 flex flex-col items-center justify-center text-center p-8 text-slate-400">
             <span class="material-symbols-outlined text-[52px] mb-3 opacity-50">sports_score</span>
             <p class="font-bold text-base text-slate-600 dark:text-slate-300">Sélectionnez un événement</p>
-            <p class="text-xs mt-1 max-w-xs">Consultez les scores en direct, les statistiques, les vidéos ScoreBat, la télémétrie OpenF1 et les classements officiels.</p>
+            <p class="text-xs mt-1 max-w-xs">Consultez les scores en direct, les statistiques, les vidéos ScoreBat, OpenF1 et les classements officiels.</p>
           </div>
         `;
         return;
@@ -1703,9 +1790,7 @@
         <div class="shrink-0 p-5 border-b border-m3-outlineLight dark:border-m3-outlineDark bg-gradient-to-b from-m3-surfaceHighLight/50 dark:from-m3-surfaceHighDark/40 to-transparent">
           <div class="flex items-center justify-between gap-2 mb-4">
             <div class="flex items-center gap-2 min-w-0">
-              <button onclick="closeMobileDetail()" class="lg:hidden w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined">arrow_back</span>
-              </button>
+              <button onclick="closeMobileDetail()" class="lg:hidden w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center shrink-0"><span class="material-symbols-outlined">arrow_back</span></button>
               <div class="min-w-0">
                 <p class="text-xs font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400 truncate">${compName}</p>
                 ${ev.venue ? `<p class="text-[11px] text-slate-500 flex items-center gap-1 truncate"><span class="material-symbols-outlined text-[13px]">location_on</span>${ev.venue}</p>` : ''}
@@ -1719,48 +1804,30 @@
               ${renderTeamLogo(ev.home, 'lg')}
               <p class="font-bold text-sm leading-tight">${ev.home.name}</p>
               <button onclick="toggleFavTeam('${ev.home.name.replace(/'/g, "\\'")}', '${ev.home.logo || ''}', '${ev.sportId}', event)"
-                class="m3-touch px-3 py-1 rounded-full text-[11px] font-semibold border transition flex items-center gap-1 ${
-                  homeFav ? 'bg-amber-500/15 border-amber-500/40 text-amber-500' : 'border-m3-outlineLight dark:border-m3-outlineDark text-slate-500'
-                }">
+                class="m3-touch px-3 py-1 rounded-full text-[11px] font-semibold border transition flex items-center gap-1 ${homeFav ? 'bg-amber-500/15 border-amber-500/40 text-amber-500' : 'border-m3-outlineLight dark:border-m3-outlineDark text-slate-500'}">
                 <span class="material-symbols-outlined text-[14px] ${homeFav ? 'filled' : ''}">star</span>${homeFav ? 'Suivi' : 'Suivre'}
               </button>
             </div>
-
             <div class="flex flex-col items-center">
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold mb-2 ${
-                ev.status === 'live' ? 'bg-red-500 text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighestDark text-slate-600 dark:text-slate-300'
-              }">${ev.clock}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold mb-2 ${ev.status === 'live' ? 'bg-red-500 text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighestDark text-slate-600 dark:text-slate-300'}">${ev.clock}</span>
               <div class="text-3xl sm:text-4xl font-black tracking-tight tabular-nums">${ev.home.score} <span class="text-slate-400 text-2xl">:</span> ${ev.away.score}</div>
               <p class="text-[11px] text-slate-500 mt-1">${ev.periodSummary}</p>
             </div>
-
             <div class="flex flex-col items-center gap-2">
               ${renderTeamLogo(ev.away, 'lg')}
               <p class="font-bold text-sm leading-tight">${ev.away.name}</p>
               <button onclick="toggleFavTeam('${ev.away.name.replace(/'/g, "\\'")}', '${ev.away.logo || ''}', '${ev.sportId}', event)"
-                class="m3-touch px-3 py-1 rounded-full text-[11px] font-semibold border transition flex items-center gap-1 ${
-                  awayFav ? 'bg-amber-500/15 border-amber-500/40 text-amber-500' : 'border-m3-outlineLight dark:border-m3-outlineDark text-slate-500'
-                }">
+                class="m3-touch px-3 py-1 rounded-full text-[11px] font-semibold border transition flex items-center gap-1 ${awayFav ? 'bg-amber-500/15 border-amber-500/40 text-amber-500' : 'border-m3-outlineLight dark:border-m3-outlineDark text-slate-500'}">
                 <span class="material-symbols-outlined text-[14px] ${awayFav ? 'filled' : ''}">star</span>${awayFav ? 'Suivi' : 'Suivre'}
               </button>
             </div>
           </div>
 
           <div class="mt-5 grid grid-cols-3 gap-1.5 bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark p-1 rounded-full">
-            ${[
-              { id: 'summary',   label: 'Résumé & Vidéos', icon: 'smart_display' },
-              { id: 'stats',     label: 'Statistiques',    icon: 'bar_chart' },
-              { id: 'standings', label: 'Classement',      icon: 'leaderboard' },
-            ].map(t => `
-              <button onclick="setDetailTab('${t.id}')"
-                class="m3-touch py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition ${
-                  state.activeDetailTab === t.id
-                    ? 'bg-m3-primaryLight dark:bg-m3-primaryDark text-m3-onPrimaryLight dark:text-m3-onPrimaryDark shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300'
-                }">
-                <span class="material-symbols-outlined text-[16px]">${t.icon}</span>
-                <span class="truncate">${t.label}</span>
-              </button>
+            ${[{ id: 'summary', label: 'Résumé & Vidéos', icon: 'smart_display' }, { id: 'stats', label: 'Statistiques', icon: 'bar_chart' }, { id: 'standings', label: 'Classement', icon: 'leaderboard' }].map(t => `
+              <button onclick="setDetailTab('${t.id}')" class="m3-touch py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                state.activeDetailTab === t.id ? 'bg-m3-primaryLight dark:bg-m3-primaryDark text-m3-onPrimaryLight dark:text-m3-onPrimaryDark shadow-sm' : 'text-slate-600 dark:text-slate-300'
+              }"><span class="material-symbols-outlined text-[16px]">${t.icon}</span><span class="truncate">${t.label}</span></button>
             `).join('')}
           </div>
         </div>
@@ -1779,34 +1846,20 @@
     function renderDetailSummary(ev, detail) {
       let html = `<div class="space-y-5 max-w-2xl mx-auto">`;
 
-      // Bloc OpenF1 (Météo & Télémétrie circuit F1)
       if (detail.openF1 && (detail.openF1.session || detail.openF1.weather)) {
         const s = detail.openF1.session;
         const w = detail.openF1.weather;
         html += `
           <div class="p-4 rounded-2xl bg-gradient-to-r from-red-600/15 to-orange-500/10 border border-red-500/35 space-y-2">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold uppercase text-red-500 flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-[16px]">speed</span>Données Piste OpenF1 (Dernière session)
-              </span>
+              <span class="text-xs font-extrabold uppercase text-red-500 flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px]">speed</span>Données Piste OpenF1</span>
               ${s ? `<span class="text-[11px] font-bold text-slate-400">${s.country_name || ''} • ${s.session_name || ''}</span>` : ''}
             </div>
-            ${w ? `
-              <div class="grid grid-cols-3 gap-2 pt-1 text-center">
-                <div class="p-2 rounded-xl bg-black/10 dark:bg-white/5">
-                  <p class="text-[10px] text-slate-400 uppercase">Piste</p>
-                  <p class="text-sm font-extrabold">${w.track_temperature ?? '-'}°C</p>
-                </div>
-                <div class="p-2 rounded-xl bg-black/10 dark:bg-white/5">
-                  <p class="text-[10px] text-slate-400 uppercase">Air</p>
-                  <p class="text-sm font-extrabold">${w.air_temperature ?? '-'}°C</p>
-                </div>
-                <div class="p-2 rounded-xl bg-black/10 dark:bg-white/5">
-                  <p class="text-[10px] text-slate-400 uppercase">Humidité / Pluie</p>
-                  <p class="text-sm font-extrabold">${w.humidity ?? '-'}% ${w.rainfall ? '🌧️' : '☀️'}</p>
-                </div>
-              </div>
-            ` : ''}
+            ${w ? `<div class="grid grid-cols-3 gap-2 pt-1 text-center">
+              <div class="p-2 rounded-xl bg-black/10 dark:bg-white/5"><p class="text-[10px] text-slate-400 uppercase">Piste</p><p class="text-sm font-extrabold">${w.track_temperature ?? '-'}°C</p></div>
+              <div class="p-2 rounded-xl bg-black/10 dark:bg-white/5"><p class="text-[10px] text-slate-400 uppercase">Air</p><p class="text-sm font-extrabold">${w.air_temperature ?? '-'}°C</p></div>
+              <div class="p-2 rounded-xl bg-black/10 dark:bg-white/5"><p class="text-[10px] text-slate-400 uppercase">Humidité</p><p class="text-sm font-extrabold">${w.humidity ?? '-'}% ${w.rainfall ? '🌧️' : '☀️'}</p></div>
+            </div>` : ''}
           </div>
         `;
       }
@@ -1814,43 +1867,27 @@
       if (ev.freeStream) {
         html += `
           <div class="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p class="text-xs font-extrabold uppercase text-emerald-500">Diffusion Gratuite & Accessible</p>
-              <p class="text-sm font-bold mt-0.5">${ev.freeStream.provider}</p>
-            </div>
-            <a href="${ev.freeStream.url}" target="_blank" rel="noopener noreferrer"
-              class="m3-touch inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-bold">
-              <span class="material-symbols-outlined text-[17px]">play_circle</span>Regarder
-            </a>
+            <div><p class="text-xs font-extrabold uppercase text-emerald-500">Diffusion Gratuite & Accessible</p><p class="text-sm font-bold mt-0.5">${ev.freeStream.provider}</p></div>
+            <a href="${ev.freeStream.url}" target="_blank" rel="noopener noreferrer" class="m3-touch inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-bold"><span class="material-symbols-outlined text-[17px]">play_circle</span>Regarder</a>
           </div>
         `;
       }
 
-      // Résumé Vidéo Intégré ScoreBat (Football)
       if (detail.scoreBat && detail.scoreBat.videos?.length) {
         const sb = detail.scoreBat;
         html += `
           <div class="space-y-2">
             <div class="flex items-center justify-between">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-blue-500 flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-[16px]">movie</span>Résumé Vidéo Officiel (ScoreBat)
-              </h3>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-blue-500 flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px]">movie</span>Résumé Vidéo Officiel (ScoreBat)</h3>
               <a href="${sb.matchviewUrl}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-slate-400 hover:underline">Ouvrir ↗</a>
             </div>
-            <div class="scorebat-embed w-full aspect-video rounded-2xl overflow-hidden bg-black border border-m3-outlineLight dark:border-m3-outlineDark">
-              ${sb.videos[0].embed}
-            </div>
+            <div class="scorebat-embed w-full aspect-video rounded-2xl overflow-hidden bg-black border border-m3-outlineLight dark:border-m3-outlineDark">${sb.videos[0].embed}</div>
           </div>
         `;
       }
 
       if (detail.recap) {
-        html += `
-          <div class="p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border border-m3-outlineLight dark:border-m3-outlineDark">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Résumé</h3>
-            <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-200">${detail.recap}</p>
-          </div>
-        `;
+        html += `<div class="p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border border-m3-outlineLight dark:border-m3-outlineDark"><h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Résumé</h3><p class="text-sm leading-relaxed text-slate-700 dark:text-slate-200">${detail.recap}</p></div>`;
       }
 
       const ytSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${ev.home.name} ${ev.away.name} ${ev.date} highlights`)}`;
@@ -1858,64 +1895,35 @@
         <div class="space-y-2">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Vidéos & Replays</h3>
           <div class="flex flex-wrap gap-2">
-            ${detail.videos.map(v => `
-              <a href="${v.url}" target="_blank" rel="noopener noreferrer"
-                class="m3-touch inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-red-600/15 text-red-500 border border-red-500/30 text-xs font-bold">
-                <span class="material-symbols-outlined text-[16px]">play_circle</span>${v.title}
-              </a>
-            `).join('')}
-            <a href="${ytSearchUrl}" target="_blank" rel="noopener noreferrer"
-              class="m3-touch inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark text-xs font-bold">
-              <span class="material-symbols-outlined text-[16px] text-red-500">smart_display</span>Chercher le résumé sur YouTube
-            </a>
+            ${detail.videos.map(v => `<a href="${v.url}" target="_blank" rel="noopener noreferrer" class="m3-touch inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-red-600/15 text-red-500 border border-red-500/30 text-xs font-bold"><span class="material-symbols-outlined text-[16px]">play_circle</span>${v.title}</a>`).join('')}
+            <a href="${ytSearchUrl}" target="_blank" rel="noopener noreferrer" class="m3-touch inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark text-xs font-bold"><span class="material-symbols-outlined text-[16px] text-red-500">smart_display</span>Chercher le résumé sur YouTube</a>
           </div>
         </div>
       `;
 
       if (detail.keyEvents.length > 0) {
-        html += `
-          <div>
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Temps forts du match</h3>
-            <div class="space-y-2.5">
-              ${detail.keyEvents.map(k => `
-                <div class="flex items-center gap-3 p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border border-m3-outlineLight dark:border-m3-outlineDark">
-                  <span class="w-12 text-center text-xs font-extrabold px-2 py-1 rounded-lg bg-m3-surfaceLight dark:bg-m3-surfaceHighestDark shrink-0">${k.time || '•'}</span>
-                  <div class="min-w-0">
-                    <p class="font-bold text-sm truncate">${k.player}</p>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">${k.detail}</p>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
+        html += `<div><h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Temps forts du match</h3><div class="space-y-2.5">${detail.keyEvents.map(k => `
+          <div class="flex items-center gap-3 p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border border-m3-outlineLight dark:border-m3-outlineDark">
+            <span class="w-12 text-center text-xs font-extrabold px-2 py-1 rounded-lg bg-m3-surfaceLight dark:bg-m3-surfaceHighestDark shrink-0">${k.time || '•'}</span>
+            <div class="min-w-0"><p class="font-bold text-sm truncate">${k.player}</p><p class="text-xs text-slate-500 dark:text-slate-400">${k.detail}</p></div>
           </div>
-        `;
-      } else {
-        html += `<p class="text-xs text-slate-500 text-center py-4">Les temps forts détaillés apparaissent dès le début ou à la fin du match.</p>`;
+        `).join('')}</div></div>`;
       }
-
       return html + `</div>`;
     }
 
     function renderDetailStats(ev, detail) {
-      if (!detail.stats.length) {
-        return `<p class="text-sm text-slate-500 text-center py-10">Statistiques détaillées non disponibles pour cet événement.</p>`;
-      }
+      if (!detail.stats.length) return `<p class="text-sm text-slate-500 text-center py-10">Statistiques détaillées non disponibles pour cet événement.</p>`;
       return `
         <div class="space-y-4 max-w-2xl mx-auto">
-          <div class="flex items-center justify-between text-xs font-bold uppercase text-slate-500">
-            <span>${ev.home.name}</span><span>Statistiques réelles</span><span>${ev.away.name}</span>
-          </div>
+          <div class="flex items-center justify-between text-xs font-bold uppercase text-slate-500"><span>${ev.home.name}</span><span>Statistiques réelles</span><span>${ev.away.name}</span></div>
           ${detail.stats.map(st => {
-            const hNum = parseFloat(st.home) || 0;
-            const aNum = parseFloat(st.away) || 0;
-            const total = (hNum + aNum) || 1;
-            const homePct = Math.round((hNum / total) * 100);
+            const hNum = parseFloat(st.home) || 0; const aNum = parseFloat(st.away) || 0;
+            const homePct = Math.round((hNum / ((hNum + aNum) || 1)) * 100);
             return `
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between text-sm font-bold tabular-nums">
-                  <span class="text-blue-600 dark:text-blue-400">${st.home}</span>
-                  <span class="text-xs font-semibold text-slate-500">${st.label}</span>
-                  <span class="text-indigo-600 dark:text-indigo-400">${st.away}</span>
+                  <span class="text-blue-600 dark:text-blue-400">${st.home}</span><span class="text-xs font-semibold text-slate-500">${st.label}</span><span class="text-indigo-600 dark:text-indigo-400">${st.away}</span>
                 </div>
                 <div class="flex h-2.5 w-full rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800 gap-1">
                   <div class="stat-bar-fill h-full bg-blue-500" style="width:${homePct}%"></div>
@@ -1934,30 +1942,19 @@
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">${title}</h3>
           <div class="overflow-hidden rounded-2xl border border-m3-outlineLight dark:border-m3-outlineDark bg-m3-bgLight dark:bg-m3-surfaceHighDark/50">
             <table class="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr class="border-b border-m3-outlineLight dark:border-m3-outlineDark text-[11px] uppercase text-slate-500">
-                  <th class="py-3 pl-4 pr-2 w-10">${cols[0]}</th>
-                  <th class="py-3 px-2">${cols[1]}</th>
-                  <th class="py-3 px-2 text-center">${cols[2]}</th>
-                  <th class="py-3 px-2 text-center">${cols[3]}</th>
-                  <th class="py-3 pl-2 pr-4 text-right">${cols[4]}</th>
-                </tr>
-              </thead>
+              <thead><tr class="border-b border-m3-outlineLight dark:border-m3-outlineDark text-[11px] uppercase text-slate-500">
+                <th class="py-3 pl-4 pr-2 w-10">${cols[0]}</th><th class="py-3 px-2">${cols[1]}</th><th class="py-3 px-2 text-center">${cols[2]}</th><th class="py-3 px-2 text-center">${cols[3]}</th><th class="py-3 pl-2 pr-4 text-right">${cols[4]}</th>
+              </tr></thead>
               <tbody class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
                 ${rows.map(r => {
                   const hl = homeName && (r.name === homeName || r.name === awayName);
-                  return `
-                    <tr class="${hl ? 'bg-blue-500/15 font-bold' : ''}">
-                      <td class="py-2.5 pl-4 pr-2 tabular-nums">${r.pos}</td>
-                      <td class="py-2.5 px-2 flex items-center gap-2">
-                        ${r.logo ? `<img src="${r.logo}" class="w-5 h-5 object-contain" onerror="this.style.display='none'" />` : ''}
-                        <span class="truncate">${r.name}</span>
-                      </td>
-                      <td class="py-2.5 px-2 text-center tabular-nums">${r.played}</td>
-                      <td class="py-2.5 px-2 text-center tabular-nums text-xs">${r.diff}</td>
-                      <td class="py-2.5 pl-2 pr-4 text-right font-extrabold tabular-nums">${r.pts}</td>
-                    </tr>
-                  `;
+                  return `<tr class="${hl ? 'bg-blue-500/15 font-bold' : ''}">
+                    <td class="py-2.5 pl-4 pr-2 tabular-nums">${r.pos}</td>
+                    <td class="py-2.5 px-2 flex items-center gap-2">${r.logo ? `<img src="${r.logo}" class="w-5 h-5 object-contain" onerror="this.style.display='none'" />` : ''}<span class="truncate">${r.name}</span></td>
+                    <td class="py-2.5 px-2 text-center tabular-nums">${r.played}</td>
+                    <td class="py-2.5 px-2 text-center tabular-nums text-xs">${r.diff}</td>
+                    <td class="py-2.5 pl-2 pr-4 text-right font-extrabold tabular-nums">${r.pts}</td>
+                  </tr>`;
                 }).join('')}
               </tbody>
             </table>
@@ -1967,19 +1964,14 @@
     }
 
     function renderStandingsTableHtml(table, homeName, awayName) {
-      if (!table || !table.rows?.length) {
-        return `<p class="text-sm text-slate-500 text-center py-10">Classement en cours non disponible via l'API pour cette compétition.</p>`;
-      }
-      let html = `<div class="max-w-2xl mx-auto">`;
-      html += buildTableBlock(table.title, table.cols, table.rows, homeName, awayName);
-      if (table.secondaryRows?.length) {
-        html += buildTableBlock(table.secondaryTitle, table.secondaryCols, table.secondaryRows, homeName, awayName);
-      }
+      if (!table || !table.rows?.length) return `<p class="text-sm text-slate-500 text-center py-10">Classement non disponible via l'API pour cette compétition.</p>`;
+      let html = `<div class="max-w-2xl mx-auto">` + buildTableBlock(table.title, table.cols, table.rows, homeName, awayName);
+      if (table.secondaryRows?.length) html += buildTableBlock(table.secondaryTitle, table.secondaryCols, table.secondaryRows, homeName, awayName);
       return html + `</div>`;
     }
 
     // -------------------------------------------------------------------------
-    // 12. VUE ACTUS & RÉSUMÉS FR (FLUX RSS L'ÉQUIPE / ENDURANCE-INFO / MOTORSPORT)
+    // 12. VUE ACTUS FR REGROUPÉES + BADGES MULTI-SÉLECTIONNABLES
     // -------------------------------------------------------------------------
     function renderNewsView() {
       const subbar = document.getElementById('news-subbar');
@@ -1989,75 +1981,80 @@
       detailPane.classList.toggle('hidden', !state.mobileNewsDetailOpen);
       detailPane.classList.toggle('flex', state.mobileNewsDetailOpen);
 
+      const allSelected = state.selectedRssFeeds.size === 0;
+      const filteredArticles = allSelected
+        ? state.allNewsArticles
+        : state.allNewsArticles.filter(a => state.selectedRssFeeds.has(a.feedId));
+
       subbar.innerHTML = `
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
             <span class="material-symbols-outlined text-blue-500">newspaper</span>
-            <h1 class="text-base sm:text-lg font-extrabold">Actus & Résumés FR</h1>
+            <h1 class="text-base sm:text-lg font-extrabold">Toutes les Actus FR</h1>
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-m3-primaryContainerLight dark:bg-m3-primaryContainerDark text-m3-onPrimaryContainerLight dark:text-m3-onPrimaryContainerDark">${filteredArticles.length}</span>
           </div>
-          <button onclick="loadRssFeed(state.activeRssFeed, true)" class="text-xs font-bold text-blue-500 hover:underline flex items-center gap-1">
-            <span class="material-symbols-outlined text-[15px]">refresh</span>Actualiser
+          <button onclick="loadAllRssFeeds(true)" class="text-xs font-bold text-blue-500 hover:underline flex items-center gap-1">
+            <span class="material-symbols-outlined text-[15px]">refresh</span>Actualiser tout
           </button>
         </div>
-        <div class="flex items-center gap-1.5 overflow-x-auto custom-scroll pb-1">
-          ${RSS_FEEDS.map(f => `
-            <button onclick="loadRssFeed('${f.id}')" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition ${
-              state.activeRssFeed === f.id
-                ? 'bg-m3-primaryLight dark:bg-m3-primaryDark text-m3-onPrimaryLight dark:text-m3-onPrimaryDark'
-                : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300'
-            }">
-              <span class="material-symbols-outlined text-[15px]">${f.icon}</span>
-              ${f.label}
-            </button>
-          `).join('')}
+        <div class="flex flex-wrap items-center gap-1.5 pb-0.5">
+          <button onclick="toggleNewsFeedFilter('ALL')" class="px-3 py-1 rounded-full text-xs font-bold transition ${
+            allSelected ? 'bg-m3-primaryLight dark:bg-m3-primaryDark text-m3-onPrimaryLight dark:text-m3-onPrimaryDark' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300'
+          }">Toutes</button>
+          ${RSS_FEEDS.map(f => {
+            const active = state.selectedRssFeeds.has(f.id);
+            return `
+              <button onclick="toggleNewsFeedFilter('${f.id}')" class="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+                active ? 'bg-blue-600 text-white border-blue-600' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300 border-transparent hover:border-blue-500/40'
+              }">
+                <span class="material-symbols-outlined text-[14px]">${f.icon}</span>${f.label}
+              </button>
+            `;
+          }).join('')}
         </div>
       `;
 
       if (state.isLoadingNews) {
         listEl.innerHTML = [1,2,3,4,5].map(() => `<div class="h-24 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark animate-pulse"></div>`).join('');
-        detailPane.innerHTML = `<div class="flex-1 flex items-center justify-center text-sm text-slate-500 animate-pulse">Chargement du flux RSS...</div>`;
+        detailPane.innerHTML = `<div class="flex-1 flex items-center justify-center text-sm text-slate-500 animate-pulse">Chargement de tous les flux d'actualités FR...</div>`;
         return;
       }
 
-      const articles = state.rssCache[state.activeRssFeed] || [];
-      if (!articles.length) {
-        listEl.innerHTML = `<div class="text-center py-12 text-sm text-slate-500">Impossible de charger ce flux RSS pour le moment. Essayez une autre rubrique ou actualisez.</div>`;
+      if (!filteredArticles.length) {
+        listEl.innerHTML = `<div class="text-center py-12 text-sm text-slate-500">Aucun article trouvé pour cette sélection de sources.</div>`;
         detailPane.innerHTML = '';
         return;
       }
 
-      listEl.innerHTML = articles.map((art, idx) => {
-        const selected = idx === state.selectedArticleIdx;
+      listEl.innerHTML = filteredArticles.map((art) => {
+        const selected = art.key === state.selectedArticleKey;
         const dateStr = art.pubDate ? new Date(art.pubDate).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
         return `
-          <div onclick="selectNewsArticle(${idx})"
+          <div onclick="selectNewsArticle('${art.key.replace(/'/g, "\\'")}')"
             class="m3-touch cursor-pointer p-3.5 rounded-3xl border transition flex gap-3 ${
-              selected
-                ? 'bg-m3-primaryContainerLight/40 dark:bg-m3-primaryContainerDark/35 border-m3-primaryLight dark:border-m3-primaryDark shadow-md'
-                : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500/50'
+              selected ? 'bg-m3-primaryContainerLight/40 dark:bg-m3-primaryContainerDark/35 border-m3-primaryLight dark:border-m3-primaryDark shadow-md'
+                       : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500/50'
             }">
             ${art.thumbnail ? `<img src="${art.thumbnail}" class="w-20 h-20 rounded-2xl object-cover shrink-0 bg-slate-800" onerror="this.style.display='none'" />` : ''}
             <div class="min-w-0 flex-1 flex flex-col justify-between">
               <p class="font-bold text-sm leading-snug line-clamp-2">${art.title}</p>
               <div class="flex items-center justify-between text-[11px] text-slate-500 mt-2">
-                <span class="font-semibold text-blue-600 dark:text-blue-400">${art.source}</span>
-                <span>${dateStr}</span>
+                <span class="font-semibold text-blue-600 dark:text-blue-400 truncate">${art.source} • ${art.feedLabel}</span>
+                <span class="shrink-0 ml-2">${dateStr}</span>
               </div>
             </div>
           </div>
         `;
       }).join('');
 
-      const activeArt = articles[state.selectedArticleIdx] || articles[0];
+      const activeArt = filteredArticles.find(a => a.key === state.selectedArticleKey) || filteredArticles[0];
       const activeDate = activeArt.pubDate ? new Date(activeArt.pubDate).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
 
       detailPane.innerHTML = `
         <div class="shrink-0 p-4 border-b border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <button onclick="closeMobileNewsDetail()" class="lg:hidden w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center">
-              <span class="material-symbols-outlined">arrow_back</span>
-            </button>
-            <span class="text-xs font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400">${activeArt.source}</span>
+            <button onclick="closeMobileNewsDetail()" class="lg:hidden w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center"><span class="material-symbols-outlined">arrow_back</span></button>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400">${activeArt.source} • ${activeArt.feedLabel}</span>
           </div>
           <span class="text-xs text-slate-500">${activeDate}</span>
         </div>
@@ -2065,32 +2062,180 @@
           <div class="max-w-2xl mx-auto space-y-5">
             <h2 class="text-xl sm:text-2xl font-extrabold leading-tight">${activeArt.title}</h2>
             ${activeArt.thumbnail ? `<img src="${activeArt.thumbnail}" class="w-full max-h-72 object-cover rounded-3xl border border-m3-outlineLight dark:border-m3-outlineDark" onerror="this.style.display='none'" />` : ''}
-            <p class="text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-200">${activeArt.description || 'Cliquez ci-dessous pour lire l\'article complet sur le site officiel.'}</p>
-            <div class="pt-2">
-              <a href="${activeArt.link}" target="_blank" rel="noopener noreferrer"
-                class="m3-touch inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md">
-                <span>Lire l'article complet sur ${activeArt.source}</span>
-                <span class="material-symbols-outlined text-[18px]">open_in_new</span>
-              </a>
-            </div>
+            <p class="text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-200">${activeArt.description || 'Cliquez ci-dessous pour lire l\'article complet.'}</p>
+            <a href="${activeArt.link}" target="_blank" rel="noopener noreferrer"
+              class="m3-touch inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md">
+              <span>Lire l'article complet sur ${activeArt.source}</span><span class="material-symbols-outlined text-[18px]">open_in_new</span>
+            </a>
           </div>
         </div>
       `;
     }
 
-    function selectNewsArticle(idx) {
-      state.selectedArticleIdx = idx;
-      state.mobileNewsDetailOpen = true;
-      renderNewsView();
-    }
-
-    function closeMobileNewsDetail() {
-      state.mobileNewsDetailOpen = false;
-      renderNewsView();
-    }
+    function selectNewsArticle(key) { state.selectedArticleKey = key; state.mobileNewsDetailOpen = true; renderNewsView(); }
+    function closeMobileNewsDetail() { state.mobileNewsDetailOpen = false; renderNewsView(); }
 
     // -------------------------------------------------------------------------
-    // 13. VUE CALENDRIER RÉEL (MOIS INTERACTIF + API)
+    // 13. VUE FIA WEC DASHBOARD (OPENWEC + WEC API + SIMULATEUR CHAMPIONNAT)
+    // -------------------------------------------------------------------------
+    function renderWecDashboard() {
+      const container = document.getElementById('view-wec');
+      const d = state.wecData || WEC_FALLBACK_2026;
+      const hasKeys = Boolean(state.apiKeys.blacktop || state.apiKeys.openwec);
+
+      let bodyHtml = '';
+      if (state.isLoadingWec) {
+        bodyHtml = `<div class="py-16 text-center text-sm text-slate-500 animate-pulse">Synchronisation WEC API / OpenWEC...</div>`;
+      } else if (state.wecTab === 'standings') {
+        const isHyper = state.wecClass === 'hypercar';
+        bodyHtml = `
+          <div class="flex items-center gap-2 mb-4">
+            <button onclick="setWecClass('hypercar')" class="px-4 py-1.5 rounded-full text-xs font-bold ${isHyper ? 'bg-red-600 text-white' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark'}">Hypercar</button>
+            <button onclick="setWecClass('lmgt3')" class="px-4 py-1.5 rounded-full text-xs font-bold ${!isHyper ? 'bg-emerald-600 text-white' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark'}">LMGT3</button>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="lg:col-span-2 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-m3-outlineLight dark:border-m3-outlineDark font-bold text-sm">
+                ${isHyper ? 'Championnat Pilotes Hypercar' : 'Trophée Équipes LMGT3'}
+              </div>
+              <table class="w-full text-left text-sm">
+                <thead><tr class="text-[11px] uppercase text-slate-500 border-b border-m3-outlineLight dark:border-m3-outlineDark">
+                  <th class="py-2.5 pl-5">#</th><th class="py-2.5 px-2">${isHyper ? 'Équipage' : 'Écurie'}</th><th class="py-2.5 px-2 hidden sm:table-cell">Voiture</th><th class="py-2.5 pr-5 text-right">Pts</th>
+                </tr></thead>
+                <tbody class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
+                  ${(isHyper ? d.hypercarDrivers : d.lmgt3Teams).map(r => `
+                    <tr>
+                      <td class="py-3 pl-5 font-extrabold">${r.pos}</td>
+                      <td class="py-3 px-2"><p class="font-bold">${r.name}</p>${r.team ? `<p class="text-[11px] text-slate-500">${r.team}</p>` : ''}</td>
+                      <td class="py-3 px-2 hidden sm:table-cell text-xs text-slate-500">${r.car}</td>
+                      <td class="py-3 pr-5 text-right font-black text-base tabular-nums">${r.pts}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark p-5 space-y-3">
+              <h3 class="font-bold text-sm">Championnat Constructeurs Hypercar</h3>
+              ${d.hypercarManufacturers.map(m => {
+                const maxPts = d.hypercarManufacturers[0]?.pts || 1;
+                const pct = Math.round((m.pts / maxPts) * 100);
+                return `
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-xs font-bold"><span>${m.pos}. ${m.name}</span><span class="tabular-nums">${m.pts} pts</span></div>
+                    <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%; background:${m.color || '#EF4444'}"></div></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      } else if (state.wecTab === 'calendar') {
+        bodyHtml = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${d.calendar.map(r => `
+              <div class="p-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between">
+                  <span class="px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-500 text-[11px] font-extrabold">Manche ${r.round}</span>
+                  <span class="text-xs font-semibold text-slate-500">${formatDateFr(r.date)}</span>
+                </div>
+                <div>
+                  <h3 class="font-extrabold text-base">${r.name}</h3>
+                  <p class="text-xs text-slate-500">${r.circuit}</p>
+                </div>
+                <div class="pt-2 border-t border-m3-outlineLight/60 dark:border-m3-outlineDark/60 text-xs flex flex-wrap justify-between gap-1">
+                  <span>🏆 Hypercar : <strong>${r.winnerHypercar}</strong></span>
+                  <span>GT3 : <strong>${r.winnerGT3}</strong></span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        // Simulateur de championnat (inspiré de FIA WEC Dashboard)
+        const bonus = state.wecSimDoublePts ? [50, 36, 30] : [25, 18, 15];
+        const simRows = d.hypercarDrivers.map((drv, idx) => {
+          let add = 0;
+          if (idx === state.wecSimWinner) add += bonus[0];
+          else if (idx === state.wecSimSecond) add += bonus[1];
+          else if (idx === state.wecSimThird) add += bonus[2];
+          return { ...drv, add, total: drv.pts + add };
+        }).sort((a, b) => b.total - a.total);
+
+        bodyHtml = `
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="p-5 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark space-y-4">
+              <h3 class="font-extrabold text-sm">Simulateur de Prochaine Course</h3>
+              <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                <input type="checkbox" ${state.wecSimDoublePts ? 'checked' : ''} onchange="state.wecSimDoublePts=this.checked; renderWecDashboard();" class="rounded" />
+                Barème 24H du Mans (Points x2 : 50 / 36 / 30)
+              </label>
+              ${[['Vainqueur (P1)', 'wecSimWinner'], ['Deuxième (P2)', 'wecSimSecond'], ['Troisième (P3)', 'wecSimThird']].map(([lbl, key]) => `
+                <div>
+                  <label class="text-[11px] font-bold uppercase text-slate-500">${lbl}</label>
+                  <select onchange="state['${key}']=Number(this.value); renderWecDashboard();"
+                    class="mt-1 w-full px-3 py-2 rounded-xl text-xs font-semibold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">
+                    ${d.hypercarDrivers.map((drv, i) => `<option value="${i}" ${state[key] === i ? 'selected' : ''}>${drv.team} (${drv.pts} pts)</option>`).join('')}
+                  </select>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="lg:col-span-2 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-m3-outlineLight dark:border-m3-outlineDark font-bold text-sm">Classement Projeté après la course</div>
+              <table class="w-full text-left text-sm">
+                <tbody class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
+                  ${simRows.map((r, i) => `
+                    <tr class="${i === 0 ? 'bg-amber-500/10' : ''}">
+                      <td class="py-3 pl-5 font-extrabold w-10">${i + 1}</td>
+                      <td class="py-3 px-2"><p class="font-bold">${r.team}</p><p class="text-[11px] text-slate-500">${r.name}</p></td>
+                      <td class="py-3 px-2 text-right text-xs font-bold text-emerald-500">${r.add ? `+${r.add}` : ''}</td>
+                      <td class="py-3 pr-5 text-right font-black tabular-nums">${r.total} pts</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="max-w-5xl mx-auto space-y-5">
+          <div class="p-5 rounded-3xl bg-gradient-to-r from-red-600/20 via-m3-surfaceLight dark:via-m3-surfaceDark to-amber-500/15 border border-red-500/35 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-red-500 text-[26px]">sports_motorsports</span>
+                <h1 class="text-xl sm:text-2xl font-black tracking-tight">FIA WEC Dashboard</h1>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${d.sourceLabel}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openApiKeysModal()" class="m3-touch px-3.5 py-2 rounded-full text-xs font-bold ${hasKeys ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/40' : 'bg-red-600 text-white'} flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[15px]">key</span>${hasKeys ? 'Clés WEC actives' : 'Connecter OpenWEC / WEC API'}
+              </button>
+              <a href="https://fiawec.alkamelsystems.com/" target="_blank" rel="noopener noreferrer" class="m3-touch px-3.5 py-2 rounded-full text-xs font-bold bg-m3-surfaceLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">Alkamel Timing ↗</a>
+              <a href="https://www.youtube.com/@FIAWEC" target="_blank" rel="noopener noreferrer" class="m3-touch px-3.5 py-2 rounded-full text-xs font-bold bg-m3-surfaceLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">YouTube WEC ↗</a>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            ${[['standings', 'Classements', 'leaderboard'], ['calendar', 'Calendrier WEC', 'calendar_month'], ['simulator', 'Simulateur Championnat', 'calculate']].map(([id, lbl, ic]) => `
+              <button onclick="state.wecTab='${id}'; renderWecDashboard();" class="m3-touch flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition ${
+                state.wecTab === id ? 'bg-m3-primaryLight dark:bg-m3-primaryDark text-m3-onPrimaryLight dark:text-m3-onPrimaryDark' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-slate-600 dark:text-slate-300'
+              }"><span class="material-symbols-outlined text-[16px]">${ic}</span>${lbl}</button>
+            `).join('')}
+          </div>
+
+          ${bodyHtml}
+        </div>
+      `;
+    }
+
+    function setWecClass(cls) { state.wecClass = cls; renderWecDashboard(); }
+
+    // -------------------------------------------------------------------------
+    // 14. VUE CALENDRIER ENRICHI (REQUÊTES EN 2 QUINZAINES SUR TOUTES LES LIGUES)
     // -------------------------------------------------------------------------
     async function loadCalendarMonth() {
       state.isLoadingCal = true;
@@ -2099,7 +2244,8 @@
       const lastDay = new Date(state.calYear, state.calMonth + 1, 0).getDate();
       const y = state.calYear;
       const m = String(state.calMonth + 1).padStart(2, '0');
-      const range = `${y}${m}01-${y}${m}${String(lastDay).padStart(2, '0')}`;
+      const r1 = `${y}${m}01-${y}${m}15`;
+      const r2 = `${y}${m}16-${y}${m}${String(lastDay).padStart(2, '0')}`;
 
       let compsToFetch = [];
       if (state.calComp !== 'all') {
@@ -2108,23 +2254,24 @@
       } else if (state.calSport !== 'all') {
         compsToFetch = COMPETITIONS.filter(c => c.sportId === state.calSport);
       } else {
-        const ids = new Set([...DEFAULT_DAILY_COMPS, ...state.favs.competitions]);
-        compsToFetch = Array.from(ids).map(getComp).filter(Boolean);
+        compsToFetch = COMPETITIONS;
       }
 
       try {
-        const tasks = compsToFetch.map(comp =>
-          comp.api === 'espn'
-            ? fetchEspnScoreboard(comp, range).catch(() => [])
-            : fetchTsdbLeagueEvents(comp).catch(() => [])
-        );
+        const tasks = [];
+        compsToFetch.forEach(comp => {
+          if (comp.api === 'espn') {
+            tasks.push(fetchEspnScoreboard(comp, r1).catch(() => []));
+            tasks.push(fetchEspnScoreboard(comp, r2).catch(() => []));
+          } else {
+            tasks.push(fetchTsdbLeagueEvents(comp).catch(() => []));
+          }
+        });
         const results = await Promise.all(tasks);
         const map = new Map();
         results.flat().forEach(ev => map.set(ev.id, ev));
         state.calEvents = Array.from(map.values());
-      } catch (e) {
-        state.calEvents = [];
-      }
+      } catch (e) { state.calEvents = []; }
 
       state.isLoadingCal = false;
       renderCalendarView();
@@ -2135,10 +2282,7 @@
       const gridEl = document.getElementById('calendar-grid-pane');
       const agendaEl = document.getElementById('calendar-agenda-pane');
 
-      const availComps = state.calSport === 'all'
-        ? COMPETITIONS
-        : COMPETITIONS.filter(c => c.sportId === state.calSport);
-
+      const availComps = state.calSport === 'all' ? COMPETITIONS : COMPETITIONS.filter(c => c.sportId === state.calSport);
       const monthPrefix = `${state.calYear}-${String(state.calMonth + 1).padStart(2, '0')}`;
       const monthEvents = state.calEvents.filter(ev => ev.date && ev.date.startsWith(monthPrefix));
       const teamNames = [...new Set(monthEvents.flatMap(e => [e.home.name, e.away.name]))].sort();
@@ -2149,23 +2293,17 @@
             <option value="all" ${state.calSport === 'all' ? 'selected' : ''}>Tous les sports</option>
             ${SPORTS.map(s => `<option value="${s.id}" ${state.calSport === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
           </select>
-
           <select onchange="setCalComp(this.value)" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">
             <option value="all" ${state.calComp === 'all' ? 'selected' : ''}>Toutes les compétitions</option>
             ${availComps.map(c => `<option value="${c.id}" ${state.calComp === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
           </select>
-
           <select onchange="setCalTeam(this.value)" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark max-w-[220px]">
             <option value="all">Tous les clubs / écuries</option>
             ${teamNames.map(t => `<option value="${t}" ${state.calTeam === t ? 'selected' : ''}>${t}</option>`).join('')}
           </select>
-
           <button onclick="toggleCalFavOnly()" class="m3-touch flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition ${
             state.calFavOnly ? 'bg-amber-500/20 border-amber-500/50 text-amber-600 dark:text-amber-400' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border-m3-outlineLight dark:border-m3-outlineDark'
-          }">
-            <span class="material-symbols-outlined text-[16px] ${state.calFavOnly ? 'filled' : ''}">star</span>Mes favoris
-          </button>
-
+          }"><span class="material-symbols-outlined text-[16px] ${state.calFavOnly ? 'filled' : ''}">star</span>Mes favoris</button>
           <div class="ml-auto flex bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark p-1 rounded-full border border-m3-outlineLight dark:border-m3-outlineDark">
             <button onclick="setCalViewMode('month')" class="px-3 py-1 rounded-full text-xs font-semibold ${state.calViewMode === 'month' ? 'bg-m3-primaryLight dark:bg-m3-primaryDark text-m3-onPrimaryLight dark:text-m3-onPrimaryDark' : 'text-slate-500'}">Tout le mois</button>
             <button onclick="setCalViewMode('day')" class="px-3 py-1 rounded-full text-xs font-semibold ${state.calViewMode === 'day' ? 'bg-m3-primaryLight dark:bg-m3-primaryDark text-m3-onPrimaryLight dark:text-m3-onPrimaryDark' : 'text-slate-500'}">Jour</button>
@@ -2189,7 +2327,7 @@
         const dayEvs = filtered.filter(e => e.date === iso);
         const isToday = iso === TODAY_ISO;
         const isSelected = d === state.calSelectedDay && state.calViewMode === 'day';
-        const dotClass = dayEvs.length > 0 ? getSport(dayEvs[0].sportId).dotClass : 'bg-blue-500';
+        const sportDots = [...new Set(dayEvs.map(e => e.sportId))].slice(0, 3);
 
         cellsHtml += `
           <button onclick="selectCalDay(${d})"
@@ -2200,7 +2338,8 @@
             }">
             <span class="text-xs font-bold ${isToday ? 'text-blue-500' : ''}">${d}</span>
             <div class="flex items-center gap-0.5">
-              ${dayEvs.length > 0 ? `<span class="w-2 h-2 rounded-full ${dotClass}"></span><span class="text-[9px] font-bold text-slate-400">${dayEvs.length}</span>` : ''}
+              ${sportDots.map(sid => `<span class="w-1.5 h-1.5 rounded-full ${getSport(sid).dotClass}"></span>`).join('')}
+              ${dayEvs.length > 0 ? `<span class="text-[9px] font-bold text-slate-400 ml-0.5">${dayEvs.length}</span>` : ''}
             </div>
           </button>
         `;
@@ -2210,56 +2349,62 @@
         <div class="max-w-lg mx-auto">
           <div class="flex items-center justify-between mb-4">
             <button onclick="shiftCalMonth(-1)" class="w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center"><span class="material-symbols-outlined">chevron_left</span></button>
-            <h2 class="text-base sm:text-lg font-extrabold capitalize">${monthLabel}</h2>
+            <h2 class="text-base sm:text-lg font-extrabold capitalize">${monthLabel} (${filtered.length} événements)</h2>
             <button onclick="shiftCalMonth(1)" class="w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center"><span class="material-symbols-outlined">chevron_right</span></button>
           </div>
-          <div class="grid grid-cols-7 gap-1.5 text-center mb-2">
-            ${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(dw => `<span class="text-[11px] font-bold text-slate-400 uppercase">${dw}</span>`).join('')}
-          </div>
+          <div class="grid grid-cols-7 gap-1.5 text-center mb-2">${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(dw => `<span class="text-[11px] font-bold text-slate-400 uppercase">${dw}</span>`).join('')}</div>
           <div class="grid grid-cols-7 gap-1.5">${cellsHtml}</div>
         </div>
       `;
 
-      if (state.isLoadingCal) {
-        agendaEl.innerHTML = `<p class="text-sm text-slate-500 text-center py-12 animate-pulse">Chargement du calendrier officiel...</p>`;
-        return;
-      }
+      if (state.isLoadingCal) { agendaEl.innerHTML = `<p class="text-sm text-slate-500 text-center py-12 animate-pulse">Chargement du calendrier complet (2 quinzaines sur toutes les compétitions)...</p>`; return; }
 
       const selectedIso = `${state.calYear}-${String(state.calMonth + 1).padStart(2, '0')}-${String(state.calSelectedDay).padStart(2, '0')}`;
       const agendaEvents = state.calViewMode === 'day' ? filtered.filter(e => e.date === selectedIso) : filtered;
 
-      if (agendaEvents.length === 0) {
-        agendaEl.innerHTML = `<div class="text-center py-14 text-slate-500 text-sm">Aucun événement prévu sur cette période pour cette sélection.</div>`;
-        return;
-      }
+      if (agendaEvents.length === 0) { agendaEl.innerHTML = `<div class="text-center py-14 text-slate-500 text-sm">Aucun événement prévu sur cette période pour cette sélection.</div>`; return; }
 
       agendaEl.innerHTML = `
         <div class="space-y-2.5 max-w-3xl mx-auto">
-          ${agendaEvents.map(ev => {
-            const compName = getComp(ev.compId)?.name || ev.compNameOverride || '';
-            return `
-              <div onclick="openEventFromCalendar('${ev.id}')"
-                class="m3-touch cursor-pointer p-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500/60 transition flex items-center justify-between gap-3">
-                <div class="min-w-0">
-                  <p class="text-[11px] font-bold text-blue-600 dark:text-blue-400">${formatDateFr(ev.date)} • ${ev.time} • ${compName}</p>
-                  <p class="font-bold text-sm sm:text-base truncate mt-0.5">${ev.title || `${ev.home.name} vs ${ev.away.name}`}</p>
-                  <p class="text-xs text-slate-500">${ev.status === 'finished' ? `Score : ${ev.home.score} - ${ev.away.score}` : ev.periodSummary}</p>
-                </div>
-                <span class="px-3 py-1.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-bold shrink-0">Fiche →</span>
+          ${agendaEvents.map(ev => `
+            <div onclick="openEventFromCalendar('${ev.id}')"
+              class="m3-touch cursor-pointer p-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500/60 transition flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-[11px] font-bold text-blue-600 dark:text-blue-400">${formatDateFr(ev.date)} • ${ev.time} • ${getComp(ev.compId)?.name || ev.compNameOverride || ''}</p>
+                <p class="font-bold text-sm sm:text-base truncate mt-0.5">${ev.title || `${ev.home.name} vs ${ev.away.name}`}</p>
+                <p class="text-xs text-slate-500">${ev.status === 'finished' ? `Score : ${ev.home.score} - ${ev.away.score}` : ev.periodSummary}</p>
               </div>
-            `;
-          }).join('')}
+              <span class="px-3 py-1.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-bold shrink-0">Fiche →</span>
+            </div>
+          `).join('')}
         </div>
       `;
     }
 
     // -------------------------------------------------------------------------
-    // 14. MODALE GESTIONNAIRE DE FAVORIS & PWA
+    // 15. MODALES (FAVORIS, CLÉS API WEC, PWA) & NAVIGATION
     // -------------------------------------------------------------------------
     function openFavManager() { document.getElementById('fav-manager-modal').classList.remove('hidden'); renderFavManager(); }
     function closeFavManager() { document.getElementById('fav-manager-modal').classList.add('hidden'); }
     function openPwaModal() { document.getElementById('pwa-modal').classList.remove('hidden'); }
     function closePwaModal() { document.getElementById('pwa-modal').classList.add('hidden'); }
+
+    function openApiKeysModal() {
+      document.getElementById('input-blacktop-key').value = state.apiKeys.blacktop || '';
+      document.getElementById('input-openwec-key').value = state.apiKeys.openwec || '';
+      document.getElementById('apikeys-modal').classList.remove('hidden');
+    }
+    function closeApiKeysModal() { document.getElementById('apikeys-modal').classList.add('hidden'); }
+    function saveApiKeys() {
+      state.apiKeys = {
+        blacktop: document.getElementById('input-blacktop-key').value.trim(),
+        openwec: document.getElementById('input-openwec-key').value.trim(),
+      };
+      try { localStorage.setItem(API_KEYS_STORAGE, JSON.stringify(state.apiKeys)); } catch (e) {}
+      closeApiKeysModal();
+      showSnackbar('Clés API enregistrées, synchronisation WEC...', 'key');
+      loadWecDashboardData(true);
+    }
 
     function setFavManagerTab(tab) { state.favManagerTab = tab; renderFavManager(); }
 
@@ -2268,99 +2413,50 @@
       const contentEl = document.getElementById('fav-manager-content');
       const q = state.favManagerSearch.trim().toLowerCase();
 
-      const tabs = [
-        { id: 'sports',       label: `Sports (${state.favs.sports.size})` },
+      tabsEl.innerHTML = [
+        { id: 'sports', label: `Sports (${state.favs.sports.size})` },
         { id: 'competitions', label: `Compétitions (${state.favs.competitions.size})` },
-        { id: 'teams',        label: `Équipes suivies (${state.favs.teams.size})` },
-      ];
-
-      tabsEl.innerHTML = tabs.map(t => `
-        <button onclick="setFavManagerTab('${t.id}')" class="px-4 py-1.5 rounded-full text-xs font-semibold transition ${
-          state.favManagerTab === t.id ? 'bg-m3-primaryLight dark:bg-m3-primaryDark text-m3-onPrimaryLight dark:text-m3-onPrimaryDark' : 'bg-m3-surfaceLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300'
-        }">${t.label}</button>
-      `).join('');
+        { id: 'teams', label: `Équipes suivies (${state.favs.teams.size})` },
+      ].map(t => `<button onclick="setFavManagerTab('${t.id}')" class="px-4 py-1.5 rounded-full text-xs font-semibold transition ${
+        state.favManagerTab === t.id ? 'bg-m3-primaryLight dark:bg-m3-primaryDark text-m3-onPrimaryLight dark:text-m3-onPrimaryDark' : 'bg-m3-surfaceLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300'
+      }">${t.label}</button>`).join('');
 
       if (state.favManagerTab === 'sports') {
-        const items = SPORTS.filter(s => s.name.toLowerCase().includes(q));
-        contentEl.innerHTML = `
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            ${items.map(sp => {
-              const isFav = state.favs.sports.has(sp.id);
-              return `
-                <button onclick="toggleFavSport('${sp.id}', event)"
-                  class="m3-touch flex items-center justify-between p-4 rounded-2xl border transition ${
-                    isFav ? 'bg-amber-500/15 border-amber-500/50' : 'bg-m3-bgLight dark:bg-m3-surfaceHighDark border-m3-outlineLight dark:border-m3-outlineDark'
-                  }">
-                  <div class="flex items-center gap-3">
-                    <span class="material-symbols-outlined text-[24px]" style="color:${sp.color}">${sp.icon}</span>
-                    <span class="font-bold text-sm">${sp.name}</span>
-                  </div>
-                  <span class="material-symbols-outlined ${isFav ? 'filled text-amber-400' : 'text-slate-400'}">star</span>
-                </button>
-              `;
-            }).join('')}
-          </div>
-        `;
+        contentEl.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${SPORTS.filter(s => s.name.toLowerCase().includes(q)).map(sp => {
+          const isFav = state.favs.sports.has(sp.id);
+          return `<button onclick="toggleFavSport('${sp.id}', event)" class="m3-touch flex items-center justify-between p-4 rounded-2xl border transition ${isFav ? 'bg-amber-500/15 border-amber-500/50' : 'bg-m3-bgLight dark:bg-m3-surfaceHighDark border-m3-outlineLight dark:border-m3-outlineDark'}">
+            <div class="flex items-center gap-3"><span class="material-symbols-outlined text-[24px]" style="color:${sp.color}">${sp.icon}</span><span class="font-bold text-sm">${sp.name}</span></div>
+            <span class="material-symbols-outlined ${isFav ? 'filled text-amber-400' : 'text-slate-400'}">star</span>
+          </button>`;
+        }).join('')}</div>`;
       } else if (state.favManagerTab === 'competitions') {
-        const items = COMPETITIONS.filter(c =>
-          c.name.toLowerCase().includes(q) ||
-          c.country.toLowerCase().includes(q) ||
-          c.aliases.some(a => a.includes(q))
-        );
-        contentEl.innerHTML = `
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            ${items.map(c => {
-              const isFav = state.favs.competitions.has(c.id);
-              const sp = getSport(c.sportId);
-              return `
-                <button onclick="toggleFavComp('${c.id}', event)"
-                  class="m3-touch flex items-center justify-between p-3.5 rounded-2xl border text-left transition ${
-                    isFav ? 'bg-amber-500/15 border-amber-500/50' : 'bg-m3-bgLight dark:bg-m3-surfaceHighDark border-m3-outlineLight dark:border-m3-outlineDark'
-                  }">
-                  <div class="min-w-0 pr-2">
-                    <p class="font-bold text-sm truncate">${c.name}</p>
-                    <p class="text-[11px] text-slate-500">${sp.name} • ${c.country}</p>
-                  </div>
-                  <span class="material-symbols-outlined shrink-0 ${isFav ? 'filled text-amber-400' : 'text-slate-400'}">star</span>
-                </button>
-              `;
-            }).join('')}
-          </div>
-        `;
+        contentEl.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${COMPETITIONS.filter(c => c.name.toLowerCase().includes(q) || c.country.toLowerCase().includes(q) || c.aliases.some(a => a.includes(q))).map(c => {
+          const isFav = state.favs.competitions.has(c.id);
+          return `<button onclick="toggleFavComp('${c.id}', event)" class="m3-touch flex items-center justify-between p-3.5 rounded-2xl border text-left transition ${isFav ? 'bg-amber-500/15 border-amber-500/50' : 'bg-m3-bgLight dark:bg-m3-surfaceHighDark border-m3-outlineLight dark:border-m3-outlineDark'}">
+            <div class="min-w-0 pr-2"><p class="font-bold text-sm truncate">${c.name}</p><p class="text-[11px] text-slate-500">${getSport(c.sportId).name} • ${c.country}</p></div>
+            <span class="material-symbols-outlined shrink-0 ${isFav ? 'filled text-amber-400' : 'text-slate-400'}">star</span>
+          </button>`;
+        }).join('')}</div>`;
       } else {
         const items = Array.from(state.favs.teams.values()).filter(t => t.name.toLowerCase().includes(q));
-        if (items.length === 0) {
-          contentEl.innerHTML = `<p class="text-sm text-slate-500 text-center py-8">Aucune équipe suivie. Cliquez sur « Suivre » dans la fiche d'un match pour ajouter un club ou une écurie.</p>`;
-        } else {
-          contentEl.innerHTML = `
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              ${items.map(t => `
-                <div class="flex items-center justify-between p-3.5 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark border border-amber-500/40">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    ${t.logo ? `<img src="${t.logo}" class="w-7 h-7 object-contain" onerror="this.style.display='none'" />` : `<span class="material-symbols-outlined text-amber-400">shield</span>`}
-                    <span class="font-bold text-sm truncate">${t.name}</span>
-                  </div>
-                  <button onclick="toggleFavTeam('${t.name.replace(/'/g, "\\'")}', '${t.logo || ''}', '${t.sportId || 'football'}', event)"
-                    class="w-8 h-8 rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center">
-                    <span class="material-symbols-outlined filled text-amber-400 text-[20px]">star</span>
-                  </button>
-                </div>
-              `).join('')}
-            </div>
-          `;
-        }
+        contentEl.innerHTML = items.length === 0
+          ? `<p class="text-sm text-slate-500 text-center py-8">Aucune équipe suivie.</p>`
+          : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${items.map(t => `
+              <div class="flex items-center justify-between p-3.5 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark border border-amber-500/40">
+                <div class="flex items-center gap-2.5 min-w-0">${t.logo ? `<img src="${t.logo}" class="w-7 h-7 object-contain" onerror="this.style.display='none'" />` : `<span class="material-symbols-outlined text-amber-400">shield</span>`}<span class="font-bold text-sm truncate">${t.name}</span></div>
+                <button onclick="toggleFavTeam('${t.name.replace(/'/g, "\\'")}', '${t.logo || ''}', '${t.sportId || 'football'}', event)" class="w-8 h-8 rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center"><span class="material-symbols-outlined filled text-amber-400 text-[20px]">star</span></button>
+              </div>
+            `).join('')}</div>`;
       }
     }
 
-    // -------------------------------------------------------------------------
-    // 15. NAVIGATION, FILTRES ET CONTRÔLES DE DATE
-    // -------------------------------------------------------------------------
     function setView(view) {
       state.activeView = view;
       state.mobileDetailOpen = false;
       const isCal = view === 'calendar';
       const isNews = view === 'news';
-      const isMaster = !isCal && !isNews;
+      const isWec = view === 'wec';
+      const isMaster = !isCal && !isNews && !isWec;
 
       document.getElementById('view-master-detail').classList.toggle('hidden', !isMaster);
       document.getElementById('view-master-detail').classList.toggle('flex', isMaster);
@@ -2368,19 +2464,16 @@
       document.getElementById('view-calendar').classList.toggle('flex', isCal);
       document.getElementById('view-news').classList.toggle('hidden', !isNews);
       document.getElementById('view-news').classList.toggle('flex', isNews);
-      document.getElementById('top-date-switcher').classList.toggle('hidden', isCal || isNews);
+      document.getElementById('view-wec').classList.toggle('hidden', !isWec);
+      document.getElementById('view-wec').classList.toggle('flex', isWec);
+      document.getElementById('top-date-switcher').classList.toggle('hidden', !isMaster);
 
-      if (isCal) {
-        renderNavigation();
-        loadCalendarMonth();
-      } else if (isNews) {
-        renderNavigation();
-        loadRssFeed(state.activeRssFeed);
-      } else {
+      if (isCal) { renderNavigation(); loadCalendarMonth(); }
+      else if (isNews) { renderNavigation(); loadAllRssFeeds(false); }
+      else if (isWec) { renderNavigation(); loadWecDashboardData(false); }
+      else {
         const visible = getMasterEvents();
-        if (visible.length > 0 && !visible.some(e => e.id === state.selectedEventId)) {
-          selectEvent(visible[0].id, false);
-        }
+        if (visible.length > 0 && !visible.some(e => e.id === state.selectedEventId)) selectEvent(visible[0].id, false);
         renderAll();
       }
     }
@@ -2392,12 +2485,7 @@
 
     function clearSearchIfActive() {
       if (!state.searchQuery) return;
-      state.searchQuery = '';
-      state.searchResults = [];
-      state.searchComps = [];
-      state.searchRemoteLeagues = [];
-      state.searchEntities = [];
-      state.searchSmartHint = null;
+      state.searchQuery = ''; state.searchResults = []; state.searchComps = []; state.searchRemoteLeagues = []; state.searchEntities = []; state.searchSmartHint = null;
       document.getElementById('search-input').value = '';
       document.getElementById('clear-search').classList.add('hidden');
     }
@@ -2405,8 +2493,7 @@
     function shiftDate(delta) {
       clearSearchIfActive();
       const [y, m, d] = state.activeDate.split('-').map(Number);
-      const dt = new Date(y, m - 1, d + delta);
-      state.activeDate = toIsoDate(dt);
+      state.activeDate = toIsoDate(new Date(y, m - 1, d + delta));
       document.getElementById('date-picker').value = state.activeDate;
       if (state.activeView !== 'results') setView('results');
       loadDailyData(false);
@@ -2428,8 +2515,7 @@
     function selectCalDay(d) { state.calSelectedDay = d; state.calViewMode = 'day'; renderCalendarView(); }
     function shiftCalMonth(delta) {
       const dt = new Date(state.calYear, state.calMonth + delta, 1);
-      state.calYear = dt.getFullYear();
-      state.calMonth = dt.getMonth();
+      state.calYear = dt.getFullYear(); state.calMonth = dt.getMonth();
       loadCalendarMonth();
     }
 
@@ -2439,11 +2525,8 @@
       if (ev && ev.date) {
         state.activeDate = ev.date;
         state.resultsSportFilter = 'all';
-        const sameDay = state.calEvents.filter(e => e.date === ev.date);
         const existingIds = new Set(state.events.map(e => e.id));
-        sameDay.forEach(item => {
-          if (!existingIds.has(item.id)) state.events.push(item);
-        });
+        state.calEvents.filter(e => e.date === ev.date).forEach(item => { if (!existingIds.has(item.id)) state.events.push(item); });
       }
       state.selectedEventId = evId;
       setView('results');
@@ -2458,9 +2541,9 @@
       document.getElementById('btn-today').className = `m3-touch px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
         isToday ? 'bg-m3-primaryLight dark:bg-m3-primaryDark text-m3-onPrimaryLight dark:text-m3-onPrimaryDark' : 'text-slate-500 hover:bg-black/5 dark:hover:bg-white/10'
       }`;
-
       if (state.activeView === 'calendar') renderCalendarView();
       else if (state.activeView === 'news') renderNewsView();
+      else if (state.activeView === 'wec') renderWecDashboard();
       else { renderMasterPane(); renderDetailPane(); }
     }
 
@@ -2470,15 +2553,9 @@
     document.addEventListener('DOMContentLoaded', () => {
       const searchInput = document.getElementById('search-input');
       searchInput.addEventListener('input', (e) => handleSearchInput(e.target.value));
-      document.getElementById('clear-search').addEventListener('click', () => {
-        searchInput.value = '';
-        handleSearchInput('');
-      });
+      document.getElementById('clear-search').addEventListener('click', () => { searchInput.value = ''; handleSearchInput(''); });
 
-      document.getElementById('fav-manager-search').addEventListener('input', (e) => {
-        state.favManagerSearch = e.target.value;
-        renderFavManager();
-      });
+      document.getElementById('fav-manager-search').addEventListener('input', (e) => { state.favManagerSearch = e.target.value; renderFavManager(); });
 
       document.getElementById('date-picker').addEventListener('change', (e) => {
         if (!e.target.value) return;
@@ -2491,12 +2568,11 @@
       document.getElementById('btn-refresh').addEventListener('click', () => {
         const icon = document.getElementById('refresh-icon');
         icon.classList.add('animate-spin');
-        const promise = state.activeView === 'news'
-          ? loadRssFeed(state.activeRssFeed, true)
-          : state.activeView === 'calendar'
-          ? loadCalendarMonth()
+        const p = state.activeView === 'news' ? loadAllRssFeeds(true)
+          : state.activeView === 'calendar' ? loadCalendarMonth()
+          : state.activeView === 'wec' ? loadWecDashboardData(true)
           : loadDailyData(true);
-        Promise.resolve(promise).finally(() => setTimeout(() => icon.classList.remove('animate-spin'), 400));
+        Promise.resolve(p).finally(() => setTimeout(() => icon.classList.remove('animate-spin'), 400));
       });
 
       document.getElementById('btn-theme').addEventListener('click', () => {
@@ -2505,7 +2581,7 @@
       });
 
       setInterval(() => {
-        if (state.activeDate === TODAY_ISO && !state.searchQuery && state.activeView !== 'news') loadDailyData(false);
+        if (state.activeDate === TODAY_ISO && !state.searchQuery && !['news', 'wec'].includes(state.activeView)) loadDailyData(false);
       }, 60000);
 
       renderAll();
