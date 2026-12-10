@@ -82,10 +82,16 @@
     .m3-touch { transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease; }
     .m3-touch:active { transform: scale(0.985); }
 
-    /* Style propre du sélecteur de date natif */
     input[type="date"]::-webkit-calendar-picker-indicator {
       filter: invert(0.5);
       cursor: pointer;
+    }
+
+    .scorebat-embed iframe {
+      width: 100% !important;
+      height: 100% !important;
+      border: 0;
+      border-radius: 1rem;
     }
   </style>
 </head>
@@ -116,9 +122,9 @@
           <span class="material-symbols-outlined text-blue-500 text-[22px]">install_mobile</span>
           <span class="text-[10px] font-semibold text-blue-600 dark:text-blue-400">Installer</span>
         </button>
-        <div id="api-status-badge" class="flex items-center gap-1 text-[9px] font-bold text-emerald-500" title="Connecté aux API publiques ESPN & TheSportsDB">
+        <div id="api-status-badge" class="flex items-center gap-1 text-[9px] font-bold text-emerald-500" title="Connecté : ESPN, TheSportsDB, Jolpica-F1, OpenF1, ScoreBat & Flux RSS FR">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-          <span>API LIVE</span>
+          <span>6 API LIVE</span>
         </div>
       </div>
     </aside>
@@ -132,13 +138,13 @@
       <header class="shrink-0 bg-m3-surfaceLight dark:bg-m3-surfaceDark border-b border-m3-outlineLight dark:border-m3-outlineDark px-3 sm:px-5 py-2.5 z-20">
         <div class="flex flex-wrap items-center justify-between gap-2.5">
 
-          <!-- Recherche globale (Compétitions, Clubs, Écuries, Matchs passés/futurs) -->
+          <!-- Recherche globale -->
           <div class="relative flex-1 min-w-[220px] max-w-md">
             <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">search</span>
             <input
               id="search-input"
               type="text"
-              placeholder="Ex: Ping pong, Ligue 2, WEC, Lebrun, Handball, PSG..."
+              placeholder="Ex: Ping pong, Top 14, F1, WEC, Serie A, NHL, Lebrun..."
               class="w-full pl-11 pr-9 py-2 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-sm text-slate-900 dark:text-slate-100 placeholder-slate-500 dark:placeholder-slate-400 border border-transparent focus:border-m3-primaryLight dark:focus:border-m3-primaryDark focus:outline-none transition"
             />
             <button id="clear-search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-0.5 rounded-full">
@@ -146,7 +152,7 @@
             </button>
           </div>
 
-          <!-- Sélecteur de Date complet (Passé, Aujourd'hui, Futur) -->
+          <!-- Sélecteur de Date complet -->
           <div id="top-date-switcher" class="flex items-center gap-1 bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark p-1 rounded-full border border-m3-outlineLight dark:border-m3-outlineDark">
             <button onclick="shiftDate(-1)" title="Jour précédent" class="m3-touch w-7 h-7 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10">
               <span class="material-symbols-outlined text-[18px]">chevron_left</span>
@@ -184,45 +190,39 @@
       <!-- 3A. VUE MASTER-DETAIL (En direct / Résultats / Favoris / Recherche) -->
       <!-- =================================================================== -->
       <main id="view-master-detail" class="flex-1 flex min-h-0 overflow-hidden relative">
-
-        <!-- VOLET GAUCHE -->
         <section id="master-pane" class="w-full lg:w-[44%] xl:w-[42%] flex flex-col border-r border-m3-outlineLight dark:border-m3-outlineDark bg-m3-bgLight dark:bg-m3-bgDark min-h-0">
-          <div id="master-subbar" class="px-4 pt-3 pb-2 shrink-0 space-y-2.5 border-b border-m3-outlineLight/60 dark:border-m3-outlineDark/60">
-            <!-- Généré par JS -->
-          </div>
-          <div id="matches-list" class="flex-1 overflow-y-auto custom-scroll px-3 sm:px-4 py-3 pb-24 md:pb-6 space-y-4">
-            <!-- Généré par JS -->
-          </div>
+          <div id="master-subbar" class="px-4 pt-3 pb-2 shrink-0 space-y-2.5 border-b border-m3-outlineLight/60 dark:border-m3-outlineDark/60"></div>
+          <div id="matches-list" class="flex-1 overflow-y-auto custom-scroll px-3 sm:px-4 py-3 pb-24 md:pb-6 space-y-4"></div>
         </section>
 
-        <!-- VOLET DROIT -->
-        <section id="detail-pane" class="hidden lg:flex flex-1 flex-col bg-m3-surfaceLight dark:bg-m3-surfaceDark min-h-0 overflow-hidden absolute inset-0 lg:static z-20">
-          <!-- Généré par JS -->
-        </section>
+        <section id="detail-pane" class="hidden lg:flex flex-1 flex-col bg-m3-surfaceLight dark:bg-m3-surfaceDark min-h-0 overflow-hidden absolute inset-0 lg:static z-20"></section>
       </main>
 
       <!-- =================================================================== -->
       <!-- 3B. VUE CALENDRIER (Vrai mois courant + Filtres multi-critères)     -->
       <!-- =================================================================== -->
       <main id="view-calendar" class="hidden flex-1 flex-col min-h-0 overflow-hidden bg-m3-bgLight dark:bg-m3-bgDark">
-        <div id="calendar-filters" class="shrink-0 bg-m3-surfaceLight dark:bg-m3-surfaceDark border-b border-m3-outlineLight dark:border-m3-outlineDark px-4 py-3">
-          <!-- Généré par JS -->
-        </div>
+        <div id="calendar-filters" class="shrink-0 bg-m3-surfaceLight dark:bg-m3-surfaceDark border-b border-m3-outlineLight dark:border-m3-outlineDark px-4 py-3"></div>
         <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
-          <section id="calendar-grid-pane" class="w-full lg:w-[45%] xl:w-[42%] p-4 overflow-y-auto custom-scroll border-b lg:border-b-0 lg:border-r border-m3-outlineLight dark:border-m3-outlineDark">
-            <!-- Généré par JS -->
-          </section>
-          <section id="calendar-agenda-pane" class="flex-1 p-4 overflow-y-auto custom-scroll pb-24 md:pb-8">
-            <!-- Généré par JS -->
-          </section>
+          <section id="calendar-grid-pane" class="w-full lg:w-[45%] xl:w-[42%] p-4 overflow-y-auto custom-scroll border-b lg:border-b-0 lg:border-r border-m3-outlineLight dark:border-m3-outlineDark"></section>
+          <section id="calendar-agenda-pane" class="flex-1 p-4 overflow-y-auto custom-scroll pb-24 md:pb-8"></section>
         </div>
+      </main>
+
+      <!-- =================================================================== -->
+      <!-- 3C. VUE ACTUS & RÉSUMÉS FR (L'Équipe, Endurance-Info, Motorsport)   -->
+      <!-- =================================================================== -->
+      <main id="view-news" class="hidden flex-1 min-h-0 overflow-hidden relative bg-m3-bgLight dark:bg-m3-bgDark">
+        <section id="news-list-pane" class="w-full lg:w-[45%] xl:w-[43%] flex flex-col border-r border-m3-outlineLight dark:border-m3-outlineDark min-h-0">
+          <div id="news-subbar" class="px-4 pt-3 pb-2.5 shrink-0 space-y-2.5 bg-m3-surfaceLight dark:bg-m3-surfaceDark border-b border-m3-outlineLight dark:border-m3-outlineDark"></div>
+          <div id="news-items-list" class="flex-1 overflow-y-auto custom-scroll px-3 sm:px-4 py-3 pb-24 md:pb-6 space-y-3"></div>
+        </section>
+        <section id="news-detail-pane" class="hidden lg:flex flex-1 flex-col bg-m3-surfaceLight dark:bg-m3-surfaceDark min-h-0 overflow-hidden absolute inset-0 lg:static z-20"></section>
       </main>
     </div>
 
     <!-- Navigation Mobile (< md) -->
-    <nav id="mobile-nav" class="md:hidden fixed bottom-0 inset-x-0 bg-m3-surfaceLight dark:bg-m3-surfaceDark border-t border-m3-outlineLight dark:border-m3-outlineDark px-2 py-1.5 flex items-center justify-around z-30">
-      <!-- Généré par JS -->
-    </nav>
+    <nav id="mobile-nav" class="md:hidden fixed bottom-0 inset-x-0 bg-m3-surfaceLight dark:bg-m3-surfaceDark border-t border-m3-outlineLight dark:border-m3-outlineDark px-2 py-1.5 flex items-center justify-around z-30"></nav>
   </div>
 
   <!-- ======================================================================= -->
@@ -245,7 +245,7 @@
       <div class="px-6 py-3 bg-m3-bgLight dark:bg-m3-bgDark border-b border-m3-outlineLight dark:border-m3-outlineDark space-y-3">
         <div class="relative">
           <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[19px]">search</span>
-          <input id="fav-manager-search" type="text" placeholder="Filtrer un sport, une ligue (Ligue 2, WEC, National...) ou un club..."
+          <input id="fav-manager-search" type="text" placeholder="Filtrer un sport, une ligue (Serie A, Top 14, WEC, IndyCar...) ou un club..."
             class="w-full pl-10 pr-4 py-2 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceHighDark text-sm border border-m3-outlineLight dark:border-m3-outlineDark focus:outline-none focus:border-blue-500" />
         </div>
         <div id="fav-manager-tabs" class="flex gap-2"></div>
@@ -269,13 +269,13 @@
         </button>
       </div>
       <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
-        Cette application est prête pour fonctionner en <strong>PWA (Progressive Web App)</strong> en plein écran sur votre tablette Android avec de vraies données sportives en direct :
+        Cette application est prête pour fonctionner en <strong>PWA</strong> en plein écran sur votre tablette Android avec 6 sources sportives gratuites en direct :
       </p>
       <ol class="space-y-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200 mb-5 list-decimal pl-5">
-        <li>Téléchargez ce fichier <code>sportpulse_tablet.html</code> et hébergez-le gratuitement (ex: <strong>GitHub Pages</strong>, <strong>Netlify Drop</strong> ou <strong>Vercel</strong>) pour obtenir une adresse HTTPS.</li>
+        <li>Hébergez ce fichier en tant que <code>index.html</code> sur votre dépôt <strong>GitHub Pages</strong>.</li>
         <li>Ouvrez le lien dans <strong>Google Chrome</strong> sur votre tablette Android.</li>
         <li>Appuyez sur le menu <strong>⋮</strong> en haut à droite puis sur <strong>« Ajouter à l'écran d'accueil / Installer l'application »</strong>.</li>
-        <li>SportPulse Tab apparaîtra comme une vraie application Android plein écran !</li>
+        <li>SportPulse Tab s'ouvrira comme une vraie application Android plein écran !</li>
       </ol>
       <div class="flex justify-end gap-2">
         <button id="btn-native-install" onclick="triggerNativeInstall()" class="hidden px-4 py-2 rounded-full bg-blue-600 text-white text-xs font-bold">Installer maintenant</button>
@@ -291,7 +291,7 @@
   </div>
 
   <!-- ======================================================================= -->
-  <!-- MOTEUR APPLICATIF & CONNECTEURS API RÉELS (ESPN + THESPORTSDB)          -->
+  <!-- MOTEUR APPLICATIF : ESPN + THESPORTSDB + JOLPICA/OPENF1 + SCOREBAT + RSS-->
   <!-- ======================================================================= -->
   <script>
     // -------------------------------------------------------------------------
@@ -306,7 +306,7 @@
         orientation: 'landscape',
         background_color: '#0E1117',
         theme_color: '#0E1117',
-        description: 'Résultats sportifs en direct, classements et calendriers pour tablette Android.'
+        description: 'Résultats sportifs en direct, classements, vidéos et actus FR pour tablette Android.'
       };
       const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
       document.getElementById('pwa-manifest').href = URL.createObjectURL(blob);
@@ -327,7 +327,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // 2. CATALOGUE DES SPORTS & COMPÉTITIONS (MAPPÉ SUR LES VRAIES API)
+    // 2. CATALOGUE ÉTENDU DES SPORTS, COMPÉTITIONS & FLUX RSS FR
     // -------------------------------------------------------------------------
     const SPORTS = [
       { id: 'football',     name: 'Football',        icon: 'sports_soccer',      color: '#10B981', dotClass: 'bg-emerald-500' },
@@ -335,41 +335,66 @@
       { id: 'basket',       name: 'Basket',          icon: 'sports_basketball',  color: '#F97316', dotClass: 'bg-orange-500' },
       { id: 'rugby',        name: 'Rugby',           icon: 'sports_rugby',       color: '#8B5CF6', dotClass: 'bg-violet-500' },
       { id: 'tennis',       name: 'Tennis',          icon: 'sports_tennis',      color: '#EAB308', dotClass: 'bg-yellow-500' },
+      { id: 'hockey',       name: 'Hockey',          icon: 'sports_hockey',      color: '#38BDF8', dotClass: 'bg-sky-400' },
       { id: 'table_tennis', name: 'Tennis de table', icon: 'sports_tennis',      color: '#06B6D4', dotClass: 'bg-cyan-500' },
       { id: 'handball',     name: 'Handball',        icon: 'sports_handball',    color: '#3B82F6', dotClass: 'bg-blue-500' },
       { id: 'cycling',      name: 'Cyclisme',        icon: 'directions_bike',    color: '#EC4899', dotClass: 'bg-pink-500' },
       { id: 'mma',          name: 'Combat / MMA',    icon: 'sports_mma',         color: '#F43F5E', dotClass: 'bg-rose-500' },
     ];
 
-    // Chaque compétition indique sa source API réelle (ESPN ou TheSportsDB) + liens gratuits officiels connus
+    // Pack 100% Sans Clé : Extension complète ESPN + TheSportsDB + Jolpica/OpenF1
     const COMPETITIONS = [
-      // Football (ESPN API)
-      { id: 'ligue1',   sportId: 'football',   name: 'Ligue 1 McDonald\'s',     aliases: ['ligue 1', 'l1', 'france', 'foot', 'football'], country: 'France',     api: 'espn', espnSport: 'soccer',     espnLeague: 'fra.1',          freeStream: null },
-      { id: 'ligue2',   sportId: 'football',   name: 'Ligue 2 BKT',             aliases: ['ligue 2', 'l2'],                country: 'France',     api: 'espn', espnSport: 'soccer',     espnLeague: 'fra.2',          freeStream: null },
-      { id: 'national', sportId: 'football',   name: 'National (Ligue 3)',      aliases: ['national', 'ligue 3', 'l3', 'fff'], country: 'France', api: 'tsdb', tsdbId: '4637', freeStream: { provider: 'FFFtv / YouTube FFF', url: 'https://www.youtube.com/@FFF' } },
-      { id: 'pl',       sportId: 'football',   name: 'Premier League',          aliases: ['premier league', 'pl', 'angleterre'], country: 'Angleterre', api: 'espn', espnSport: 'soccer', espnLeague: 'eng.1',          freeStream: null },
-      { id: 'ucl',      sportId: 'football',   name: 'Ligue des Champions',     aliases: ['ucl', 'champions league', 'ldc'], country: 'Europe',   api: 'espn', espnSport: 'soccer',     espnLeague: 'uefa.champions', freeStream: null },
-      { id: 'laliga',   sportId: 'football',   name: 'LaLiga',                  aliases: ['liga', 'espagne'],                country: 'Espagne',    api: 'espn', espnSport: 'soccer',     espnLeague: 'esp.1',          freeStream: null },
+      // Football (ESPN étendu + TSDB National)
+      { id: 'ligue1',     sportId: 'football',   name: 'Ligue 1 McDonald\'s',     aliases: ['ligue 1', 'l1', 'france', 'foot', 'football'], country: 'France',     api: 'espn', espnSport: 'soccer',     espnLeague: 'fra.1',            freeStream: null },
+      { id: 'ligue2',     sportId: 'football',   name: 'Ligue 2 BKT',             aliases: ['ligue 2', 'l2'],                               country: 'France',     api: 'espn', espnSport: 'soccer',     espnLeague: 'fra.2',            freeStream: null },
+      { id: 'cdf',        sportId: 'football',   name: 'Coupe de France',         aliases: ['coupe de france', 'cdf'],                      country: 'France',     api: 'espn', espnSport: 'soccer',     espnLeague: 'fra.coupe_de_france', freeStream: { provider: 'France TV (Matchs sélectionnés)', url: 'https://www.france.tv/sport/football/coupe-de-france/' } },
+      { id: 'national',   sportId: 'football',   name: 'National (Ligue 3)',      aliases: ['national', 'ligue 3', 'l3', 'fff'],            country: 'France',     api: 'tsdb', tsdbId: '4637',                                           freeStream: { provider: 'FFFtv / YouTube FFF', url: 'https://www.youtube.com/@FFF' } },
+      { id: 'pl',         sportId: 'football',   name: 'Premier League',          aliases: ['premier league', 'pl', 'angleterre'],          country: 'Angleterre', api: 'espn', espnSport: 'soccer',     espnLeague: 'eng.1',            freeStream: null },
+      { id: 'ucl',        sportId: 'football',   name: 'Ligue des Champions',     aliases: ['ucl', 'champions league', 'ldc'],              country: 'Europe',     api: 'espn', espnSport: 'soccer',     espnLeague: 'uefa.champions',   freeStream: null },
+      { id: 'uel',        sportId: 'football',   name: 'Europa League',           aliases: ['europa league', 'uel', 'c3'],                  country: 'Europe',     api: 'espn', espnSport: 'soccer',     espnLeague: 'uefa.europa',      freeStream: null },
+      { id: 'uecl',       sportId: 'football',   name: 'Conference League',       aliases: ['conference league', 'uecl', 'c4'],             country: 'Europe',     api: 'espn', espnSport: 'soccer',     espnLeague: 'uefa.europa.conf', freeStream: null },
+      { id: 'laliga',     sportId: 'football',   name: 'LaLiga',                  aliases: ['liga', 'espagne', 'laliga'],                   country: 'Espagne',    api: 'espn', espnSport: 'soccer',     espnLeague: 'esp.1',            freeStream: null },
+      { id: 'seriea',     sportId: 'football',   name: 'Serie A',                 aliases: ['serie a', 'italie', 'calcio'],                 country: 'Italie',     api: 'espn', espnSport: 'soccer',     espnLeague: 'ita.1',            freeStream: null },
+      { id: 'bundesliga', sportId: 'football',   name: 'Bundesliga',              aliases: ['bundesliga', 'allemagne'],                     country: 'Allemagne',  api: 'espn', espnSport: 'soccer',     espnLeague: 'ger.1',            freeStream: null },
+      { id: 'mls',        sportId: 'football',   name: 'MLS',                     aliases: ['mls', 'usa soccer'],                           country: 'USA',        api: 'espn', espnSport: 'soccer',     espnLeague: 'usa.1',            freeStream: null },
 
-      // Sport Auto (ESPN F1 + TheSportsDB Endurance)
-      { id: 'f1',       sportId: 'motorsport', name: 'Formule 1',               aliases: ['f1', 'formula 1', 'sport auto'],  country: 'Monde',      api: 'espn', espnSport: 'racing',     espnLeague: 'f1',             freeStream: null },
-      { id: 'wec',      sportId: 'motorsport', name: 'FIA WEC (Endurance)',     aliases: ['wec', 'le mans', 'hypercar', 'endurance'], country: 'Monde', api: 'tsdb', tsdbId: '4413', freeStream: { provider: 'YouTube FIA WEC (Temps forts)', url: 'https://www.youtube.com/@FIAWEC' } },
-      { id: 'gtwc',     sportId: 'motorsport', name: 'GT World Challenge',      aliases: ['gtwc', 'gt world', 'gt3'],      country: 'Europe',     api: 'tsdb', tsdbId: '4484', freeStream: { provider: 'YouTube GTWorld (Gratuit)', url: 'https://www.youtube.com/@GTWorld' } },
-      { id: 'elms',     sportId: 'motorsport', name: 'ELMS (European Le Mans)', aliases: ['elms', 'european le mans'],     country: 'Europe',     api: 'tsdb', tsdbId: '4831', freeStream: { provider: 'YouTube ELMS Officiel (Gratuit)', url: 'https://www.youtube.com/@EuropeanLeMansSeries' } },
-      { id: 'imsa',     sportId: 'motorsport', name: 'IMSA WeatherTech',        aliases: ['imsa', 'daytona', 'sebring'],   country: 'USA',        api: 'tsdb', tsdbId: '4486', freeStream: { provider: 'IMSA TV / YouTube IMSA (Gratuit)', url: 'https://www.youtube.com/@imsaofficial' } },
+      // Sport Auto (ESPN F1/IndyCar/NASCAR + Jolpica/OpenF1 + TSDB Endurance)
+      { id: 'f1',         sportId: 'motorsport', name: 'Formule 1',               aliases: ['f1', 'formula 1', 'sport auto', 'grand prix'], country: 'Monde',      api: 'espn', espnSport: 'racing',     espnLeague: 'f1',               freeStream: null },
+      { id: 'wec',        sportId: 'motorsport', name: 'FIA WEC (Endurance)',     aliases: ['wec', 'le mans', 'hypercar', 'endurance'],     country: 'Monde',      api: 'tsdb', tsdbId: '4413',                                           freeStream: { provider: 'YouTube FIA WEC (Temps forts)', url: 'https://www.youtube.com/@FIAWEC' } },
+      { id: 'gtwc',       sportId: 'motorsport', name: 'GT World Challenge',      aliases: ['gtwc', 'gt world', 'gt3'],                     country: 'Europe',     api: 'tsdb', tsdbId: '4484',                                           freeStream: { provider: 'YouTube GTWorld (Gratuit)', url: 'https://www.youtube.com/@GTWorld' } },
+      { id: 'elms',       sportId: 'motorsport', name: 'ELMS (European Le Mans)', aliases: ['elms', 'european le mans'],                    country: 'Europe',     api: 'tsdb', tsdbId: '4831',                                           freeStream: { provider: 'YouTube ELMS Officiel (Gratuit)', url: 'https://www.youtube.com/@EuropeanLeMansSeries' } },
+      { id: 'imsa',       sportId: 'motorsport', name: 'IMSA WeatherTech',        aliases: ['imsa', 'daytona', 'sebring'],                  country: 'USA',        api: 'tsdb', tsdbId: '4486',                                           freeStream: { provider: 'IMSA TV / YouTube IMSA (Gratuit)', url: 'https://www.youtube.com/@imsaofficial' } },
+      { id: 'indycar',    sportId: 'motorsport', name: 'IndyCar Series',          aliases: ['indycar', 'indy 500'],                         country: 'USA',        api: 'espn', espnSport: 'racing',     espnLeague: 'irl',              freeStream: null },
+      { id: 'nascar',     sportId: 'motorsport', name: 'NASCAR Cup Series',       aliases: ['nascar'],                                      country: 'USA',        api: 'espn', espnSport: 'racing',     espnLeague: 'nascar-premier',   freeStream: null },
 
-      // Basket, Rugby, Tennis, Ping-Pong, Handball, Cyclisme, MMA
-      { id: 'nba',      sportId: 'basket',       name: 'NBA',                   aliases: ['nba', 'basket', 'basketball'],  country: 'USA',        api: 'espn', espnSport: 'basketball', espnLeague: 'nba',            freeStream: null },
-      { id: 'top14',    sportId: 'rugby',        name: 'Top 14',                aliases: ['top 14', 'rugby'],              country: 'France',     api: 'tsdb', tsdbId: '4430', freeStream: null },
-      { id: 'atp',      sportId: 'tennis',       name: 'ATP Tour',              aliases: ['atp', 'tennis'],                country: 'Monde',      api: 'espn', espnSport: 'tennis',     espnLeague: 'atp',            freeStream: null },
-      { id: 'wtt',      sportId: 'table_tennis', name: 'WTT (Tennis de table)', aliases: ['ping pong', 'ping-pong', 'pingpong', 'tennis de table', 'table tennis', 'wtt', 'ittf', 'lebrun'], country: 'Monde', api: 'tsdb', tsdbId: '5076', freeStream: { provider: 'YouTube WTT Officiel (Direct Gratuit)', url: 'https://www.youtube.com/@WTTGlobal' } },
-      { id: 'starligue',sportId: 'handball',     name: 'Liqui Moly StarLigue',  aliases: ['hand', 'handball', 'starligue'],country: 'France',     api: 'tsdb', tsdbId: '4909', freeStream: null },
-      { id: 'uci',      sportId: 'cycling',      name: 'UCI WorldTour',         aliases: ['cyclisme', 'velo', 'cycling', 'tour de france', 'uci'], country: 'Monde', api: 'tsdb', tsdbId: '4465', freeStream: null },
-      { id: 'ufc',      sportId: 'mma',          name: 'UFC (MMA)',             aliases: ['ufc', 'mma', 'combat'],         country: 'Monde',      api: 'espn', espnSport: 'mma',        espnLeague: 'ufc',            freeStream: null },
+      // Rugby (ESPN étendu)
+      { id: 'top14',      sportId: 'rugby',      name: 'Top 14',                  aliases: ['top 14', 'rugby', 'top14'],                    country: 'France',     api: 'espn', espnSport: 'rugby',      espnLeague: '270559',           freeStream: null },
+      { id: 'championsr', sportId: 'rugby',      name: 'Champions Cup (Rugby)',   aliases: ['champions cup', 'epcr', 'rugby europe'],       country: 'Europe',     api: 'espn', espnSport: 'rugby',      espnLeague: '271937',           freeStream: { provider: 'France TV (Matchs sélectionnés)', url: 'https://www.france.tv/sport/rugby/champions-cup/' } },
+      { id: 'sixnations', sportId: 'rugby',      name: 'Tournoi des 6 Nations',   aliases: ['6 nations', 'six nations'],                    country: 'Europe',     api: 'espn', espnSport: 'rugby',      espnLeague: '180659',           freeStream: { provider: 'France TV (Gratuit)', url: 'https://www.france.tv/sport/rugby/tournoi-des-six-nations/' } },
+
+      // Basket, Tennis (ATP+WTA), Hockey (NHL), Ping-Pong, Handball, Cyclisme, MMA
+      { id: 'nba',        sportId: 'basket',       name: 'NBA',                   aliases: ['nba', 'basket', 'basketball'],                 country: 'USA',        api: 'espn', espnSport: 'basketball', espnLeague: 'nba',              freeStream: null },
+      { id: 'atp',        sportId: 'tennis',       name: 'ATP Tour',              aliases: ['atp', 'tennis'],                               country: 'Monde',      api: 'espn', espnSport: 'tennis',     espnLeague: 'atp',              freeStream: null },
+      { id: 'wta',        sportId: 'tennis',       name: 'WTA Tour',              aliases: ['wta', 'tennis feminin'],                       country: 'Monde',      api: 'espn', espnSport: 'tennis',     espnLeague: 'wta',              freeStream: null },
+      { id: 'nhl',        sportId: 'hockey',       name: 'NHL (Hockey)',          aliases: ['nhl', 'hockey', 'glace'],                      country: 'USA/CAN',    api: 'espn', espnSport: 'hockey',     espnLeague: 'nhl',              freeStream: null },
+      { id: 'wtt',        sportId: 'table_tennis', name: 'WTT (Tennis de table)', aliases: ['ping pong', 'ping-pong', 'pingpong', 'tennis de table', 'table tennis', 'wtt', 'ittf', 'lebrun'], country: 'Monde', api: 'tsdb', tsdbId: '5076', freeStream: { provider: 'YouTube WTT Officiel (Direct Gratuit)', url: 'https://www.youtube.com/@WTTGlobal' } },
+      { id: 'starligue',  sportId: 'handball',     name: 'Liqui Moly StarLigue',  aliases: ['hand', 'handball', 'starligue'],               country: 'France',     api: 'tsdb', tsdbId: '4909',                                           freeStream: null },
+      { id: 'uci',        sportId: 'cycling',      name: 'UCI WorldTour',         aliases: ['cyclisme', 'velo', 'cycling', 'tour de france', 'uci'], country: 'Monde', api: 'tsdb', tsdbId: '4465',                                      freeStream: null },
+      { id: 'ufc',        sportId: 'mma',          name: 'UFC (MMA)',             aliases: ['ufc', 'mma', 'combat'],                        country: 'Monde',      api: 'espn', espnSport: 'mma',        espnLeague: 'ufc',              freeStream: null },
     ];
 
-    // Compétitions chargées par défaut sur l'écran du jour
-    const DEFAULT_DAILY_COMPS = ['ligue1', 'ligue2', 'pl', 'ucl', 'nba', 'f1', 'atp'];
+    // Flux RSS Sportifs FR (via rss2json, 100% sans clé)
+    const RSS_FEEDS = [
+      { id: 'lequipe_une',    label: "L'Équipe — À la une",          source: "L'Équipe",       icon: 'newspaper',          url: 'https://dwh.lequipe.fr/api/edito/rss?path=/' },
+      { id: 'endurance_info', label: 'Endurance (WEC / ELMS / GT)',  source: 'Endurance-Info', icon: 'sports_motorsports', url: 'https://www.endurance-info.com/rss.xml' },
+      { id: 'motorsport_fr',  label: 'Motorsport.com (F1 / Moto)',   source: 'Motorsport.com', icon: 'speed',              url: 'https://fr.motorsport.com/rss/all/news/' },
+      { id: 'lequipe_foot',   label: "L'Équipe — Football",          source: "L'Équipe",       icon: 'sports_soccer',      url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Football/' },
+      { id: 'lequipe_auto',   label: "L'Équipe — Sport Auto",        source: "L'Équipe",       icon: 'directions_car',     url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Sport-auto/' },
+      { id: 'lequipe_ping',   label: "L'Équipe — Tennis de table",   source: "L'Équipe",       icon: 'sports_tennis',      url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Tennis-de-table/' },
+      { id: 'lequipe_rugby',  label: "L'Équipe — Rugby",             source: "L'Équipe",       icon: 'sports_rugby',       url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Rugby/' },
+    ];
+
+    const DEFAULT_DAILY_COMPS = ['ligue1', 'ligue2', 'pl', 'ucl', 'uel', 'seriea', 'bundesliga', 'top14', 'nba', 'f1', 'atp', 'nhl'];
 
     // -------------------------------------------------------------------------
     // 3. UTILITAIRES DE DATE
@@ -381,9 +406,7 @@
       return `${y}-${m}-${day}`;
     }
 
-    function toEspnDate(iso) {
-      return iso.replace(/-/g, '');
-    }
+    function toEspnDate(iso) { return iso.replace(/-/g, ''); }
 
     function formatDateFr(iso) {
       if (!iso) return '';
@@ -401,7 +424,7 @@
     const TODAY_ISO = toIsoDate(new Date());
 
     // -------------------------------------------------------------------------
-    // 4. GESTION DES FAVORIS MULTI-NIVEAUX (LOCALSTORAGE)
+    // 4. FAVORIS MULTI-NIVEAUX (LOCALSTORAGE)
     // -------------------------------------------------------------------------
     const STORAGE_KEY = 'sportpulse_live_favs_v3';
 
@@ -413,13 +436,13 @@
           return {
             sports: new Set(p.sports || []),
             competitions: new Set(p.competitions || []),
-            teams: new Map(Object.entries(p.teams || {})), // teamName -> { name, logo, sportId }
+            teams: new Map(Object.entries(p.teams || {})),
           };
         }
       } catch (e) {}
       return {
         sports: new Set(['football', 'motorsport']),
-        competitions: new Set(['ligue1', 'ligue2', 'wec', 'national']),
+        competitions: new Set(['ligue1', 'ligue2', 'wec', 'national', 'top14']),
         teams: new Map([
           ['Paris Saint-Germain', { name: 'Paris Saint-Germain', logo: '', sportId: 'football' }],
           ['Ferrari', { name: 'Ferrari', logo: '', sportId: 'motorsport' }],
@@ -441,18 +464,23 @@
     // 5. ÉTAT GLOBAL DE L'APPLICATION
     // -------------------------------------------------------------------------
     const state = {
-      events: [],                   // Événements du jour / vue courante
-      searchResults: [],            // Résultats de recherche (locaux + distants API)
-      searchComps: [],              // Compétitions correspondant à la recherche (ex: "Ligue 2")
-      searchRemoteLeagues: [],      // Ligues découvertes dynamiquement sur TheSportsDB (ex: Ping-Pong, Handball...)
-      searchEntities: [],           // Équipes / Athlètes trouvés (ex: Félix Lebrun, PSG...)
-      searchSmartHint: null,        // Traduction / intention détectée par la recherche intelligente
-      selectedCompOverview: null,   // Si l'utilisateur inspecte une ligue entière (ex: Ligue 2 / WEC)
-      standingsCache: {},           // compId -> { title, cols, rows }
-      summaryCache: {},             // eventId -> { stats, keyEvents, recap, videos }
+      events: [],
+      searchResults: [],
+      searchComps: [],
+      searchRemoteLeagues: [],
+      searchEntities: [],
+      searchSmartHint: null,
+      selectedCompOverview: null,
+      standingsCache: {},
+      summaryCache: {},
+
+      // Nouvelles caches Pack Sans Clé
+      openF1Cache: null,            // { session, weather }
+      scoreBatCache: null,          // Array of video highlights
+      rssCache: {},                 // feedId -> Array of articles
 
       favs: loadFavorites(),
-      activeView: 'results',        // 'live' | 'results' | 'calendar' | 'favorites' | 'sport:<id>'
+      activeView: 'results',        // 'live' | 'results' | 'calendar' | 'news' | 'favorites' | 'sport:<id>'
       activeDate: TODAY_ISO,
       resultsSportFilter: 'all',
       favFilterChip: 'all',
@@ -464,9 +492,9 @@
       activeDetailTab: 'summary',   // 'summary' | 'stats' | 'standings'
       mobileDetailOpen: false,
 
-      // Calendrier (Vrai mois courant)
+      // Calendrier
       calYear: new Date().getFullYear(),
-      calMonth: new Date().getMonth(), // 0-11
+      calMonth: new Date().getMonth(),
       calSport: 'all',
       calComp: 'all',
       calTeam: 'all',
@@ -476,21 +504,22 @@
       calEvents: [],
       isLoadingCal: false,
 
+      // Actus FR (RSS)
+      activeRssFeed: 'lequipe_une',
+      selectedArticleIdx: 0,
+      isLoadingNews: false,
+      mobileNewsDetailOpen: false,
+
       // Gestionnaire de favoris
       favManagerTab: 'competitions',
       favManagerSearch: '',
     };
 
     // -------------------------------------------------------------------------
-    // 6. HELPERS CATALOGUE & CONNECTEURS API RÉELS (ESPN + THESPORTSDB)
+    // 6. CONNECTEURS API RÉELS (ESPN, TSDB, JOLPICA-F1, OPENF1, SCOREBAT, RSS)
     // -------------------------------------------------------------------------
-    function getSport(sportId) {
-      return SPORTS.find(s => s.id === sportId) || SPORTS[0];
-    }
-
-    function getComp(compId) {
-      return COMPETITIONS.find(c => c.id === compId) || null;
-    }
+    function getSport(sportId) { return SPORTS.find(s => s.id === sportId) || SPORTS[0]; }
+    function getComp(compId) { return COMPETITIONS.find(c => c.id === compId) || null; }
 
     function parseEspnEvent(raw, comp, requestedDate = null) {
       const competition = raw.competitions?.[0] || {};
@@ -618,6 +647,138 @@
       return items.map(raw => parseTsdbEvent(raw, comp));
     }
 
+    // --- JOLPICA-F1 (Classements officiels Pilotes & Constructeurs F1) ---
+    async function fetchJolpicaF1Standings() {
+      try {
+        const [drvRes, conRes] = await Promise.allSettled([
+          fetch('https://api.jolpi.ca/ergast/f1/current/driverStandings.json').then(r => r.json()),
+          fetch('https://api.jolpi.ca/ergast/f1/current/constructorStandings.json').then(r => r.json()),
+        ]);
+
+        const drivers = drvRes.status === 'fulfilled'
+          ? (drvRes.value?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings || [])
+          : [];
+        const constructors = conRes.status === 'fulfilled'
+          ? (conRes.value?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings || [])
+          : [];
+        const season = drvRes.status === 'fulfilled'
+          ? (drvRes.value?.MRData?.StandingsTable?.season || '')
+          : '';
+
+        if (!drivers.length && !constructors.length) return null;
+
+        return {
+          title: `Championnat du Monde F1 ${season} (Jolpica-F1)`,
+          cols: ['#', 'Pilote / Écurie', 'Vic.', 'Écurie', 'Pts'],
+          rows: drivers.map(d => ({
+            pos: d.position,
+            name: `${d.Driver.givenName} ${d.Driver.familyName}`,
+            logo: '',
+            played: d.wins,
+            diff: d.Constructors?.[0]?.name || '-',
+            pts: d.points,
+          })),
+          secondaryTitle: `Classement Constructeurs F1 ${season}`,
+          secondaryCols: ['#', 'Constructeur', 'Vic.', 'Nat.', 'Pts'],
+          secondaryRows: constructors.map(c => ({
+            pos: c.position,
+            name: c.Constructor.name,
+            logo: '',
+            played: c.wins,
+            diff: c.Constructor.nationality || '-',
+            pts: c.points,
+          })),
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // --- OPENF1 (Météo circuit & dernière session télémétrie F1) ---
+    async function fetchOpenF1Context() {
+      if (state.openF1Cache) return state.openF1Cache;
+      try {
+        const [sessRes, weatherRes] = await Promise.allSettled([
+          fetch('https://api.openf1.org/v1/sessions?session_key=latest').then(r => r.json()),
+          fetch('https://api.openf1.org/v1/weather?session_key=latest').then(r => r.json()),
+        ]);
+        const session = sessRes.status === 'fulfilled' && Array.isArray(sessRes.value) ? sessRes.value[0] : null;
+        const weatherArr = weatherRes.status === 'fulfilled' && Array.isArray(weatherRes.value) ? weatherRes.value : [];
+        const weather = weatherArr.length ? weatherArr[weatherArr.length - 1] : null;
+        if (session || weather) {
+          state.openF1Cache = { session, weather };
+          return state.openF1Cache;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    // --- SCOREBAT VIDEO API (Résumés vidéo officiels Football) ---
+    async function fetchScoreBatVideos() {
+      if (state.scoreBatCache !== null) return state.scoreBatCache;
+      try {
+        const res = await fetch('https://www.scorebat.com/video-api/v3/');
+        if (!res.ok) { state.scoreBatCache = []; return []; }
+        const data = await res.json();
+        state.scoreBatCache = Array.isArray(data?.response) ? data.response : [];
+      } catch (e) {
+        state.scoreBatCache = [];
+      }
+      return state.scoreBatCache;
+    }
+
+    function findScoreBatMatch(ev, videos) {
+      if (!videos?.length || ev.sportId !== 'football') return null;
+      const h = normalizeText(ev.home.name).split(' ').filter(w => w.length > 3);
+      const a = normalizeText(ev.away.name).split(' ').filter(w => w.length > 3);
+      return videos.find(v => {
+        const t = normalizeText(v.title);
+        const hitH = h.some(w => t.includes(w)) || t.includes(normalizeText(ev.home.name));
+        const hitA = a.some(w => t.includes(w)) || t.includes(normalizeText(ev.away.name));
+        return hitH && hitA;
+      }) || null;
+    }
+
+    // --- FLUX RSS SPORTIFS FR (L'Équipe, Endurance-Info, Motorsport.com) ---
+    async function loadRssFeed(feedId, force = false) {
+      state.activeRssFeed = feedId;
+      state.selectedArticleIdx = 0;
+      state.mobileNewsDetailOpen = false;
+
+      if (!force && state.rssCache[feedId]) {
+        renderNewsView();
+        return;
+      }
+
+      const feed = RSS_FEEDS.find(f => f.id === feedId) || RSS_FEEDS[0];
+      state.isLoadingNews = true;
+      renderNewsView();
+
+      try {
+        const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`;
+        const res = await fetch(apiUrl);
+        const data = await res.json();
+        if (data?.status === 'ok' && Array.isArray(data.items)) {
+          state.rssCache[feedId] = data.items.map(item => ({
+            title: item.title || 'Article',
+            link: item.link || '#',
+            pubDate: item.pubDate || '',
+            author: item.author || feed.source,
+            thumbnail: item.thumbnail || item.enclosure?.link || '',
+            description: (item.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+            source: feed.source,
+          }));
+        } else {
+          state.rssCache[feedId] = [];
+        }
+      } catch (e) {
+        state.rssCache[feedId] = [];
+      }
+
+      state.isLoadingNews = false;
+      renderNewsView();
+    }
+
     // -------------------------------------------------------------------------
     // 7. CHARGEMENT QUOTIDIEN, CLASSEMENTS ET DÉTAILS DE MATCH
     // -------------------------------------------------------------------------
@@ -660,6 +821,15 @@
       if (state.standingsCache[compId]) return state.standingsCache[compId];
       const comp = getComp(compId);
       if (!comp) return null;
+
+      // Priorité Jolpica-F1 pour la Formule 1 (Pilotes + Constructeurs complets)
+      if (compId === 'f1') {
+        const f1Table = await fetchJolpicaF1Standings();
+        if (f1Table) {
+          state.standingsCache[compId] = f1Table;
+          return f1Table;
+        }
+      }
 
       try {
         if (comp.api === 'espn') {
@@ -705,21 +875,31 @@
 
     async function fetchEventSummary(ev) {
       if (state.summaryCache[ev.id]) return state.summaryCache[ev.id];
-      const fallback = { stats: [], keyEvents: [], recap: ev.recapText || '', videos: [] };
+      const fallback = { stats: [], keyEvents: [], recap: ev.recapText || '', videos: [], scoreBat: null, openF1: null };
 
       if (ev.videoUrl) {
         fallback.videos.push({ title: 'Temps forts / Vidéo officielle', url: ev.videoUrl });
       }
 
+      // Enrichissement ScoreBat (Football) ou OpenF1 (Formule 1) en parallèle
+      const extraPromises = [];
+      if (ev.sportId === 'football') {
+        extraPromises.push(fetchScoreBatVideos().then(vids => { fallback.scoreBat = findScoreBatMatch(ev, vids); }));
+      }
+      if (ev.compId === 'f1') {
+        extraPromises.push(fetchOpenF1Context().then(ctx => { fallback.openF1 = ctx; }));
+      }
+
       if (ev.source !== 'espn') {
+        await Promise.all(extraPromises);
         state.summaryCache[ev.id] = fallback;
         return fallback;
       }
 
       try {
         const url = `https://site.api.espn.com/apis/site/v2/sports/${ev.espnSport}/${ev.espnLeague}/summary?event=${ev.rawId}`;
-        const res = await fetch(url);
-        if (!res.ok) return fallback;
+        const [res] = await Promise.all([fetch(url), ...extraPromises]);
+        if (!res.ok) { state.summaryCache[ev.id] = fallback; return fallback; }
         const data = await res.json();
 
         const teamsBox = data.boxscore?.teams || [];
@@ -748,7 +928,7 @@
         }));
 
         const recap = data.article?.description || data.header?.competitions?.[0]?.notes?.[0]?.headline || '';
-        const summary = { stats, keyEvents, recap, videos };
+        const summary = { stats, keyEvents, recap, videos, scoreBat: fallback.scoreBat, openF1: fallback.openF1 };
         state.summaryCache[ev.id] = summary;
         return summary;
       } catch (e) {
@@ -778,7 +958,6 @@
     let searchDebounce = null;
     let allTsdbLeaguesCache = null;
 
-    // Normalise une chaîne (minuscules, sans accents, tirets -> espaces)
     function normalizeText(str) {
       return (str || '')
         .toLowerCase()
@@ -789,25 +968,19 @@
         .trim();
     }
 
-    // Dictionnaire intelligent FR / termes courants -> Sports & API internationales
     const SMART_INTENTS = [
-      { keys: ['ping pong', 'pingpong', 'tennis de table', 'table tennis', 'wtt', 'ittf', 'lebrun'], sportEn: 'Table Tennis', terms: ['Table Tennis', 'WTT', 'ITTF'], label: 'Tennis de table (Ping-Pong)', ytUrl: 'https://www.youtube.com/@WTTGlobal', lequipeUrl: 'https://www.lequipe.fr/Tennis-de-table/' },
-      { keys: ['hand', 'handball', 'starligue'], sportEn: 'Handball', terms: ['Handball', 'Starligue'], label: 'Handball', ytUrl: 'https://www.youtube.com/results?search_query=handball+highlights', lequipeUrl: 'https://www.lequipe.fr/Handball/' },
-      { keys: ['volley', 'volleyball'], sportEn: 'Volleyball', terms: ['Volleyball'], label: 'Volleyball', ytUrl: 'https://www.youtube.com/@VolleyballWorld', lequipeUrl: 'https://www.lequipe.fr/Volley-ball/' },
-      { keys: ['velo', 'cyclisme', 'cycling', 'tour de france', 'tdf', 'uci', 'pogacar'], sportEn: 'Cycling', terms: ['Cycling', 'Tour de France', 'UCI'], label: 'Cyclisme', ytUrl: 'https://www.youtube.com/results?search_query=cyclisme+resume', lequipeUrl: 'https://www.lequipe.fr/Cyclisme-sur-route/' },
-      { keys: ['hockey', 'nhl', 'glace'], sportEn: 'Ice Hockey', terms: ['Ice Hockey', 'NHL'], label: 'Hockey sur glace', ytUrl: 'https://www.youtube.com/@NHL', lequipeUrl: 'https://www.lequipe.fr/Hockey-sur-glace/' },
-      { keys: ['boxe', 'boxing', 'mma', 'ufc', 'combat'], sportEn: 'Fighting', terms: ['UFC', 'Boxing', 'MMA'], label: 'Sports de combat (MMA / Boxe)', ytUrl: 'https://www.youtube.com/@ufc', lequipeUrl: 'https://www.lequipe.fr/Boxe/' },
-      { keys: ['golf', 'pga', 'ryder'], sportEn: 'Golf', terms: ['Golf', 'PGA'], label: 'Golf', ytUrl: 'https://www.youtube.com/@PGATOUR', lequipeUrl: 'https://www.lequipe.fr/Golf/' },
-      { keys: ['ski', 'biathlon', 'alpin'], sportEn: 'Skiing', terms: ['Skiing', 'Biathlon', 'FIS'], label: 'Ski & Biathlon', ytUrl: 'https://www.youtube.com/results?search_query=biathlon+ski+highlights', lequipeUrl: 'https://www.lequipe.fr/Biathlon/' },
-      { keys: ['athletisme', 'athle', 'diamond league'], sportEn: 'Athletics', terms: ['Athletics', 'Diamond League'], label: 'Athlétisme', ytUrl: 'https://www.youtube.com/@WorldAthletics', lequipeUrl: 'https://www.lequipe.fr/Athletisme/' },
-      { keys: ['natation', 'swimming', 'marchand'], sportEn: 'Swimming', terms: ['Swimming', 'World Aquatics'], label: 'Natation', ytUrl: 'https://www.youtube.com/@WorldAquatics', lequipeUrl: 'https://www.lequipe.fr/Natation/' },
-      { keys: ['badminton', 'bwf'], sportEn: 'Badminton', terms: ['Badminton', 'BWF'], label: 'Badminton', ytUrl: 'https://www.youtube.com/@bwftv', lequipeUrl: 'https://www.lequipe.fr/Badminton/' },
-      { keys: ['snooker', 'billard'], sportEn: 'Snooker', terms: ['Snooker'], label: 'Snooker', ytUrl: 'https://www.youtube.com/@WorldSnookerTour', lequipeUrl: 'https://www.lequipe.fr/' },
-      { keys: ['flechettes', 'darts', 'pdc'], sportEn: 'Darts', terms: ['Darts', 'PDC'], label: 'Fléchettes (Darts)', ytUrl: 'https://www.youtube.com/@OfficialPDC', lequipeUrl: 'https://www.lequipe.fr/' },
-      { keys: ['rallye', 'wrc', 'motogp', 'moto', 'wec', 'endurance', 'f1', 'sport auto', 'imsa', 'elms', 'gt'], sportEn: 'Motorsport', terms: ['Motorsport', 'WEC', 'WRC', 'MotoGP', 'Formula 1'], label: 'Sport Auto / Moto', ytUrl: 'https://www.youtube.com/@FIAWEC', lequipeUrl: 'https://www.lequipe.fr/Sport-auto/' },
-      { keys: ['rugby', 'top 14', 'pro d2', '6 nations'], sportEn: 'Rugby', terms: ['Rugby', 'Top 14'], label: 'Rugby', ytUrl: 'https://www.youtube.com/@TOP14Officiel', lequipeUrl: 'https://www.lequipe.fr/Rugby/' },
-      { keys: ['foot', 'football', 'ligue 1', 'ligue 2', 'ligue 3', 'national'], sportEn: 'Soccer', terms: ['Soccer', 'Ligue'], label: 'Football', ytUrl: 'https://www.youtube.com/results?search_query=ligue+1+resume', lequipeUrl: 'https://www.lequipe.fr/Football/' },
-      { keys: ['basket', 'basketball', 'nba', 'euroligue'], sportEn: 'Basketball', terms: ['Basketball', 'NBA'], label: 'Basketball', ytUrl: 'https://www.youtube.com/@NBA', lequipeUrl: 'https://www.lequipe.fr/Basket/' },
+      { keys: ['ping pong', 'pingpong', 'tennis de table', 'table tennis', 'wtt', 'ittf', 'lebrun'], sportEn: 'Table Tennis', terms: ['Table Tennis', 'WTT', 'ITTF'], label: 'Tennis de table (Ping-Pong)', ytUrl: 'https://www.youtube.com/@WTTGlobal', rssFeed: 'lequipe_ping' },
+      { keys: ['hand', 'handball', 'starligue'], sportEn: 'Handball', terms: ['Handball', 'Starligue'], label: 'Handball', ytUrl: 'https://www.youtube.com/results?search_query=handball+highlights', rssFeed: 'lequipe_une' },
+      { keys: ['volley', 'volleyball'], sportEn: 'Volleyball', terms: ['Volleyball'], label: 'Volleyball', ytUrl: 'https://www.youtube.com/@VolleyballWorld', rssFeed: 'lequipe_une' },
+      { keys: ['velo', 'cyclisme', 'cycling', 'tour de france', 'tdf', 'uci', 'pogacar'], sportEn: 'Cycling', terms: ['Cycling', 'Tour de France', 'UCI'], label: 'Cyclisme', ytUrl: 'https://www.youtube.com/results?search_query=cyclisme+resume', rssFeed: 'lequipe_une' },
+      { keys: ['hockey', 'nhl', 'glace'], sportEn: 'Ice Hockey', terms: ['Ice Hockey', 'NHL'], label: 'Hockey sur glace', ytUrl: 'https://www.youtube.com/@NHL', rssFeed: 'lequipe_une' },
+      { keys: ['boxe', 'boxing', 'mma', 'ufc', 'combat'], sportEn: 'Fighting', terms: ['UFC', 'Boxing', 'MMA'], label: 'Sports de combat (MMA / Boxe)', ytUrl: 'https://www.youtube.com/@ufc', rssFeed: 'lequipe_une' },
+      { keys: ['golf', 'pga', 'ryder'], sportEn: 'Golf', terms: ['Golf', 'PGA'], label: 'Golf', ytUrl: 'https://www.youtube.com/@PGATOUR', rssFeed: 'lequipe_une' },
+      { keys: ['ski', 'biathlon', 'alpin'], sportEn: 'Skiing', terms: ['Skiing', 'Biathlon', 'FIS'], label: 'Ski & Biathlon', ytUrl: 'https://www.youtube.com/results?search_query=biathlon+ski+highlights', rssFeed: 'lequipe_une' },
+      { keys: ['rallye', 'wrc', 'motogp', 'moto', 'wec', 'endurance', 'f1', 'sport auto', 'imsa', 'elms', 'gt', 'indycar', 'nascar'], sportEn: 'Motorsport', terms: ['Motorsport', 'WEC', 'WRC', 'MotoGP', 'Formula 1'], label: 'Sport Auto / Endurance', ytUrl: 'https://www.youtube.com/@FIAWEC', rssFeed: 'endurance_info' },
+      { keys: ['rugby', 'top 14', 'pro d2', '6 nations', 'champions cup'], sportEn: 'Rugby', terms: ['Rugby', 'Top 14'], label: 'Rugby', ytUrl: 'https://www.youtube.com/@TOP14Officiel', rssFeed: 'lequipe_rugby' },
+      { keys: ['foot', 'football', 'ligue 1', 'ligue 2', 'ligue 3', 'national', 'serie a', 'bundesliga', 'europa'], sportEn: 'Soccer', terms: ['Soccer', 'Ligue'], label: 'Football', ytUrl: 'https://www.youtube.com/results?search_query=ligue+1+resume', rssFeed: 'lequipe_foot' },
+      { keys: ['basket', 'basketball', 'nba', 'euroligue'], sportEn: 'Basketball', terms: ['Basketball', 'NBA'], label: 'Basketball', ytUrl: 'https://www.youtube.com/@NBA', rssFeed: 'lequipe_une' },
     ];
 
     function detectSmartIntent(rawQuery) {
@@ -845,11 +1018,14 @@
         return;
       }
 
+      if (state.activeView === 'calendar' || state.activeView === 'news') {
+        setView('results');
+      }
+
       const nq = normalizeText(query);
       const intent = detectSmartIntent(query);
       state.searchSmartHint = intent;
 
-      // 1. Détection immédiate des compétitions locales correspondantes (normalisées)
       state.searchComps = COMPETITIONS.filter(c => {
         const cname = normalizeText(c.name);
         const sname = normalizeText(getSport(c.sportId).name);
@@ -871,10 +1047,8 @@
       const gathered = [];
       const remoteLeagues = [];
       const entities = [];
-
       const tasks = [];
 
-      // A. Compétitions locales reconnues (ex: "Ligue 2", "WEC 2026", "Ping pong / WTT", "Ligue 3")
       state.searchComps.slice(0, 3).forEach(comp => {
         fetchStandings(comp.id);
         if (comp.api === 'espn') {
@@ -889,7 +1063,6 @@
         }
       });
 
-      // B. Découverte intelligente dans TOUTES les ligues mondiales TheSportsDB (ex: Table Tennis, Handball, Biathlon...)
       tasks.push(
         getAllTsdbLeagues().then(async (leagues) => {
           const matched = leagues.filter(l => {
@@ -902,12 +1075,10 @@
             return false;
           });
 
-          // Garder jusqu'à 6 ligues pertinentes (en évitant les doublons déjà dans searchComps)
           const knownTsdbIds = new Set(state.searchComps.map(c => c.tsdbId).filter(Boolean));
           const topLeagues = matched.filter(l => !knownTsdbIds.has(l.idLeague)).slice(0, 6);
           remoteLeagues.push(...topLeagues);
 
-          // Charger automatiquement les événements des 2 premières ligues découvertes
           await Promise.all(topLeagues.slice(0, 2).map(l =>
             fetchTsdbLeagueEvents({ id: `tsdb-l-${l.idLeague}`, sportId: intent ? mapSportEnToId(intent.sportEn) : 'football', name: l.strLeague, tsdbId: l.idLeague })
               .then(evs => gathered.push(...evs))
@@ -916,7 +1087,6 @@
         }).catch(() => {})
       );
 
-      // C. Recherche d'événements texte libre (requête originale + terme anglais si traduit)
       const eventQueries = [query];
       if (intent && intent.terms[0] && normalizeText(intent.terms[0]) !== nq) {
         eventQueries.push(intent.terms[0]);
@@ -936,7 +1106,6 @@
         );
       });
 
-      // D. Recherche d'équipes/clubs ET d'athlètes (ex: "Lebrun", "PSG", "Pogacar", "Ferrari")
       tasks.push(
         fetch(`https://www.thesportsdb.com/api/v1/json/3/searchteams.php?t=${encodeURIComponent(query)}`)
           .then(r => r.json())
@@ -951,7 +1120,6 @@
                 logo: t.strBadge || t.strTeamBadge || '',
                 sportId: mapSportEnToId(t.strSport)
               }));
-              // Récupérer les derniers & prochains matchs de la 1ère équipe trouvée
               const t0 = topTeams[0];
               const [lastR, nextR] = await Promise.allSettled([
                 fetch(`https://www.thesportsdb.com/api/v1/json/3/eventslast.php?id=${t0.idTeam}`).then(r => r.json()),
@@ -985,7 +1153,6 @@
 
       await Promise.all(tasks);
 
-      // Ajouter aussi les matchs déjà chargés qui correspondent localement
       state.events.forEach(ev => {
         const compName = getComp(ev.compId)?.name || ev.compNameOverride || '';
         const hay = normalizeText(`${ev.home.name} ${ev.away.name} ${compName} ${ev.title || ''}`);
@@ -1012,13 +1179,13 @@
       if (s.includes('basketball')) return 'basket';
       if (s.includes('rugby')) return 'rugby';
       if (s.includes('tennis')) return 'tennis';
+      if (s.includes('hockey')) return 'hockey';
       if (s.includes('handball')) return 'handball';
       if (s.includes('cycling')) return 'cycling';
       if (s.includes('fighting') || s.includes('boxing')) return 'mma';
       return 'football';
     }
 
-    // Permet d'explorer les matchs d'une ligue découverte dynamiquement (ex: WTT, Handball...)
     async function exploreRemoteLeague(leagueId, leagueName, sportEn) {
       state.isSearchingRemote = true;
       renderMasterPane();
@@ -1037,14 +1204,12 @@
       renderMasterPane();
     }
 
-    // Ouvre directement le classement d'une compétition depuis la recherche (ex: clic sur "Classement Ligue 2")
     async function openCompStandingsDirect(compId) {
       const evInComp = [...state.searchResults, ...state.events].find(e => e.compId === compId);
       state.activeDetailTab = 'standings';
       if (evInComp) {
         selectEvent(evInComp.id, true);
       } else {
-        // Créer une fiche virtuelle de compétition pour afficher le classement immédiatement
         const comp = getComp(compId);
         state.selectedCompOverview = comp;
         state.mobileDetailOpen = true;
@@ -1056,8 +1221,14 @@
       }
     }
 
+    function openNewsFeedDirect(feedId) {
+      clearSearchIfActive();
+      state.activeRssFeed = feedId;
+      setView('news');
+    }
+
     // -------------------------------------------------------------------------
-    // 9. UTILITAIRES D'AFFICHAGE (LOGOS, ÉCUSSONS, FAVORIS, SNACKBAR)
+    // 9. UTILITAIRES D'AFFICHAGE (LOGOS, FAVORIS, SNACKBAR)
     // -------------------------------------------------------------------------
     function renderTeamLogo(team, size = 'md') {
       const dims = size === 'lg' ? 'w-14 h-14 text-sm' : 'w-9 h-9 text-[10px]';
@@ -1118,7 +1289,7 @@
       } else {
         state.favs.competitions.add(compId);
         showSnackbar(`${comp.name} ajoutée aux favoris`, 'star');
-        loadDailyData(false); // Charge les matchs de cette compétition
+        loadDailyData(false);
       }
       saveFavorites();
       renderAll();
@@ -1166,6 +1337,7 @@
         { id: 'live',      label: 'En direct',  icon: 'sensors',        badge: liveCount > 0 ? liveCount : null, badgeColor: 'bg-red-500' },
         { id: 'results',   label: 'Résultats',  icon: 'scoreboard',     badge: null },
         { id: 'calendar',  label: 'Calendrier', icon: 'calendar_month', badge: null },
+        { id: 'news',      label: 'Actus FR',   icon: 'newspaper',      badge: null },
         { id: 'favorites', label: 'Favoris',    icon: 'star',           badge: favCount > 0 ? favCount : null, badgeColor: 'bg-amber-500' },
       ];
 
@@ -1208,8 +1380,8 @@
       mobile.innerHTML = mainItems.map(item => {
         const active = state.activeView === item.id;
         return `
-          <button onclick="setView('${item.id}')" class="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl">
-            <span class="material-symbols-outlined ${active ? 'filled text-blue-600 dark:text-blue-400' : 'text-slate-500'} text-[22px]">${item.icon}</span>
+          <button onclick="setView('${item.id}')" class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl">
+            <span class="material-symbols-outlined ${active ? 'filled text-blue-600 dark:text-blue-400' : 'text-slate-500'} text-[21px]">${item.icon}</span>
             <span class="text-[10px] font-semibold ${active ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500'}">${item.label}</span>
           </button>
         `;
@@ -1217,10 +1389,7 @@
     }
 
     function getMasterEvents() {
-      // Si recherche active, on affiche les résultats de recherche (toutes dates & API distante)
-      if (state.searchQuery.trim()) {
-        return state.searchResults;
-      }
+      if (state.searchQuery.trim()) return state.searchResults;
 
       return state.events.filter(ev => {
         if (state.activeView === 'live') return ev.status === 'live';
@@ -1228,9 +1397,7 @@
         if (state.activeView.startsWith('sport:')) return ev.sportId === state.activeView.split(':')[1];
         if (state.activeView === 'results') {
           if (state.resultsSportFilter !== 'all' && ev.sportId !== state.resultsSportFilter) return false;
-          // Pour ESPN on accepte la date locale OU la date demandée (évite de masquer les matchs NBA/nuit)
           if (ev.source === 'espn' && ev.date !== state.activeDate && ev.requestedDate !== state.activeDate) return false;
-          // Pour TheSportsDB on filtre aussi sur la date sélectionnée si l'utilisateur navigue sur un autre jour
           if (ev.source === 'tsdb' && state.activeDate !== TODAY_ISO && ev.date !== state.activeDate) return false;
         }
         return true;
@@ -1299,7 +1466,6 @@
         ${chipsHtml}
       `;
 
-      // État chargement
       if (state.isLoadingList && !isSearching) {
         listEl.innerHTML = `
           <div class="space-y-3 py-4">
@@ -1309,7 +1475,6 @@
         return;
       }
 
-      // Cartes de compétitions trouvées dans la recherche (avec bouton Classement direct !)
       let compCardsHtml = '';
       if (isSearching && state.searchSmartHint) {
         const h = state.searchSmartHint;
@@ -1324,10 +1489,10 @@
                 class="m3-touch inline-flex items-center gap-1 px-3 py-1 rounded-full bg-red-600 text-white text-[11px] font-bold">
                 <span class="material-symbols-outlined text-[14px]">play_circle</span>Directs & Vidéos YouTube
               </a>
-              <a href="${h.lequipeUrl}" target="_blank" rel="noopener noreferrer"
+              <button onclick="openNewsFeedDirect('${h.rssFeed}')"
                 class="m3-touch inline-flex items-center gap-1 px-3 py-1 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark text-[11px] font-bold">
-                <span class="material-symbols-outlined text-[14px]">open_in_new</span>Résultats L'Équipe
-              </a>
+                <span class="material-symbols-outlined text-[14px]">newspaper</span>Actus & Résumés FR
+              </button>
             </div>
           </div>
         `;
@@ -1405,13 +1570,12 @@
           <div class="text-center py-12 px-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark">
             <span class="material-symbols-outlined text-[40px] text-slate-400 mb-2">event_busy</span>
             <p class="font-bold text-sm">Aucun match trouvé</p>
-            <p class="text-xs text-slate-500 mt-1">Essayez une autre date, un autre sport ou une recherche (ex: Ligue 2, WEC, NBA, Ping pong).</p>
+            <p class="text-xs text-slate-500 mt-1">Essayez une autre date, un autre sport ou consultez l'onglet <strong>Actus FR</strong>.</p>
           </div>
         `;
         return;
       }
 
-      // Regrouper les matchs par compétition
       const groups = new Map();
       filtered.forEach(ev => {
         const key = getComp(ev.compId)?.name || ev.compNameOverride || 'Compétition';
@@ -1483,14 +1647,13 @@
     }
 
     // -------------------------------------------------------------------------
-    // 11. RENDU : VOLET DROIT (FICHE DÉTAILLÉE / CLASSEMENT COMPÉTITION)
+    // 11. RENDU : VOLET DROIT (FICHE DÉTAILLÉE, OPENF1, SCOREBAT, JOLPICA)
     // -------------------------------------------------------------------------
     function renderDetailPane() {
       const pane = document.getElementById('detail-pane');
       pane.classList.toggle('hidden', !state.mobileDetailOpen);
       pane.classList.toggle('flex', state.mobileDetailOpen);
 
-      // Mode aperçu d'une compétition (ex: clic direct sur "Classement" depuis la recherche)
       if (state.selectedCompOverview) {
         const comp = state.selectedCompOverview;
         const table = state.standingsCache[comp.id];
@@ -1523,7 +1686,7 @@
           <div class="flex-1 flex flex-col items-center justify-center text-center p-8 text-slate-400">
             <span class="material-symbols-outlined text-[52px] mb-3 opacity-50">sports_score</span>
             <p class="font-bold text-base text-slate-600 dark:text-slate-300">Sélectionnez un événement</p>
-            <p class="text-xs mt-1 max-w-xs">Consultez les scores en direct, les statistiques détaillées, les résumés vidéo et le classement officiel.</p>
+            <p class="text-xs mt-1 max-w-xs">Consultez les scores en direct, les statistiques, les vidéos ScoreBat, la télémétrie OpenF1 et les classements officiels.</p>
           </div>
         `;
         return;
@@ -1531,7 +1694,7 @@
 
       const comp = getComp(ev.compId);
       const compName = comp?.name || ev.compNameOverride || 'Compétition';
-      const detail = state.summaryCache[ev.id] || { stats: [], keyEvents: [], recap: ev.recapText || '', videos: [] };
+      const detail = state.summaryCache[ev.id] || { stats: [], keyEvents: [], recap: ev.recapText || '', videos: [], scoreBat: null, openF1: null };
       const table = state.standingsCache[ev.compId];
       const homeFav = state.favs.teams.has(ev.home.name);
       const awayFav = state.favs.teams.has(ev.away.name);
@@ -1583,7 +1746,6 @@
             </div>
           </div>
 
-          <!-- Onglets Détails -->
           <div class="mt-5 grid grid-cols-3 gap-1.5 bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark p-1 rounded-full">
             ${[
               { id: 'summary',   label: 'Résumé & Vidéos', icon: 'smart_display' },
@@ -1617,7 +1779,38 @@
     function renderDetailSummary(ev, detail) {
       let html = `<div class="space-y-5 max-w-2xl mx-auto">`;
 
-      // Lien Direct Gratuit si disponible
+      // Bloc OpenF1 (Météo & Télémétrie circuit F1)
+      if (detail.openF1 && (detail.openF1.session || detail.openF1.weather)) {
+        const s = detail.openF1.session;
+        const w = detail.openF1.weather;
+        html += `
+          <div class="p-4 rounded-2xl bg-gradient-to-r from-red-600/15 to-orange-500/10 border border-red-500/35 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase text-red-500 flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">speed</span>Données Piste OpenF1 (Dernière session)
+              </span>
+              ${s ? `<span class="text-[11px] font-bold text-slate-400">${s.country_name || ''} • ${s.session_name || ''}</span>` : ''}
+            </div>
+            ${w ? `
+              <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+                <div class="p-2 rounded-xl bg-black/10 dark:bg-white/5">
+                  <p class="text-[10px] text-slate-400 uppercase">Piste</p>
+                  <p class="text-sm font-extrabold">${w.track_temperature ?? '-'}°C</p>
+                </div>
+                <div class="p-2 rounded-xl bg-black/10 dark:bg-white/5">
+                  <p class="text-[10px] text-slate-400 uppercase">Air</p>
+                  <p class="text-sm font-extrabold">${w.air_temperature ?? '-'}°C</p>
+                </div>
+                <div class="p-2 rounded-xl bg-black/10 dark:bg-white/5">
+                  <p class="text-[10px] text-slate-400 uppercase">Humidité / Pluie</p>
+                  <p class="text-sm font-extrabold">${w.humidity ?? '-'}% ${w.rainfall ? '🌧️' : '☀️'}</p>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
       if (ev.freeStream) {
         html += `
           <div class="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex flex-wrap items-center justify-between gap-3">
@@ -1633,7 +1826,24 @@
         `;
       }
 
-      // Résumé écrit
+      // Résumé Vidéo Intégré ScoreBat (Football)
+      if (detail.scoreBat && detail.scoreBat.videos?.length) {
+        const sb = detail.scoreBat;
+        html += `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-blue-500 flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">movie</span>Résumé Vidéo Officiel (ScoreBat)
+              </h3>
+              <a href="${sb.matchviewUrl}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-slate-400 hover:underline">Ouvrir ↗</a>
+            </div>
+            <div class="scorebat-embed w-full aspect-video rounded-2xl overflow-hidden bg-black border border-m3-outlineLight dark:border-m3-outlineDark">
+              ${sb.videos[0].embed}
+            </div>
+          </div>
+        `;
+      }
+
       if (detail.recap) {
         html += `
           <div class="p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border border-m3-outlineLight dark:border-m3-outlineDark">
@@ -1643,7 +1853,6 @@
         `;
       }
 
-      // Vidéos / Replays
       const ytSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${ev.home.name} ${ev.away.name} ${ev.date} highlights`)}`;
       html += `
         <div class="space-y-2">
@@ -1663,7 +1872,6 @@
         </div>
       `;
 
-      // Temps forts chronologiques
       if (detail.keyEvents.length > 0) {
         html += `
           <div>
@@ -1720,27 +1928,24 @@
       `;
     }
 
-    function renderStandingsTableHtml(table, homeName, awayName) {
-      if (!table || !table.rows?.length) {
-        return `<p class="text-sm text-slate-500 text-center py-10">Classement en cours non disponible via l'API pour cette compétition.</p>`;
-      }
+    function buildTableBlock(title, cols, rows, homeName, awayName) {
       return `
-        <div class="max-w-2xl mx-auto">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">${table.title}</h3>
+        <div class="mb-6">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">${title}</h3>
           <div class="overflow-hidden rounded-2xl border border-m3-outlineLight dark:border-m3-outlineDark bg-m3-bgLight dark:bg-m3-surfaceHighDark/50">
             <table class="w-full text-left border-collapse text-sm">
               <thead>
                 <tr class="border-b border-m3-outlineLight dark:border-m3-outlineDark text-[11px] uppercase text-slate-500">
-                  <th class="py-3 pl-4 pr-2 w-10">${table.cols[0]}</th>
-                  <th class="py-3 px-2">${table.cols[1]}</th>
-                  <th class="py-3 px-2 text-center">${table.cols[2]}</th>
-                  <th class="py-3 px-2 text-center">${table.cols[3]}</th>
-                  <th class="py-3 pl-2 pr-4 text-right">${table.cols[4]}</th>
+                  <th class="py-3 pl-4 pr-2 w-10">${cols[0]}</th>
+                  <th class="py-3 px-2">${cols[1]}</th>
+                  <th class="py-3 px-2 text-center">${cols[2]}</th>
+                  <th class="py-3 px-2 text-center">${cols[3]}</th>
+                  <th class="py-3 pl-2 pr-4 text-right">${cols[4]}</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
-                ${table.rows.map(r => {
-                  const hl = r.name === homeName || r.name === awayName;
+                ${rows.map(r => {
+                  const hl = homeName && (r.name === homeName || r.name === awayName);
                   return `
                     <tr class="${hl ? 'bg-blue-500/15 font-bold' : ''}">
                       <td class="py-2.5 pl-4 pr-2 tabular-nums">${r.pos}</td>
@@ -1749,7 +1954,7 @@
                         <span class="truncate">${r.name}</span>
                       </td>
                       <td class="py-2.5 px-2 text-center tabular-nums">${r.played}</td>
-                      <td class="py-2.5 px-2 text-center tabular-nums">${r.diff}</td>
+                      <td class="py-2.5 px-2 text-center tabular-nums text-xs">${r.diff}</td>
                       <td class="py-2.5 pl-2 pr-4 text-right font-extrabold tabular-nums">${r.pts}</td>
                     </tr>
                   `;
@@ -1761,8 +1966,131 @@
       `;
     }
 
+    function renderStandingsTableHtml(table, homeName, awayName) {
+      if (!table || !table.rows?.length) {
+        return `<p class="text-sm text-slate-500 text-center py-10">Classement en cours non disponible via l'API pour cette compétition.</p>`;
+      }
+      let html = `<div class="max-w-2xl mx-auto">`;
+      html += buildTableBlock(table.title, table.cols, table.rows, homeName, awayName);
+      if (table.secondaryRows?.length) {
+        html += buildTableBlock(table.secondaryTitle, table.secondaryCols, table.secondaryRows, homeName, awayName);
+      }
+      return html + `</div>`;
+    }
+
     // -------------------------------------------------------------------------
-    // 12. VUE CALENDRIER RÉEL (MOIS INTERACTIF + API)
+    // 12. VUE ACTUS & RÉSUMÉS FR (FLUX RSS L'ÉQUIPE / ENDURANCE-INFO / MOTORSPORT)
+    // -------------------------------------------------------------------------
+    function renderNewsView() {
+      const subbar = document.getElementById('news-subbar');
+      const listEl = document.getElementById('news-items-list');
+      const detailPane = document.getElementById('news-detail-pane');
+
+      detailPane.classList.toggle('hidden', !state.mobileNewsDetailOpen);
+      detailPane.classList.toggle('flex', state.mobileNewsDetailOpen);
+
+      subbar.innerHTML = `
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-blue-500">newspaper</span>
+            <h1 class="text-base sm:text-lg font-extrabold">Actus & Résumés FR</h1>
+          </div>
+          <button onclick="loadRssFeed(state.activeRssFeed, true)" class="text-xs font-bold text-blue-500 hover:underline flex items-center gap-1">
+            <span class="material-symbols-outlined text-[15px]">refresh</span>Actualiser
+          </button>
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto custom-scroll pb-1">
+          ${RSS_FEEDS.map(f => `
+            <button onclick="loadRssFeed('${f.id}')" class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+              state.activeRssFeed === f.id
+                ? 'bg-m3-primaryLight dark:bg-m3-primaryDark text-m3-onPrimaryLight dark:text-m3-onPrimaryDark'
+                : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300'
+            }">
+              <span class="material-symbols-outlined text-[15px]">${f.icon}</span>
+              ${f.label}
+            </button>
+          `).join('')}
+        </div>
+      `;
+
+      if (state.isLoadingNews) {
+        listEl.innerHTML = [1,2,3,4,5].map(() => `<div class="h-24 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark animate-pulse"></div>`).join('');
+        detailPane.innerHTML = `<div class="flex-1 flex items-center justify-center text-sm text-slate-500 animate-pulse">Chargement du flux RSS...</div>`;
+        return;
+      }
+
+      const articles = state.rssCache[state.activeRssFeed] || [];
+      if (!articles.length) {
+        listEl.innerHTML = `<div class="text-center py-12 text-sm text-slate-500">Impossible de charger ce flux RSS pour le moment. Essayez une autre rubrique ou actualisez.</div>`;
+        detailPane.innerHTML = '';
+        return;
+      }
+
+      listEl.innerHTML = articles.map((art, idx) => {
+        const selected = idx === state.selectedArticleIdx;
+        const dateStr = art.pubDate ? new Date(art.pubDate).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+        return `
+          <div onclick="selectNewsArticle(${idx})"
+            class="m3-touch cursor-pointer p-3.5 rounded-3xl border transition flex gap-3 ${
+              selected
+                ? 'bg-m3-primaryContainerLight/40 dark:bg-m3-primaryContainerDark/35 border-m3-primaryLight dark:border-m3-primaryDark shadow-md'
+                : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500/50'
+            }">
+            ${art.thumbnail ? `<img src="${art.thumbnail}" class="w-20 h-20 rounded-2xl object-cover shrink-0 bg-slate-800" onerror="this.style.display='none'" />` : ''}
+            <div class="min-w-0 flex-1 flex flex-col justify-between">
+              <p class="font-bold text-sm leading-snug line-clamp-2">${art.title}</p>
+              <div class="flex items-center justify-between text-[11px] text-slate-500 mt-2">
+                <span class="font-semibold text-blue-600 dark:text-blue-400">${art.source}</span>
+                <span>${dateStr}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const activeArt = articles[state.selectedArticleIdx] || articles[0];
+      const activeDate = activeArt.pubDate ? new Date(activeArt.pubDate).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+
+      detailPane.innerHTML = `
+        <div class="shrink-0 p-4 border-b border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <button onclick="closeMobileNewsDetail()" class="lg:hidden w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center">
+              <span class="material-symbols-outlined">arrow_back</span>
+            </button>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400">${activeArt.source}</span>
+          </div>
+          <span class="text-xs text-slate-500">${activeDate}</span>
+        </div>
+        <div class="flex-1 overflow-y-auto custom-scroll p-6 pb-24 lg:pb-10">
+          <div class="max-w-2xl mx-auto space-y-5">
+            <h2 class="text-xl sm:text-2xl font-extrabold leading-tight">${activeArt.title}</h2>
+            ${activeArt.thumbnail ? `<img src="${activeArt.thumbnail}" class="w-full max-h-72 object-cover rounded-3xl border border-m3-outlineLight dark:border-m3-outlineDark" onerror="this.style.display='none'" />` : ''}
+            <p class="text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-200">${activeArt.description || 'Cliquez ci-dessous pour lire l\'article complet sur le site officiel.'}</p>
+            <div class="pt-2">
+              <a href="${activeArt.link}" target="_blank" rel="noopener noreferrer"
+                class="m3-touch inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md">
+                <span>Lire l'article complet sur ${activeArt.source}</span>
+                <span class="material-symbols-outlined text-[18px]">open_in_new</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectNewsArticle(idx) {
+      state.selectedArticleIdx = idx;
+      state.mobileNewsDetailOpen = true;
+      renderNewsView();
+    }
+
+    function closeMobileNewsDetail() {
+      state.mobileNewsDetailOpen = false;
+      renderNewsView();
+    }
+
+    // -------------------------------------------------------------------------
+    // 13. VUE CALENDRIER RÉEL (MOIS INTERACTIF + API)
     // -------------------------------------------------------------------------
     async function loadCalendarMonth() {
       state.isLoadingCal = true;
@@ -1780,7 +2108,6 @@
       } else if (state.calSport !== 'all') {
         compsToFetch = COMPETITIONS.filter(c => c.sportId === state.calSport);
       } else {
-        // Par défaut : compétitions principales + favoris
         const ids = new Set([...DEFAULT_DAILY_COMPS, ...state.favs.competitions]);
         compsToFetch = Array.from(ids).map(getComp).filter(Boolean);
       }
@@ -1853,7 +2180,7 @@
       }).sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
 
       const monthLabel = new Date(state.calYear, state.calMonth, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-      const firstDow = (new Date(state.calYear, state.calMonth, 1).getDay() + 6) % 7; // Lundi = 0
+      const firstDow = (new Date(state.calYear, state.calMonth, 1).getDay() + 6) % 7;
       const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
 
       let cellsHtml = '<div></div>'.repeat(firstDow);
@@ -1927,7 +2254,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // 13. MODALE GESTIONNAIRE DE FAVORIS & PWA
+    // 14. MODALE GESTIONNAIRE DE FAVORIS & PWA
     // -------------------------------------------------------------------------
     function openFavManager() { document.getElementById('fav-manager-modal').classList.remove('hidden'); renderFavManager(); }
     function closeFavManager() { document.getElementById('fav-manager-modal').classList.add('hidden'); }
@@ -2026,19 +2353,29 @@
     }
 
     // -------------------------------------------------------------------------
-    // 14. NAVIGATION, FILTRES ET CONTRÔLES DE DATE
+    // 15. NAVIGATION, FILTRES ET CONTRÔLES DE DATE
     // -------------------------------------------------------------------------
     function setView(view) {
       state.activeView = view;
       state.mobileDetailOpen = false;
       const isCal = view === 'calendar';
-      document.getElementById('view-master-detail').classList.toggle('hidden', isCal);
+      const isNews = view === 'news';
+      const isMaster = !isCal && !isNews;
+
+      document.getElementById('view-master-detail').classList.toggle('hidden', !isMaster);
+      document.getElementById('view-master-detail').classList.toggle('flex', isMaster);
       document.getElementById('view-calendar').classList.toggle('hidden', !isCal);
       document.getElementById('view-calendar').classList.toggle('flex', isCal);
-      document.getElementById('top-date-switcher').classList.toggle('hidden', isCal);
+      document.getElementById('view-news').classList.toggle('hidden', !isNews);
+      document.getElementById('view-news').classList.toggle('flex', isNews);
+      document.getElementById('top-date-switcher').classList.toggle('hidden', isCal || isNews);
 
       if (isCal) {
+        renderNavigation();
         loadCalendarMonth();
+      } else if (isNews) {
+        renderNavigation();
+        loadRssFeed(state.activeRssFeed);
       } else {
         const visible = getMasterEvents();
         if (visible.length > 0 && !visible.some(e => e.id === state.selectedEventId)) {
@@ -2095,13 +2432,13 @@
       state.calMonth = dt.getMonth();
       loadCalendarMonth();
     }
+
     function openEventFromCalendar(evId) {
       const ev = state.calEvents.find(e => e.id === evId);
       clearSearchIfActive();
       if (ev && ev.date) {
         state.activeDate = ev.date;
         state.resultsSportFilter = 'all';
-        // Injecte immédiatement les événements du calendrier de cette date dans state.events
         const sameDay = state.calEvents.filter(e => e.date === ev.date);
         const existingIds = new Set(state.events.map(e => e.id));
         sameDay.forEach(item => {
@@ -2111,7 +2448,6 @@
       state.selectedEventId = evId;
       setView('results');
       selectEvent(evId, true);
-      // Charge en arrière-plan les autres sports de cette date sans perdre la sélection
       loadDailyData(false);
     }
 
@@ -2124,11 +2460,12 @@
       }`;
 
       if (state.activeView === 'calendar') renderCalendarView();
+      else if (state.activeView === 'news') renderNewsView();
       else { renderMasterPane(); renderDetailPane(); }
     }
 
     // -------------------------------------------------------------------------
-    // 15. INITIALISATION AU CHARGEMENT
+    // 16. INITIALISATION AU CHARGEMENT
     // -------------------------------------------------------------------------
     document.addEventListener('DOMContentLoaded', () => {
       const searchInput = document.getElementById('search-input');
@@ -2154,7 +2491,12 @@
       document.getElementById('btn-refresh').addEventListener('click', () => {
         const icon = document.getElementById('refresh-icon');
         icon.classList.add('animate-spin');
-        loadDailyData(true).finally(() => setTimeout(() => icon.classList.remove('animate-spin'), 400));
+        const promise = state.activeView === 'news'
+          ? loadRssFeed(state.activeRssFeed, true)
+          : state.activeView === 'calendar'
+          ? loadCalendarMonth()
+          : loadDailyData(true);
+        Promise.resolve(promise).finally(() => setTimeout(() => icon.classList.remove('animate-spin'), 400));
       });
 
       document.getElementById('btn-theme').addEventListener('click', () => {
@@ -2162,9 +2504,8 @@
         document.getElementById('theme-icon').textContent = isDark ? 'light_mode' : 'dark_mode';
       });
 
-      // Actualisation automatique des scores en direct toutes les 60 secondes
       setInterval(() => {
-        if (state.activeDate === TODAY_ISO && !state.searchQuery) loadDailyData(false);
+        if (state.activeDate === TODAY_ISO && !state.searchQuery && state.activeView !== 'news') loadDailyData(false);
       }, 60000);
 
       renderAll();
