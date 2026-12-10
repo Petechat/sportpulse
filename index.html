@@ -138,7 +138,7 @@
             <input
               id="search-input"
               type="text"
-              placeholder="Ex: Ligue 2, WEC 2026, Ligue 3, PSG, Ferrari..."
+              placeholder="Ex: Ping pong, Ligue 2, WEC, Lebrun, Handball, PSG..."
               class="w-full pl-11 pr-9 py-2 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-sm text-slate-900 dark:text-slate-100 placeholder-slate-500 dark:placeholder-slate-400 border border-transparent focus:border-m3-primaryLight dark:focus:border-m3-primaryDark focus:outline-none transition"
             />
             <button id="clear-search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-0.5 rounded-full">
@@ -330,17 +330,21 @@
     // 2. CATALOGUE DES SPORTS & COMPÉTITIONS (MAPPÉ SUR LES VRAIES API)
     // -------------------------------------------------------------------------
     const SPORTS = [
-      { id: 'football',   name: 'Football',   icon: 'sports_soccer',      color: '#10B981', dotClass: 'bg-emerald-500' },
-      { id: 'motorsport', name: 'Sport Auto', icon: 'sports_motorsports', color: '#EF4444', dotClass: 'bg-red-500' },
-      { id: 'basket',     name: 'Basket',     icon: 'sports_basketball',  color: '#F97316', dotClass: 'bg-orange-500' },
-      { id: 'rugby',      name: 'Rugby',      icon: 'sports_rugby',       color: '#8B5CF6', dotClass: 'bg-violet-500' },
-      { id: 'tennis',     name: 'Tennis',     icon: 'sports_tennis',      color: '#EAB308', dotClass: 'bg-yellow-500' },
+      { id: 'football',     name: 'Football',        icon: 'sports_soccer',      color: '#10B981', dotClass: 'bg-emerald-500' },
+      { id: 'motorsport',   name: 'Sport Auto',      icon: 'sports_motorsports', color: '#EF4444', dotClass: 'bg-red-500' },
+      { id: 'basket',       name: 'Basket',          icon: 'sports_basketball',  color: '#F97316', dotClass: 'bg-orange-500' },
+      { id: 'rugby',        name: 'Rugby',           icon: 'sports_rugby',       color: '#8B5CF6', dotClass: 'bg-violet-500' },
+      { id: 'tennis',       name: 'Tennis',          icon: 'sports_tennis',      color: '#EAB308', dotClass: 'bg-yellow-500' },
+      { id: 'table_tennis', name: 'Tennis de table', icon: 'sports_tennis',      color: '#06B6D4', dotClass: 'bg-cyan-500' },
+      { id: 'handball',     name: 'Handball',        icon: 'sports_handball',    color: '#3B82F6', dotClass: 'bg-blue-500' },
+      { id: 'cycling',      name: 'Cyclisme',        icon: 'directions_bike',    color: '#EC4899', dotClass: 'bg-pink-500' },
+      { id: 'mma',          name: 'Combat / MMA',    icon: 'sports_mma',         color: '#F43F5E', dotClass: 'bg-rose-500' },
     ];
 
     // Chaque compétition indique sa source API réelle (ESPN ou TheSportsDB) + liens gratuits officiels connus
     const COMPETITIONS = [
       // Football (ESPN API)
-      { id: 'ligue1',   sportId: 'football',   name: 'Ligue 1 McDonald\'s',     aliases: ['ligue 1', 'l1', 'france'],      country: 'France',     api: 'espn', espnSport: 'soccer',     espnLeague: 'fra.1',          freeStream: null },
+      { id: 'ligue1',   sportId: 'football',   name: 'Ligue 1 McDonald\'s',     aliases: ['ligue 1', 'l1', 'france', 'foot', 'football'], country: 'France',     api: 'espn', espnSport: 'soccer',     espnLeague: 'fra.1',          freeStream: null },
       { id: 'ligue2',   sportId: 'football',   name: 'Ligue 2 BKT',             aliases: ['ligue 2', 'l2'],                country: 'France',     api: 'espn', espnSport: 'soccer',     espnLeague: 'fra.2',          freeStream: null },
       { id: 'national', sportId: 'football',   name: 'National (Ligue 3)',      aliases: ['national', 'ligue 3', 'l3', 'fff'], country: 'France', api: 'tsdb', tsdbId: '4637', freeStream: { provider: 'FFFtv / YouTube FFF', url: 'https://www.youtube.com/@FFF' } },
       { id: 'pl',       sportId: 'football',   name: 'Premier League',          aliases: ['premier league', 'pl', 'angleterre'], country: 'Angleterre', api: 'espn', espnSport: 'soccer', espnLeague: 'eng.1',          freeStream: null },
@@ -348,16 +352,20 @@
       { id: 'laliga',   sportId: 'football',   name: 'LaLiga',                  aliases: ['liga', 'espagne'],                country: 'Espagne',    api: 'espn', espnSport: 'soccer',     espnLeague: 'esp.1',          freeStream: null },
 
       // Sport Auto (ESPN F1 + TheSportsDB Endurance)
-      { id: 'f1',       sportId: 'motorsport', name: 'Formule 1',               aliases: ['f1', 'formula 1'],              country: 'Monde',      api: 'espn', espnSport: 'racing',     espnLeague: 'f1',             freeStream: null },
+      { id: 'f1',       sportId: 'motorsport', name: 'Formule 1',               aliases: ['f1', 'formula 1', 'sport auto'],  country: 'Monde',      api: 'espn', espnSport: 'racing',     espnLeague: 'f1',             freeStream: null },
       { id: 'wec',      sportId: 'motorsport', name: 'FIA WEC (Endurance)',     aliases: ['wec', 'le mans', 'hypercar', 'endurance'], country: 'Monde', api: 'tsdb', tsdbId: '4413', freeStream: { provider: 'YouTube FIA WEC (Temps forts)', url: 'https://www.youtube.com/@FIAWEC' } },
       { id: 'gtwc',     sportId: 'motorsport', name: 'GT World Challenge',      aliases: ['gtwc', 'gt world', 'gt3'],      country: 'Europe',     api: 'tsdb', tsdbId: '4484', freeStream: { provider: 'YouTube GTWorld (Gratuit)', url: 'https://www.youtube.com/@GTWorld' } },
       { id: 'elms',     sportId: 'motorsport', name: 'ELMS (European Le Mans)', aliases: ['elms', 'european le mans'],     country: 'Europe',     api: 'tsdb', tsdbId: '4831', freeStream: { provider: 'YouTube ELMS Officiel (Gratuit)', url: 'https://www.youtube.com/@EuropeanLeMansSeries' } },
       { id: 'imsa',     sportId: 'motorsport', name: 'IMSA WeatherTech',        aliases: ['imsa', 'daytona', 'sebring'],   country: 'USA',        api: 'tsdb', tsdbId: '4486', freeStream: { provider: 'IMSA TV / YouTube IMSA (Gratuit)', url: 'https://www.youtube.com/@imsaofficial' } },
 
-      // Basket & Rugby & Tennis (ESPN)
-      { id: 'nba',      sportId: 'basket',     name: 'NBA',                     aliases: ['nba', 'basket'],                country: 'USA',        api: 'espn', espnSport: 'basketball', espnLeague: 'nba',            freeStream: null },
-      { id: 'top14',    sportId: 'rugby',      name: 'Top 14',                  aliases: ['top 14', 'rugby'],              country: 'France',     api: 'tsdb', tsdbId: '4430', freeStream: null },
-      { id: 'atp',      sportId: 'tennis',     name: 'ATP Tour',                aliases: ['atp', 'tennis'],                country: 'Monde',      api: 'espn', espnSport: 'tennis',     espnLeague: 'atp',            freeStream: null },
+      // Basket, Rugby, Tennis, Ping-Pong, Handball, Cyclisme, MMA
+      { id: 'nba',      sportId: 'basket',       name: 'NBA',                   aliases: ['nba', 'basket', 'basketball'],  country: 'USA',        api: 'espn', espnSport: 'basketball', espnLeague: 'nba',            freeStream: null },
+      { id: 'top14',    sportId: 'rugby',        name: 'Top 14',                aliases: ['top 14', 'rugby'],              country: 'France',     api: 'tsdb', tsdbId: '4430', freeStream: null },
+      { id: 'atp',      sportId: 'tennis',       name: 'ATP Tour',              aliases: ['atp', 'tennis'],                country: 'Monde',      api: 'espn', espnSport: 'tennis',     espnLeague: 'atp',            freeStream: null },
+      { id: 'wtt',      sportId: 'table_tennis', name: 'WTT (Tennis de table)', aliases: ['ping pong', 'ping-pong', 'pingpong', 'tennis de table', 'table tennis', 'wtt', 'ittf', 'lebrun'], country: 'Monde', api: 'tsdb', tsdbId: '5076', freeStream: { provider: 'YouTube WTT Officiel (Direct Gratuit)', url: 'https://www.youtube.com/@WTTGlobal' } },
+      { id: 'starligue',sportId: 'handball',     name: 'Liqui Moly StarLigue',  aliases: ['hand', 'handball', 'starligue'],country: 'France',     api: 'tsdb', tsdbId: '4909', freeStream: null },
+      { id: 'uci',      sportId: 'cycling',      name: 'UCI WorldTour',         aliases: ['cyclisme', 'velo', 'cycling', 'tour de france', 'uci'], country: 'Monde', api: 'tsdb', tsdbId: '4465', freeStream: null },
+      { id: 'ufc',      sportId: 'mma',          name: 'UFC (MMA)',             aliases: ['ufc', 'mma', 'combat'],         country: 'Monde',      api: 'espn', espnSport: 'mma',        espnLeague: 'ufc',            freeStream: null },
     ];
 
     // Compétitions chargées par défaut sur l'écran du jour
@@ -436,6 +444,9 @@
       events: [],                   // Événements du jour / vue courante
       searchResults: [],            // Résultats de recherche (locaux + distants API)
       searchComps: [],              // Compétitions correspondant à la recherche (ex: "Ligue 2")
+      searchRemoteLeagues: [],      // Ligues découvertes dynamiquement sur TheSportsDB (ex: Ping-Pong, Handball...)
+      searchEntities: [],           // Équipes / Athlètes trouvés (ex: Félix Lebrun, PSG...)
+      searchSmartHint: null,        // Traduction / intention détectée par la recherche intelligente
       selectedCompOverview: null,   // Si l'utilisateur inspecte une ligue entière (ex: Ligue 2 / WEC)
       standingsCache: {},           // compId -> { title, cols, rows }
       summaryCache: {},             // eventId -> { stats, keyEvents, recap, videos }
@@ -471,46 +482,32 @@
     };
 
     // -------------------------------------------------------------------------
-    // 6. CONNECTEURS API RÉELS (ESPN + THESPORTSDB)
+    // 6. HELPERS CATALOGUE & CONNECTEURS API RÉELS (ESPN + THESPORTSDB)
     // -------------------------------------------------------------------------
-    const getSport = (id) => SPORTS.find(s => s.id === id) || SPORTS[0];
-    const getComp = (id) => COMPETITIONS.find(c => c.id === id);
+    function getSport(sportId) {
+      return SPORTS.find(s => s.id === sportId) || SPORTS[0];
+    }
+
+    function getComp(compId) {
+      return COMPETITIONS.find(c => c.id === compId) || null;
+    }
 
     function parseEspnEvent(raw, comp, requestedDate = null) {
-      const competition = raw.competitions?.[0];
-      const statusType = raw.status?.type || competition?.status?.type || {};
-      const stateStr = statusType.state; // 'pre', 'in', 'post'
-      let status = 'upcoming';
-      if (stateStr === 'in') status = 'live';
-      else if (stateStr === 'post') status = 'finished';
+      const competition = raw.competitions?.[0] || {};
+      const competitors = competition.competitors || [];
+      const homeRaw = competitors.find(c => c.homeAway === 'home') || competitors[0] || {};
+      const awayRaw = competitors.find(c => c.homeAway === 'away') || competitors[1] || {};
 
-      const dateObj = new Date(raw.date);
-      const isoDate = isNaN(dateObj.getTime()) ? (requestedDate || state.activeDate) : toIsoDate(dateObj);
-      const timeStr = formatTimeLocal(raw.date);
+      const statusType = raw.status?.type || {};
+      const stateStr = statusType.state || 'pre';
+      const status = stateStr === 'in' ? 'live' : stateStr === 'post' ? 'finished' : 'upcoming';
 
-      let home = { name: raw.shortName || raw.name, short: 'EVT', logo: '', score: null };
-      let away = { name: comp.name, short: comp.id.toUpperCase(), logo: '', score: null };
-      let isMotorsport = comp.sportId === 'motorsport';
+      const eventDateObj = raw.date ? new Date(raw.date) : new Date();
+      const isoDate = !isNaN(eventDateObj.getTime()) ? toIsoDate(eventDateObj) : (requestedDate || TODAY_ISO);
 
-      if (competition?.competitors && competition.competitors.length >= 2) {
-        const homeC = competition.competitors.find(c => c.homeAway === 'home') || competition.competitors[0];
-        const awayC = competition.competitors.find(c => c.homeAway === 'away') || competition.competitors[1];
-
-        const extractSide = (c) => ({
-          name: c.team?.displayName || c.athlete?.displayName || 'Participant',
-          short: c.team?.abbreviation || (c.athlete?.shortName || '---').slice(0, 4).toUpperCase(),
-          logo: c.team?.logo || c.athlete?.flag?.href || '',
-          color: c.team?.color ? `#${c.team.color}` : '#2563EB',
-          score: status === 'upcoming' ? null : (c.score ?? (c.order ? `P${c.order}` : '-'))
-        });
-
-        home = extractSide(homeC);
-        away = extractSide(awayC);
-      }
-
-      // Broadcasts réels retournés par ESPN
-      const broadcasts = competition?.broadcasts?.flatMap(b => b.names || []) || [];
-      const providerName = broadcasts.length > 0 ? broadcasts.join(', ') : (comp.freeStream?.provider || 'Diffusion TV / Streaming');
+      const isMotorsport = comp.sportId === 'motorsport';
+      const homeTeam = homeRaw.team || homeRaw.athlete || {};
+      const awayTeam = awayRaw.team || awayRaw.athlete || {};
 
       return {
         id: `espn-${comp.id}-${raw.id}`,
@@ -518,107 +515,147 @@
         source: 'espn',
         sportId: comp.sportId,
         compId: comp.id,
+        espnSport: comp.espnSport,
+        espnLeague: comp.espnLeague,
         date: isoDate,
-        requestedDate,
-        time: timeStr,
+        requestedDate: requestedDate || isoDate,
+        time: formatTimeLocal(raw.date),
         status,
-        statusLabel: status === 'live'
-          ? (statusType.shortDetail || 'EN DIRECT')
-          : (status === 'finished' ? (statusType.shortDetail || 'TERMINÉ') : timeStr),
-        title: isMotorsport ? raw.name : null,
-        venue: competition?.venue?.fullName || comp.country,
-        isMotorsport,
-        home,
-        away,
-        periodSummary: statusType.description || `${formatDateFr(isoDate)} • ${timeStr}`,
-        broadcast: {
-          isFree: Boolean(comp.freeStream),
-          provider: providerName,
-          url: comp.freeStream?.url || null,
+        clock: statusType.shortDetail || statusType.detail || (status === 'live' ? 'EN COURS' : status === 'finished' ? 'FT' : formatTimeLocal(raw.date)),
+        periodSummary: statusType.description || statusType.detail || '',
+        venue: competition.venue?.fullName || raw.circuit?.fullName || '',
+        title: isMotorsport ? (raw.name || raw.shortName || comp.name) : null,
+        home: {
+          name: homeTeam.displayName || homeTeam.shortDisplayName || raw.shortName || 'Équipe 1',
+          short: homeTeam.abbreviation || (homeTeam.displayName || 'EQ1').slice(0, 3).toUpperCase(),
+          logo: homeTeam.logo || homeTeam.flag?.href || '',
+          color: homeTeam.color ? `#${homeTeam.color}` : '#2563EB',
+          score: homeRaw.score ?? (status === 'upcoming' ? '-' : '0'),
         },
-        espnUrl: raw.links?.[0]?.href || null,
+        away: {
+          name: awayTeam.displayName || awayTeam.shortDisplayName || (isMotorsport ? 'Grille complète' : 'Équipe 2'),
+          short: awayTeam.abbreviation || (awayTeam.displayName || 'EQ2').slice(0, 3).toUpperCase(),
+          logo: awayTeam.logo || awayTeam.flag?.href || '',
+          color: awayTeam.color ? `#${awayTeam.color}` : '#4F46E5',
+          score: awayRaw.score ?? (status === 'upcoming' ? '-' : '0'),
+        },
+        freeStream: comp.freeStream || null,
+        videoUrl: raw.links?.[0]?.href || null,
       };
     }
 
+    async function fetchEspnScoreboard(comp, espnDateOrRange) {
+      const url = `https://site.api.espn.com/apis/site/v2/sports/${comp.espnSport}/${comp.espnLeague}/scoreboard?dates=${espnDateOrRange}&limit=200`;
+      const res = await fetch(url);
+      if (!res.ok) return [];
+      const data = await res.json();
+      const reqIso = espnDateOrRange.length === 8
+        ? `${espnDateOrRange.slice(0, 4)}-${espnDateOrRange.slice(4, 6)}-${espnDateOrRange.slice(6, 8)}`
+        : null;
+      return (data.events || []).map(ev => parseEspnEvent(ev, comp, reqIso));
+    }
+
     function parseTsdbEvent(raw, comp) {
-      const isoDate = raw.dateEvent || state.activeDate;
-      const timeStr = (raw.strTime || '00:00').slice(0, 5);
       const hasScore = raw.intHomeScore !== null && raw.intHomeScore !== '' && raw.intHomeScore !== undefined;
-      const statusText = (raw.strStatus || '').toLowerCase();
+      const rawStatus = (raw.strStatus || '').toLowerCase();
       let status = 'upcoming';
-      if (statusText.includes('finished') || statusText.includes('ft') || statusText.includes('aet') || hasScore || isoDate < TODAY_ISO) {
+      if (rawStatus.includes('finished') || rawStatus === 'ft' || rawStatus === 'aet' || (hasScore && raw.dateEvent < TODAY_ISO)) {
         status = 'finished';
-      } else if (statusText.includes('live') || statusText.includes('half') || statusText.includes('\'')) {
+      } else if (rawStatus.includes('live') || rawStatus.includes('1h') || rawStatus.includes('2h') || rawStatus.includes('ht')) {
         status = 'live';
+      } else if (raw.dateEvent && raw.dateEvent < TODAY_ISO) {
+        status = 'finished';
       }
 
-      const isMotorsport = comp ? comp.sportId === 'motorsport' : (raw.strSport === 'Motorsport');
-      const homeName = raw.strHomeTeam || raw.strEvent || 'Participant 1';
-      const awayName = raw.strAwayTeam || (isMotorsport ? (raw.strLeague || 'Course') : 'Participant 2');
+      const sportId = comp?.sportId || mapSportEnToId(raw.strSport);
+      const isSingleEvent = !raw.strAwayTeam || raw.strAwayTeam === raw.strHomeTeam;
 
       return {
         id: `tsdb-${raw.idEvent}`,
         rawId: raw.idEvent,
         source: 'tsdb',
-        sportId: comp ? comp.sportId : (raw.strSport === 'Motorsport' ? 'motorsport' : 'football'),
-        compId: comp ? comp.id : 'custom',
-        compNameOverride: raw.strLeague || (comp ? comp.name : 'Sport'),
-        date: isoDate,
-        time: timeStr,
+        sportId,
+        compId: comp?.id || `tsdb-l-${raw.idLeague}`,
+        compNameOverride: raw.strLeague || comp?.name || 'Compétition',
+        date: raw.dateEvent || TODAY_ISO,
+        requestedDate: raw.dateEvent || TODAY_ISO,
+        time: raw.strTime ? raw.strTime.slice(0, 5) : '--:--',
         status,
-        statusLabel: status === 'finished' ? 'TERMINÉ' : (status === 'live' ? 'EN DIRECT' : timeStr),
-        title: isMotorsport ? raw.strEvent : null,
+        clock: status === 'finished' ? 'FT' : status === 'live' ? 'LIVE' : (raw.strTime ? raw.strTime.slice(0, 5) : 'À venir'),
+        periodSummary: raw.strStatus || (status === 'finished' ? 'Terminé' : 'Programmé'),
         venue: raw.strVenue || raw.strCountry || '',
-        isMotorsport,
+        title: isSingleEvent ? (raw.strEvent || raw.strEventAlternate) : null,
         home: {
-          name: homeName,
-          short: homeName.slice(0, 3).toUpperCase(),
+          name: raw.strHomeTeam || raw.strEvent || 'Participant 1',
+          short: (raw.strHomeTeam || raw.strEvent || 'P1').slice(0, 3).toUpperCase(),
           logo: raw.strHomeTeamBadge || raw.strThumb || '',
-          color: '#1E40AF',
-          score: hasScore ? raw.intHomeScore : (status === 'finished' && isMotorsport ? 'FIN' : null),
+          color: '#2563EB',
+          score: hasScore ? String(raw.intHomeScore) : '-',
         },
         away: {
-          name: awayName,
-          short: awayName.slice(0, 3).toUpperCase(),
+          name: raw.strAwayTeam || (isSingleEvent ? (raw.strLeague || 'Événement') : 'Participant 2'),
+          short: (raw.strAwayTeam || 'EV').slice(0, 3).toUpperCase(),
           logo: raw.strAwayTeamBadge || '',
-          color: '#4338CA',
-          score: hasScore ? raw.intAwayScore : null,
+          color: '#4F46E5',
+          score: raw.intAwayScore !== null && raw.intAwayScore !== '' && raw.intAwayScore !== undefined ? String(raw.intAwayScore) : '-',
         },
-        periodSummary: raw.strResult ? raw.strResult.slice(0, 140) : `${formatDateFr(isoDate)} • ${timeStr}`,
-        recap: raw.strDescriptionEN || raw.strResult || null,
+        freeStream: comp?.freeStream || null,
         videoUrl: raw.strVideo || null,
-        broadcast: {
-          isFree: Boolean(comp?.freeStream),
-          provider: comp?.freeStream?.provider || 'Diffusion officielle',
-          url: comp?.freeStream?.url || null,
-        }
+        recapText: raw.strResult || raw.strDescriptionEN || '',
       };
     }
 
-    // Charge les scores ESPN pour une date (YYYY-MM-DD) ou une plage (YYYYMMDD-YYYYMMDD)
-    async function fetchEspnScoreboard(comp, dateParam) {
-      const url = `https://site.api.espn.com/apis/site/v2/sports/${comp.espnSport}/${comp.espnLeague}/scoreboard?dates=${dateParam}&limit=200`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('ESPN HTTP ' + res.status);
-      const data = await res.json();
-      const reqIso = dateParam.length === 8
-        ? `${dateParam.slice(0, 4)}-${dateParam.slice(4, 6)}-${dateParam.slice(6, 8)}`
-        : null;
-      return (data.events || []).map(ev => parseEspnEvent(ev, comp, reqIso));
-    }
-
-    // Charge les derniers et prochains événements TheSportsDB d'une ligue (ex: WEC, National, Top 14)
     async function fetchTsdbLeagueEvents(comp) {
+      if (!comp?.tsdbId) return [];
       const [pastRes, nextRes] = await Promise.allSettled([
         fetch(`https://www.thesportsdb.com/api/v1/json/3/eventspastleague.php?id=${comp.tsdbId}`).then(r => r.json()),
         fetch(`https://www.thesportsdb.com/api/v1/json/3/eventsnextleague.php?id=${comp.tsdbId}`).then(r => r.json()),
       ]);
-      const past = pastRes.status === 'fulfilled' && pastRes.value?.events ? pastRes.value.events : [];
-      const next = nextRes.status === 'fulfilled' && nextRes.value?.events ? nextRes.value.events : [];
-      return [...past, ...next].map(ev => parseTsdbEvent(ev, comp));
+      const items = [
+        ...(pastRes.status === 'fulfilled' && pastRes.value?.events ? pastRes.value.events : []),
+        ...(nextRes.status === 'fulfilled' && nextRes.value?.events ? nextRes.value.events : []),
+      ];
+      return items.map(raw => parseTsdbEvent(raw, comp));
     }
 
-    // Charge les vrais classements (ESPN ou TheSportsDB)
+    // -------------------------------------------------------------------------
+    // 7. CHARGEMENT QUOTIDIEN, CLASSEMENTS ET DÉTAILS DE MATCH
+    // -------------------------------------------------------------------------
+    async function loadDailyData(showToast = false) {
+      state.isLoadingList = true;
+      renderMasterPane();
+
+      const compIds = new Set([...DEFAULT_DAILY_COMPS, ...state.favs.competitions]);
+      const comps = Array.from(compIds).map(getComp).filter(Boolean);
+      const espnDate = toEspnDate(state.activeDate);
+
+      try {
+        const tasks = comps.map(comp =>
+          comp.api === 'espn'
+            ? fetchEspnScoreboard(comp, espnDate).catch(() => [])
+            : fetchTsdbLeagueEvents(comp).catch(() => [])
+        );
+        const results = await Promise.all(tasks);
+        const map = new Map();
+        results.flat().forEach(ev => map.set(ev.id, ev));
+        state.events = Array.from(map.values()).sort((a, b) => {
+          const order = { live: 0, upcoming: 1, finished: 2 };
+          return (order[a.status] - order[b.status]) || a.time.localeCompare(b.time);
+        });
+
+        const visible = getMasterEvents();
+        if (visible.length > 0 && !visible.some(e => e.id === state.selectedEventId)) {
+          selectEvent(visible[0].id, false);
+        }
+        if (showToast) showSnackbar('Données actualisées depuis les API', 'sync');
+      } catch (e) {
+        if (showToast) showSnackbar('Erreur de connexion aux API sportives', 'error');
+      }
+
+      state.isLoadingList = false;
+      renderAll();
+    }
+
     async function fetchStandings(compId) {
       if (state.standingsCache[compId]) return state.standingsCache[compId];
       const comp = getComp(compId);
@@ -630,158 +667,168 @@
           const res = await fetch(url);
           if (!res.ok) return null;
           const data = await res.json();
-          const group = data.children?.[0]?.standings || data.standings;
-          if (!group?.entries?.length) return null;
-
-          const rows = group.entries.map((entry, idx) => {
-            const getStat = (names) => {
-              const found = (entry.stats || []).find(s => names.includes(s.name) || names.includes(s.abbreviation));
-              return found ? (found.displayValue ?? found.value) : '-';
-            };
+          const entries = data.children?.[0]?.standings?.entries || data.standings?.entries || [];
+          const rows = entries.map((e, idx) => {
+            const getStat = (name) => e.stats?.find(s => s.name === name)?.displayValue ?? '-';
             return {
-              pos: getStat(['rank']) !== '-' ? getStat(['rank']) : idx + 1,
-              name: entry.team?.displayName || entry.athlete?.displayName || 'Équipe',
-              logo: entry.team?.logos?.[0]?.href || '',
-              played: getStat(['gamesPlayed', 'GP', 'W']),
-              diff: getStat(['pointDifferential', 'GD', 'L', 'diff']),
-              pts: getStat(['points', 'PTS', 'winPercent', 'PCT']),
+              pos: getStat('rank') !== '-' ? getStat('rank') : String(idx + 1),
+              name: e.team?.displayName || e.athlete?.displayName || 'Équipe',
+              logo: e.team?.logos?.[0]?.href || '',
+              played: getStat('gamesPlayed') !== '-' ? getStat('gamesPlayed') : getStat('wins'),
+              diff: getStat('pointDifferential') !== '-' ? getStat('pointDifferential') : getStat('losses'),
+              pts: getStat('points') !== '-' ? getStat('points') : getStat('winPercent'),
             };
           });
-
-          const table = {
-            title: `${comp.name} — Classement officiel`,
-            cols: comp.sportId === 'basket' ? ['#', 'Franchise', 'V', 'D', '%'] : ['#', 'Équipe', 'J', 'Diff', 'Pts'],
-            rows
-          };
+          const table = { title: `Classement officiel — ${comp.name}`, cols: ['#', 'Équipe', 'J', 'Diff', 'Pts'], rows };
           state.standingsCache[compId] = table;
           return table;
         } else if (comp.api === 'tsdb' && comp.tsdbId) {
-          const season = `${new Date().getFullYear() - 1}-${new Date().getFullYear()}`;
-          const res = await fetch(`https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=${comp.tsdbId}&s=${season}`);
+          const url = `https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=${comp.tsdbId}`;
+          const res = await fetch(url);
+          if (!res.ok) return null;
           const data = await res.json();
-          if (!data?.table?.length) return null;
-          const table = {
-            title: `${comp.name} — Classement (${season})`,
-            cols: ['#', 'Équipe', 'J', 'Diff', 'Pts'],
-            rows: data.table.map(r => ({
-              pos: r.intRank,
-              name: r.strTeam,
-              logo: r.strBadge || '',
-              played: r.intPlayed,
-              diff: r.intGoalDifference,
-              pts: r.intPoints
-            }))
-          };
+          const rows = (data.table || []).map((r, idx) => ({
+            pos: r.intRank || String(idx + 1),
+            name: r.strTeam || 'Équipe',
+            logo: r.strBadge || '',
+            played: r.intPlayed || '-',
+            diff: r.intGoalDifference || '-',
+            pts: r.intPoints || '-',
+          }));
+          const table = { title: `Classement — ${comp.name}`, cols: ['#', 'Équipe', 'J', 'Diff', 'Pts'], rows };
           state.standingsCache[compId] = table;
           return table;
         }
-      } catch (err) {
-        console.warn('Erreur classement:', err);
-      }
+      } catch (e) {}
       return null;
     }
 
-    // Charge les vrais détails d'un match ESPN (Statistiques, Buteurs/Temps forts, Résumé, Vidéos)
-    async function fetchEventDetails(ev) {
-      if (!ev || ev.source !== 'espn') return null;
+    async function fetchEventSummary(ev) {
       if (state.summaryCache[ev.id]) return state.summaryCache[ev.id];
-      const comp = getComp(ev.compId);
-      if (!comp) return null;
+      const fallback = { stats: [], keyEvents: [], recap: ev.recapText || '', videos: [] };
+
+      if (ev.videoUrl) {
+        fallback.videos.push({ title: 'Temps forts / Vidéo officielle', url: ev.videoUrl });
+      }
+
+      if (ev.source !== 'espn') {
+        state.summaryCache[ev.id] = fallback;
+        return fallback;
+      }
 
       try {
-        const url = `https://site.api.espn.com/apis/site/v2/sports/${comp.espnSport}/${comp.espnLeague}/summary?event=${ev.rawId}`;
+        const url = `https://site.api.espn.com/apis/site/v2/sports/${ev.espnSport}/${ev.espnLeague}/summary?event=${ev.rawId}`;
         const res = await fetch(url);
-        if (!res.ok) return null;
+        if (!res.ok) return fallback;
         const data = await res.json();
 
-        // 1. Statistiques comparatives
+        const teamsBox = data.boxscore?.teams || [];
         const stats = [];
-        const teamsStats = data.boxscore?.teams || [];
-        if (teamsStats.length >= 2) {
-          const homeStats = teamsStats[0].statistics || [];
-          const awayStats = teamsStats[1].statistics || [];
-          homeStats.slice(0, 8).forEach((s, i) => {
-            const awayVal = awayStats[i]?.displayValue ?? '0';
-            if (s.label && s.displayValue !== undefined) {
-              stats.push({ label: s.label, home: s.displayValue, away: awayVal });
-            }
+        if (teamsBox.length >= 2) {
+          const hStats = teamsBox[0].statistics || [];
+          const aStats = teamsBox[1].statistics || [];
+          hStats.slice(0, 10).forEach((s, i) => {
+            stats.push({
+              label: s.label || s.name || 'Stat',
+              home: s.displayValue ?? '0',
+              away: aStats[i]?.displayValue ?? '0',
+            });
           });
         }
 
-        // 2. Temps forts chronologiques (buts, cartons, actions clés)
         const keyEvents = (data.keyEvents || []).map(k => ({
           time: k.clock?.displayValue || '',
-          player: k.participants?.[0]?.athlete?.displayName || k.type?.text || 'Action clé',
+          player: k.participants?.[0]?.athlete?.displayName || k.type?.text || 'Fait de jeu',
           detail: k.text || k.shortText || '',
-          team: k.team?.displayName || ''
         }));
 
-        // 3. Résumé éditorial & vidéos ESPN
-        const recap = data.article?.description || data.header?.competitions?.[0]?.notes?.[0]?.headline || null;
         const videos = (data.videos || []).map(v => ({
-          title: v.headline || v.title || 'Temps forts vidéo',
-          duration: v.duration ? `${Math.floor(v.duration / 60)}:${String(v.duration % 60).padStart(2, '0')}` : 'HD',
-          source: 'ESPN Vidéo Officielle',
-          url: v.links?.web?.href || v.links?.source?.href || null,
-          thumb: v.thumbnail || null
-        })).filter(v => v.url);
+          title: v.headline || v.title || 'Résumé vidéo',
+          url: v.links?.web?.href || v.links?.source?.href || `https://www.youtube.com/results?search_query=${encodeURIComponent(ev.home.name + ' ' + ev.away.name + ' highlights')}`,
+        }));
 
-        const detail = { stats, keyEvents, recap, videos };
-        state.summaryCache[ev.id] = detail;
-        return detail;
-      } catch (err) {
-        console.warn('Erreur summary ESPN:', err);
-        return null;
+        const recap = data.article?.description || data.header?.competitions?.[0]?.notes?.[0]?.headline || '';
+        const summary = { stats, keyEvents, recap, videos };
+        state.summaryCache[ev.id] = summary;
+        return summary;
+      } catch (e) {
+        return fallback;
       }
     }
 
-    // -------------------------------------------------------------------------
-    // 7. CHARGEMENT DES DONNÉES DU JOUR (VRAIES API)
-    // -------------------------------------------------------------------------
-    async function loadDailyData(showToast = false) {
-      state.isLoadingList = true;
+    async function selectEvent(evId, openMobile = true) {
+      state.selectedEventId = evId;
+      state.selectedCompOverview = null;
+      if (openMobile) state.mobileDetailOpen = true;
+      state.isLoadingDetail = true;
       renderMasterPane();
+      renderDetailPane();
 
-      const dateParam = toEspnDate(state.activeDate);
-      // On inclut les compétitions par défaut + les compétitions favorites ESPN de l'utilisateur
-      const compIdsToFetch = new Set(DEFAULT_DAILY_COMPS);
-      state.favs.competitions.forEach(cid => compIdsToFetch.add(cid));
-
-      const espnComps = Array.from(compIdsToFetch).map(getComp).filter(c => c && c.api === 'espn');
-      const tsdbComps = Array.from(compIdsToFetch).map(getComp).filter(c => c && c.api === 'tsdb');
-
-      const promises = [
-        ...espnComps.map(c => fetchEspnScoreboard(c, dateParam).catch(() => [])),
-        ...tsdbComps.map(c => fetchTsdbLeagueEvents(c).catch(() => [])),
-      ];
-
-      const results = await Promise.all(promises);
-      const allFetched = results.flat();
-
-      // Déduplication par ID
-      const map = new Map();
-      allFetched.forEach(ev => map.set(ev.id, ev));
-      state.events = Array.from(map.values()).sort((a, b) => {
-        const order = { live: 0, upcoming: 1, finished: 2 };
-        return (order[a.status] - order[b.status]) || a.time.localeCompare(b.time);
-      });
-
-      state.isLoadingList = false;
-
-      // Sélectionner un événement par défaut si besoin
-      const visible = getMasterEvents();
-      if (visible.length > 0 && (!state.selectedEventId || !visible.some(e => e.id === state.selectedEventId))) {
-        selectEvent(visible[0].id, false);
+      const ev = [...state.searchResults, ...state.events, ...state.calEvents].find(e => e.id === evId);
+      if (ev) {
+        await Promise.all([fetchEventSummary(ev), fetchStandings(ev.compId)]);
       }
-
-      renderAll();
-      if (showToast) showSnackbar(`${state.events.length} événements chargés depuis les API`, 'cloud_done');
+      state.isLoadingDetail = false;
+      renderDetailPane();
     }
 
     // -------------------------------------------------------------------------
-    // 8. RECHERCHE GLOBALE INTELLIGENTE (COMPÉTITIONS + PASSÉ + API DISTANTE)
+    // 8. RECHERCHE GLOBALE INTELLIGENTE (SYNONYMES FR->EN + LIGUES + ATHLÈTES)
     // -------------------------------------------------------------------------
     let searchDebounce = null;
+    let allTsdbLeaguesCache = null;
+
+    // Normalise une chaîne (minuscules, sans accents, tirets -> espaces)
+    function normalizeText(str) {
+      return (str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[-_']/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    // Dictionnaire intelligent FR / termes courants -> Sports & API internationales
+    const SMART_INTENTS = [
+      { keys: ['ping pong', 'pingpong', 'tennis de table', 'table tennis', 'wtt', 'ittf', 'lebrun'], sportEn: 'Table Tennis', terms: ['Table Tennis', 'WTT', 'ITTF'], label: 'Tennis de table (Ping-Pong)', ytUrl: 'https://www.youtube.com/@WTTGlobal', lequipeUrl: 'https://www.lequipe.fr/Tennis-de-table/' },
+      { keys: ['hand', 'handball', 'starligue'], sportEn: 'Handball', terms: ['Handball', 'Starligue'], label: 'Handball', ytUrl: 'https://www.youtube.com/results?search_query=handball+highlights', lequipeUrl: 'https://www.lequipe.fr/Handball/' },
+      { keys: ['volley', 'volleyball'], sportEn: 'Volleyball', terms: ['Volleyball'], label: 'Volleyball', ytUrl: 'https://www.youtube.com/@VolleyballWorld', lequipeUrl: 'https://www.lequipe.fr/Volley-ball/' },
+      { keys: ['velo', 'cyclisme', 'cycling', 'tour de france', 'tdf', 'uci', 'pogacar'], sportEn: 'Cycling', terms: ['Cycling', 'Tour de France', 'UCI'], label: 'Cyclisme', ytUrl: 'https://www.youtube.com/results?search_query=cyclisme+resume', lequipeUrl: 'https://www.lequipe.fr/Cyclisme-sur-route/' },
+      { keys: ['hockey', 'nhl', 'glace'], sportEn: 'Ice Hockey', terms: ['Ice Hockey', 'NHL'], label: 'Hockey sur glace', ytUrl: 'https://www.youtube.com/@NHL', lequipeUrl: 'https://www.lequipe.fr/Hockey-sur-glace/' },
+      { keys: ['boxe', 'boxing', 'mma', 'ufc', 'combat'], sportEn: 'Fighting', terms: ['UFC', 'Boxing', 'MMA'], label: 'Sports de combat (MMA / Boxe)', ytUrl: 'https://www.youtube.com/@ufc', lequipeUrl: 'https://www.lequipe.fr/Boxe/' },
+      { keys: ['golf', 'pga', 'ryder'], sportEn: 'Golf', terms: ['Golf', 'PGA'], label: 'Golf', ytUrl: 'https://www.youtube.com/@PGATOUR', lequipeUrl: 'https://www.lequipe.fr/Golf/' },
+      { keys: ['ski', 'biathlon', 'alpin'], sportEn: 'Skiing', terms: ['Skiing', 'Biathlon', 'FIS'], label: 'Ski & Biathlon', ytUrl: 'https://www.youtube.com/results?search_query=biathlon+ski+highlights', lequipeUrl: 'https://www.lequipe.fr/Biathlon/' },
+      { keys: ['athletisme', 'athle', 'diamond league'], sportEn: 'Athletics', terms: ['Athletics', 'Diamond League'], label: 'Athlétisme', ytUrl: 'https://www.youtube.com/@WorldAthletics', lequipeUrl: 'https://www.lequipe.fr/Athletisme/' },
+      { keys: ['natation', 'swimming', 'marchand'], sportEn: 'Swimming', terms: ['Swimming', 'World Aquatics'], label: 'Natation', ytUrl: 'https://www.youtube.com/@WorldAquatics', lequipeUrl: 'https://www.lequipe.fr/Natation/' },
+      { keys: ['badminton', 'bwf'], sportEn: 'Badminton', terms: ['Badminton', 'BWF'], label: 'Badminton', ytUrl: 'https://www.youtube.com/@bwftv', lequipeUrl: 'https://www.lequipe.fr/Badminton/' },
+      { keys: ['snooker', 'billard'], sportEn: 'Snooker', terms: ['Snooker'], label: 'Snooker', ytUrl: 'https://www.youtube.com/@WorldSnookerTour', lequipeUrl: 'https://www.lequipe.fr/' },
+      { keys: ['flechettes', 'darts', 'pdc'], sportEn: 'Darts', terms: ['Darts', 'PDC'], label: 'Fléchettes (Darts)', ytUrl: 'https://www.youtube.com/@OfficialPDC', lequipeUrl: 'https://www.lequipe.fr/' },
+      { keys: ['rallye', 'wrc', 'motogp', 'moto', 'wec', 'endurance', 'f1', 'sport auto', 'imsa', 'elms', 'gt'], sportEn: 'Motorsport', terms: ['Motorsport', 'WEC', 'WRC', 'MotoGP', 'Formula 1'], label: 'Sport Auto / Moto', ytUrl: 'https://www.youtube.com/@FIAWEC', lequipeUrl: 'https://www.lequipe.fr/Sport-auto/' },
+      { keys: ['rugby', 'top 14', 'pro d2', '6 nations'], sportEn: 'Rugby', terms: ['Rugby', 'Top 14'], label: 'Rugby', ytUrl: 'https://www.youtube.com/@TOP14Officiel', lequipeUrl: 'https://www.lequipe.fr/Rugby/' },
+      { keys: ['foot', 'football', 'ligue 1', 'ligue 2', 'ligue 3', 'national'], sportEn: 'Soccer', terms: ['Soccer', 'Ligue'], label: 'Football', ytUrl: 'https://www.youtube.com/results?search_query=ligue+1+resume', lequipeUrl: 'https://www.lequipe.fr/Football/' },
+      { keys: ['basket', 'basketball', 'nba', 'euroligue'], sportEn: 'Basketball', terms: ['Basketball', 'NBA'], label: 'Basketball', ytUrl: 'https://www.youtube.com/@NBA', lequipeUrl: 'https://www.lequipe.fr/Basket/' },
+    ];
+
+    function detectSmartIntent(rawQuery) {
+      const nq = normalizeText(rawQuery);
+      if (!nq) return null;
+      return SMART_INTENTS.find(intent =>
+        intent.keys.some(k => nq.includes(k) || (nq.length >= 4 && k.includes(nq)))
+      ) || null;
+    }
+
+    async function getAllTsdbLeagues() {
+      if (allTsdbLeaguesCache) return allTsdbLeaguesCache;
+      try {
+        const res = await fetch('https://www.thesportsdb.com/api/v1/json/3/all_leagues.php');
+        const data = await res.json();
+        allTsdbLeaguesCache = data?.leagues || [];
+      } catch (e) {
+        allTsdbLeaguesCache = [];
+      }
+      return allTsdbLeaguesCache;
+    }
 
     function handleSearchInput(query) {
       state.searchQuery = query;
@@ -790,43 +837,46 @@
       if (!query.trim()) {
         state.searchResults = [];
         state.searchComps = [];
+        state.searchRemoteLeagues = [];
+        state.searchEntities = [];
+        state.searchSmartHint = null;
         state.isSearchingRemote = false;
         renderAll();
         return;
       }
 
-      const q = query.trim().toLowerCase();
+      const nq = normalizeText(query);
+      const intent = detectSmartIntent(query);
+      state.searchSmartHint = intent;
 
-      // 1. Détection immédiate des compétitions correspondantes (ex: "Ligue 2", "Ligue 3", "WEC 2026")
-      state.searchComps = COMPETITIONS.filter(c =>
-        c.name.toLowerCase().includes(q) ||
-        c.aliases.some(a => q.includes(a) || a.includes(q))
-      );
+      // 1. Détection immédiate des compétitions locales correspondantes (normalisées)
+      state.searchComps = COMPETITIONS.filter(c => {
+        const cname = normalizeText(c.name);
+        const sname = normalizeText(getSport(c.sportId).name);
+        return cname.includes(nq) ||
+          sname.includes(nq) ||
+          c.aliases.some(a => nq.includes(normalizeText(a)) || normalizeText(a).includes(nq));
+      });
 
       state.isSearchingRemote = true;
       renderMasterPane();
 
       clearTimeout(searchDebounce);
-      searchDebounce = setTimeout(() => executeRemoteSearch(query.trim()), 450);
+      searchDebounce = setTimeout(() => executeRemoteSearch(query.trim()), 420);
     }
 
     async function executeRemoteSearch(query) {
-      const q = query.toLowerCase();
+      const nq = normalizeText(query);
+      const intent = detectSmartIntent(query);
       const gathered = [];
-
-      // A. Si la recherche correspond à une ou plusieurs compétitions connues (ex: "Ligue 2", "WEC 2026", "Ligue 3")
-      // On charge automatiquement les matchs des 14 derniers jours + 7 prochains jours ET le classement !
-      const matchedComps = COMPETITIONS.filter(c =>
-        c.name.toLowerCase().includes(q) ||
-        c.aliases.some(a => q.includes(a) || a.includes(q))
-      );
+      const remoteLeagues = [];
+      const entities = [];
 
       const tasks = [];
 
-      matchedComps.slice(0, 3).forEach(comp => {
-        // Pré-charger le classement de cette compétition
+      // A. Compétitions locales reconnues (ex: "Ligue 2", "WEC 2026", "Ping pong / WTT", "Ligue 3")
+      state.searchComps.slice(0, 3).forEach(comp => {
         fetchStandings(comp.id);
-
         if (comp.api === 'espn') {
           const end = new Date();
           end.setDate(end.getDate() + 7);
@@ -839,16 +889,96 @@
         }
       });
 
-      // B. Recherche texte libre sur TheSportsDB (ex: "WEC 2026", "Sochaux", "Ferrari", "Ligue 2")
+      // B. Découverte intelligente dans TOUTES les ligues mondiales TheSportsDB (ex: Table Tennis, Handball, Biathlon...)
       tasks.push(
-        fetch(`https://www.thesportsdb.com/api/v1/json/3/searchevents.php?e=${encodeURIComponent(query)}`)
+        getAllTsdbLeagues().then(async (leagues) => {
+          const matched = leagues.filter(l => {
+            const lName = normalizeText(l.strLeague);
+            const lAlt = normalizeText(l.strLeagueAlternate);
+            const lSport = normalizeText(l.strSport);
+            if (intent && normalizeText(intent.sportEn) === lSport) return true;
+            if (lName.includes(nq) || lAlt.includes(nq) || lSport.includes(nq)) return true;
+            if (intent && intent.terms.some(t => lName.includes(normalizeText(t)))) return true;
+            return false;
+          });
+
+          // Garder jusqu'à 6 ligues pertinentes (en évitant les doublons déjà dans searchComps)
+          const knownTsdbIds = new Set(state.searchComps.map(c => c.tsdbId).filter(Boolean));
+          const topLeagues = matched.filter(l => !knownTsdbIds.has(l.idLeague)).slice(0, 6);
+          remoteLeagues.push(...topLeagues);
+
+          // Charger automatiquement les événements des 2 premières ligues découvertes
+          await Promise.all(topLeagues.slice(0, 2).map(l =>
+            fetchTsdbLeagueEvents({ id: `tsdb-l-${l.idLeague}`, sportId: intent ? mapSportEnToId(intent.sportEn) : 'football', name: l.strLeague, tsdbId: l.idLeague })
+              .then(evs => gathered.push(...evs))
+              .catch(() => {})
+          ));
+        }).catch(() => {})
+      );
+
+      // C. Recherche d'événements texte libre (requête originale + terme anglais si traduit)
+      const eventQueries = [query];
+      if (intent && intent.terms[0] && normalizeText(intent.terms[0]) !== nq) {
+        eventQueries.push(intent.terms[0]);
+      }
+      eventQueries.forEach(eq => {
+        tasks.push(
+          fetch(`https://www.thesportsdb.com/api/v1/json/3/searchevents.php?e=${encodeURIComponent(eq)}`)
+            .then(r => r.json())
+            .then(data => {
+              if (data?.event?.length) {
+                data.event.slice(0, 15).forEach(raw => {
+                  const matchedC = COMPETITIONS.find(c => c.tsdbId === raw.idLeague) || null;
+                  gathered.push(parseTsdbEvent(raw, matchedC));
+                });
+              }
+            }).catch(() => {})
+        );
+      });
+
+      // D. Recherche d'équipes/clubs ET d'athlètes (ex: "Lebrun", "PSG", "Pogacar", "Ferrari")
+      tasks.push(
+        fetch(`https://www.thesportsdb.com/api/v1/json/3/searchteams.php?t=${encodeURIComponent(query)}`)
+          .then(r => r.json())
+          .then(async (data) => {
+            if (data?.teams?.length) {
+              const topTeams = data.teams.slice(0, 4);
+              topTeams.forEach(t => entities.push({
+                type: 'team',
+                id: t.idTeam,
+                name: t.strTeam,
+                sub: `${t.strSport || ''} • ${t.strLeague || t.strCountry || ''}`,
+                logo: t.strBadge || t.strTeamBadge || '',
+                sportId: mapSportEnToId(t.strSport)
+              }));
+              // Récupérer les derniers & prochains matchs de la 1ère équipe trouvée
+              const t0 = topTeams[0];
+              const [lastR, nextR] = await Promise.allSettled([
+                fetch(`https://www.thesportsdb.com/api/v1/json/3/eventslast.php?id=${t0.idTeam}`).then(r => r.json()),
+                fetch(`https://www.thesportsdb.com/api/v1/json/3/eventsnext.php?id=${t0.idTeam}`).then(r => r.json()),
+              ]);
+              const teamEvs = [
+                ...(lastR.status === 'fulfilled' && lastR.value?.results ? lastR.value.results : []),
+                ...(nextR.status === 'fulfilled' && nextR.value?.events ? nextR.value.events : [])
+              ];
+              teamEvs.forEach(raw => gathered.push(parseTsdbEvent(raw, COMPETITIONS.find(c => c.tsdbId === raw.idLeague) || null)));
+            }
+          }).catch(() => {})
+      );
+
+      tasks.push(
+        fetch(`https://www.thesportsdb.com/api/v1/json/3/searchplayers.php?p=${encodeURIComponent(query)}`)
           .then(r => r.json())
           .then(data => {
-            if (data?.event?.length) {
-              data.event.slice(0, 20).forEach(raw => {
-                const matchedC = COMPETITIONS.find(c => c.tsdbId === raw.idLeague) || null;
-                gathered.push(parseTsdbEvent(raw, matchedC));
-              });
+            if (data?.player?.length) {
+              data.player.slice(0, 4).forEach(p => entities.push({
+                type: 'player',
+                id: p.idPlayer,
+                name: p.strPlayer,
+                sub: `${p.strSport || ''} • ${p.strNationality || ''} ${p.strTeam && p.strTeam !== '_Retired Soccer' ? '• ' + p.strTeam : ''}`,
+                logo: p.strCutout || p.strThumb || '',
+                sportId: mapSportEnToId(p.strSport)
+              }));
             }
           }).catch(() => {})
       );
@@ -858,19 +988,52 @@
       // Ajouter aussi les matchs déjà chargés qui correspondent localement
       state.events.forEach(ev => {
         const compName = getComp(ev.compId)?.name || ev.compNameOverride || '';
-        const hay = `${ev.home.name} ${ev.away.name} ${compName} ${ev.title || ''}`.toLowerCase();
-        if (hay.includes(q)) gathered.push(ev);
+        const hay = normalizeText(`${ev.home.name} ${ev.away.name} ${compName} ${ev.title || ''}`);
+        if (hay.includes(nq)) gathered.push(ev);
       });
 
-      // Déduplication et tri du plus récent au plus ancien
       const unique = new Map();
       gathered.forEach(ev => unique.set(ev.id, ev));
       state.searchResults = Array.from(unique.values()).sort((a, b) => b.date.localeCompare(a.date));
+      state.searchRemoteLeagues = remoteLeagues;
+      state.searchEntities = entities;
       state.isSearchingRemote = false;
 
       if (state.searchResults.length > 0 && !state.selectedEventId) {
         selectEvent(state.searchResults[0].id, false);
       }
+      renderMasterPane();
+    }
+
+    function mapSportEnToId(strSport) {
+      const s = normalizeText(strSport);
+      if (s.includes('table tennis')) return 'table_tennis';
+      if (s.includes('motorsport')) return 'motorsport';
+      if (s.includes('basketball')) return 'basket';
+      if (s.includes('rugby')) return 'rugby';
+      if (s.includes('tennis')) return 'tennis';
+      if (s.includes('handball')) return 'handball';
+      if (s.includes('cycling')) return 'cycling';
+      if (s.includes('fighting') || s.includes('boxing')) return 'mma';
+      return 'football';
+    }
+
+    // Permet d'explorer les matchs d'une ligue découverte dynamiquement (ex: WTT, Handball...)
+    async function exploreRemoteLeague(leagueId, leagueName, sportEn) {
+      state.isSearchingRemote = true;
+      renderMasterPane();
+      const tempComp = { id: `tsdb-l-${leagueId}`, sportId: mapSportEnToId(sportEn), name: leagueName, tsdbId: leagueId };
+      const evs = await fetchTsdbLeagueEvents(tempComp).catch(() => []);
+      if (evs.length > 0) {
+        const map = new Map(state.searchResults.map(e => [e.id, e]));
+        evs.forEach(e => map.set(e.id, e));
+        state.searchResults = Array.from(map.values()).sort((a, b) => b.date.localeCompare(a.date));
+        selectEvent(evs[0].id, true);
+        showSnackbar(`${evs.length} événements chargés pour ${leagueName}`, 'cloud_done');
+      } else {
+        showSnackbar(`Aucun match récent archivé sur l'API pour ${leagueName}`, 'info');
+      }
+      state.isSearchingRemote = false;
       renderMasterPane();
     }
 
@@ -1148,10 +1311,32 @@
 
       // Cartes de compétitions trouvées dans la recherche (avec bouton Classement direct !)
       let compCardsHtml = '';
-      if (isSearching && state.searchComps.length > 0) {
-        compCardsHtml = `
+      if (isSearching && state.searchSmartHint) {
+        const h = state.searchSmartHint;
+        compCardsHtml += `
+          <div class="p-3.5 rounded-2xl bg-gradient-to-r from-blue-600/15 to-cyan-500/15 border border-blue-500/40 mb-3 space-y-2">
+            <div class="flex items-center gap-2 text-xs font-extrabold text-blue-600 dark:text-blue-400">
+              <span class="material-symbols-outlined text-[17px]">auto_awesome</span>
+              <span>Recherche intelligente : ${h.label}</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a href="${h.ytUrl}" target="_blank" rel="noopener noreferrer"
+                class="m3-touch inline-flex items-center gap-1 px-3 py-1 rounded-full bg-red-600 text-white text-[11px] font-bold">
+                <span class="material-symbols-outlined text-[14px]">play_circle</span>Directs & Vidéos YouTube
+              </a>
+              <a href="${h.lequipeUrl}" target="_blank" rel="noopener noreferrer"
+                class="m3-touch inline-flex items-center gap-1 px-3 py-1 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark text-[11px] font-bold">
+                <span class="material-symbols-outlined text-[14px]">open_in_new</span>Résultats L'Équipe
+              </a>
+            </div>
+          </div>
+        `;
+      }
+
+      if (isSearching && (state.searchComps.length > 0 || state.searchRemoteLeagues.length > 0)) {
+        compCardsHtml += `
           <div class="space-y-2 mb-4">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1">Compétitions trouvées</p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1">Compétitions & Ligues trouvées</p>
             ${state.searchComps.map(c => {
               const isFav = state.favs.competitions.has(c.id);
               return `
@@ -1171,361 +1356,312 @@
                 </div>
               `;
             }).join('')}
+            ${state.searchRemoteLeagues.map(l => `
+              <div class="p-3 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="font-bold text-xs sm:text-sm truncate">${l.strLeague}</p>
+                  <p class="text-[11px] text-slate-500">${l.strSport}</p>
+                </div>
+                <button onclick="exploreRemoteLeague('${l.idLeague}', '${(l.strLeague || '').replace(/'/g, "\\'")}', '${(l.strSport || '').replace(/'/g, "\\'")}')"
+                  class="m3-touch shrink-0 px-3 py-1.5 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-xs font-bold hover:bg-blue-600 hover:text-white transition">
+                  Voir matchs
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      if (isSearching && state.searchEntities.length > 0) {
+        compCardsHtml += `
+          <div class="space-y-2 mb-4">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-1">Clubs & Athlètes</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${state.searchEntities.map(en => {
+                const isFav = state.favs.teams.has(en.name);
+                return `
+                  <div class="p-2.5 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      ${en.logo ? `<img src="${en.logo}" class="w-8 h-8 rounded-xl object-contain bg-white/10 p-0.5 shrink-0" onerror="this.style.display='none'" />` : `<span class="material-symbols-outlined text-slate-400">person</span>`}
+                      <div class="min-w-0">
+                        <p class="font-bold text-xs truncate">${en.name}</p>
+                        <p class="text-[10px] text-slate-500 truncate">${en.sub}</p>
+                      </div>
+                    </div>
+                    <button onclick="toggleFavTeam('${en.name.replace(/'/g, "\\'")}', '${en.logo || ''}', '${en.sportId}', event)"
+                      class="shrink-0 w-7 h-7 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center">
+                      <span class="material-symbols-outlined text-[17px] ${isFav ? 'filled text-amber-400' : 'text-slate-400'}">star</span>
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
           </div>
         `;
       }
 
       if (filtered.length === 0) {
         listEl.innerHTML = compCardsHtml + `
-          <div class="flex flex-col items-center justify-center text-center py-12 px-6 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark">
-            <span class="material-symbols-outlined text-5xl text-slate-400 mb-3">${state.isSearchingRemote ? 'travel_explore' : 'event_busy'}</span>
-            <p class="font-bold text-base mb-1">${state.isSearchingRemote ? 'Interrogation des API sportives...' : 'Aucun match trouvé pour cette sélection'}</p>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Utilisez le sélecteur de date en haut pour consulter des matchs passés ou tapez une ligue (ex: Ligue 2, WEC, Premier League).</p>
+          <div class="text-center py-12 px-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark">
+            <span class="material-symbols-outlined text-[40px] text-slate-400 mb-2">event_busy</span>
+            <p class="font-bold text-sm">Aucun match trouvé</p>
+            <p class="text-xs text-slate-500 mt-1">Essayez une autre date, un autre sport ou une recherche (ex: Ligue 2, WEC, NBA, Ping pong).</p>
           </div>
         `;
         return;
       }
 
-      // Regrouper par compétition
-      const groups = {};
+      // Regrouper les matchs par compétition
+      const groups = new Map();
       filtered.forEach(ev => {
-        const key = ev.compId !== 'custom' ? ev.compId : (ev.compNameOverride || 'Autres');
-        if (!groups[key]) groups[key] = [];
-        groups[key].push(ev);
+        const key = getComp(ev.compId)?.name || ev.compNameOverride || 'Compétition';
+        if (!groups.has(key)) groups.set(key, { compId: ev.compId, sportId: ev.sportId, events: [] });
+        groups.get(key).events.push(ev);
       });
 
-      listEl.innerHTML = compCardsHtml + Object.entries(groups).map(([key, evs]) => {
-        const comp = getComp(key);
-        const compLabel = comp ? comp.name : key;
-        const isCompFav = comp ? state.favs.competitions.has(comp.id) : false;
-        const dotClass = getSport(evs[0].sportId).dotClass;
-
+      const groupsHtml = Array.from(groups.entries()).map(([compName, group]) => {
+        const sp = getSport(group.sportId);
+        const isCompFav = state.favs.competitions.has(group.compId);
         return `
           <div class="space-y-2">
-            <div class="flex items-center justify-between px-1.5">
-              <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full ${dotClass}"></span>
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">${compLabel}</span>
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="material-symbols-outlined text-[16px]" style="color:${sp.color}">${sp.icon}</span>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">${compName}</span>
               </div>
-              ${comp ? `
-                <button onclick="toggleFavComp('${comp.id}', event)" title="Mettre en favori" class="p-1 rounded-full hover:bg-black/5 dark:hover:bg-white/10">
+              ${getComp(group.compId) ? `
+                <button onclick="toggleFavComp('${group.compId}', event)" class="p-1 rounded-full hover:bg-black/5 dark:hover:bg-white/10">
                   <span class="material-symbols-outlined text-[16px] ${isCompFav ? 'filled text-amber-400' : 'text-slate-400'}">star</span>
                 </button>
               ` : ''}
             </div>
-            <div class="space-y-2.5">
-              ${evs.map(ev => renderEventCard(ev)).join('')}
-            </div>
+            ${group.events.map(ev => {
+              const selected = ev.id === state.selectedEventId && !state.selectedCompOverview;
+              const isLive = ev.status === 'live';
+              const isFinished = ev.status === 'finished';
+              return `
+                <div onclick="selectEvent('${ev.id}', true)"
+                  class="m3-touch cursor-pointer p-3.5 rounded-3xl border transition ${
+                    selected
+                      ? 'bg-m3-primaryContainerLight/40 dark:bg-m3-primaryContainerDark/35 border-m3-primaryLight dark:border-m3-primaryDark shadow-md'
+                      : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500/50'
+                  }">
+                  <div class="flex items-center justify-between text-[11px] font-bold mb-2.5">
+                    ${isLive
+                      ? `<span class="inline-flex items-center gap-1.5 text-red-500"><span class="w-2 h-2 rounded-full bg-red-500 animate-live-dot"></span>EN DIRECT • ${ev.clock}</span>`
+                      : `<span class="text-slate-500 dark:text-slate-400">${isFinished ? 'TERMINÉ' : ev.time} • ${ev.date}</span>`
+                    }
+                    ${ev.freeStream
+                      ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 text-[10px]">Direct Gratuit</span>`
+                      : (isFinished ? `<span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 text-[10px]">Résumé & Vidéos</span>` : '')
+                    }
+                  </div>
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        ${renderTeamLogo(ev.home, 'md')}
+                        <span class="font-bold text-sm truncate">${ev.home.name}</span>
+                      </div>
+                      <span class="text-base font-extrabold tabular-nums shrink-0">${ev.home.score}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        ${renderTeamLogo(ev.away, 'md')}
+                        <span class="font-bold text-sm truncate">${ev.away.name}</span>
+                      </div>
+                      <span class="text-base font-extrabold tabular-nums shrink-0">${ev.away.score}</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
           </div>
         `;
       }).join('');
-    }
 
-    function renderEventCard(ev) {
-      const isSelected = ev.id === state.selectedEventId && !state.selectedCompOverview;
-
-      let statusBadge = '';
-      if (ev.status === 'live') {
-        statusBadge = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-600 dark:text-red-400 text-[11px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-live-dot"></span>${ev.statusLabel}</span>`;
-      } else if (ev.status === 'finished') {
-        statusBadge = `<span class="px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700/80 text-slate-700 dark:text-slate-300 text-[11px] font-bold">TERMINÉ • ${ev.date}</span>`;
-      } else {
-        statusBadge = `<span class="px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[11px] font-bold">${ev.date} • ${ev.time}</span>`;
-      }
-
-      let mediaBadge = '';
-      if (ev.status === 'live' && ev.broadcast?.isFree) {
-        mediaBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold"><span class="material-symbols-outlined text-[13px]">play_circle</span>Direct Gratuit</span>`;
-      } else if (ev.status === 'finished') {
-        mediaBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold"><span class="material-symbols-outlined text-[13px]">smart_display</span>Résumé & Vidéos</span>`;
-      }
-
-      return `
-        <div onclick="selectEvent('${ev.id}', true)"
-          class="m3-touch cursor-pointer rounded-3xl p-4 border transition-all ${
-            isSelected
-              ? 'bg-m3-primaryContainerLight/40 dark:bg-m3-primaryContainerDark/35 border-m3-primaryLight dark:border-m3-primaryDark shadow-md'
-              : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark hover:bg-m3-surfaceHighLight/60 dark:hover:bg-m3-surfaceHighDark/80'
-          }">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-            ${statusBadge}
-            ${mediaBadge}
-          </div>
-          ${ev.title ? `<p class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-2">${ev.title}</p>` : ''}
-          <div class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
-                ${renderTeamLogo(ev.home, 'md')}
-                <span class="font-semibold text-sm truncate">${ev.home.name}</span>
-                ${state.favs.teams.has(ev.home.name) ? '<span class="material-symbols-outlined filled text-amber-400 text-[15px]">star</span>' : ''}
-              </div>
-              <span class="text-base font-extrabold tabular-nums">${ev.home.score !== null ? ev.home.score : '-'}</span>
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
-                ${renderTeamLogo(ev.away, 'md')}
-                <span class="font-semibold text-sm truncate">${ev.away.name}</span>
-                ${state.favs.teams.has(ev.away.name) ? '<span class="material-symbols-outlined filled text-amber-400 text-[15px]">star</span>' : ''}
-              </div>
-              <span class="text-base font-extrabold tabular-nums">${ev.away.score !== null ? ev.away.score : '-'}</span>
-            </div>
-          </div>
-        </div>
-      `;
+      listEl.innerHTML = compCardsHtml + groupsHtml;
     }
 
     // -------------------------------------------------------------------------
-    // 11. RENDU : VOLET DROIT (FICHE DÉTAIL LIVE API)
+    // 11. RENDU : VOLET DROIT (FICHE DÉTAILLÉE / CLASSEMENT COMPÉTITION)
     // -------------------------------------------------------------------------
-    function findEventById(id) {
-      return state.events.find(e => e.id === id)
-        || state.searchResults.find(e => e.id === id)
-        || state.calEvents.find(e => e.id === id);
-    }
-
-    async function selectEvent(id, openMobile = true) {
-      state.selectedCompOverview = null;
-      state.selectedEventId = id;
-      if (openMobile) state.mobileDetailOpen = true;
-      renderMasterPane();
-
-      const ev = findEventById(id);
-      if (!ev) return;
-
-      state.isLoadingDetail = true;
-      renderDetailPane();
-
-      await Promise.all([
-        fetchEventDetails(ev),
-        ev.compId !== 'custom' ? fetchStandings(ev.compId) : Promise.resolve()
-      ]);
-
-      state.isLoadingDetail = false;
-      renderDetailPane();
-    }
-
     function renderDetailPane() {
       const pane = document.getElementById('detail-pane');
-      if (state.mobileDetailOpen) {
-        pane.classList.remove('hidden');
-        pane.classList.add('flex');
-      } else {
-        pane.classList.add('hidden', 'lg:flex');
-      }
+      pane.classList.toggle('hidden', !state.mobileDetailOpen);
+      pane.classList.toggle('flex', state.mobileDetailOpen);
 
-      // Cas spécial : vue directe du classement d'une compétition (ex: clic sur "Classement Ligue 2")
+      // Mode aperçu d'une compétition (ex: clic direct sur "Classement" depuis la recherche)
       if (state.selectedCompOverview) {
         const comp = state.selectedCompOverview;
         const table = state.standingsCache[comp.id];
         pane.innerHTML = `
-          <div class="shrink-0 p-6 border-b border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-between">
+          <div class="p-5 border-b border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-between">
             <div class="flex items-center gap-3">
-              <button onclick="closeMobileDetail()" class="lg:hidden w-9 h-9 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center">
+              <button onclick="closeMobileDetail()" class="lg:hidden w-9 h-9 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center">
                 <span class="material-symbols-outlined">arrow_back</span>
               </button>
               <div>
-                <h2 class="text-xl font-extrabold">${comp.name}</h2>
-                <p class="text-xs text-slate-500">${getSport(comp.sportId).name} • ${comp.country}</p>
+                <p class="text-xs font-bold uppercase text-blue-500">${getSport(comp.sportId).name}</p>
+                <h2 class="text-lg font-extrabold">${comp.name}</h2>
               </div>
             </div>
+            <button onclick="toggleFavComp('${comp.id}', event)" class="px-3.5 py-1.5 rounded-full text-xs font-bold border border-m3-outlineLight dark:border-m3-outlineDark flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px] ${state.favs.competitions.has(comp.id) ? 'filled text-amber-400' : ''}">star</span>
+              ${state.favs.competitions.has(comp.id) ? 'Suivie' : 'Suivre'}
+            </button>
           </div>
-          <div class="flex-1 overflow-y-auto custom-scroll p-6">
-            ${state.isLoadingDetail ? '<p class="text-sm text-slate-500 animate-pulse">Chargement du classement officiel...</p>' : renderStandingsTableHtml(table, '', '')}
+          <div class="flex-1 overflow-y-auto custom-scroll p-5">
+            ${state.isLoadingDetail ? '<p class="text-sm text-slate-500 text-center py-12 animate-pulse">Chargement du classement officiel...</p>' : renderStandingsTableHtml(table, '', '')}
           </div>
         `;
         return;
       }
 
-      const ev = findEventById(state.selectedEventId);
+      const ev = [...state.searchResults, ...state.events, ...state.calEvents].find(e => e.id === state.selectedEventId);
       if (!ev) {
         pane.innerHTML = `
           <div class="flex-1 flex flex-col items-center justify-center text-center p-8 text-slate-400">
-            <span class="material-symbols-outlined text-6xl mb-3">touch_app</span>
-            <p class="font-bold text-base text-slate-600 dark:text-slate-300">Sélectionnez un match ou une course</p>
-            <p class="text-xs mt-1">Scores en direct, résumés vidéo, statistiques et classements officiels.</p>
+            <span class="material-symbols-outlined text-[52px] mb-3 opacity-50">sports_score</span>
+            <p class="font-bold text-base text-slate-600 dark:text-slate-300">Sélectionnez un événement</p>
+            <p class="text-xs mt-1 max-w-xs">Consultez les scores en direct, les statistiques détaillées, les résumés vidéo et le classement officiel.</p>
           </div>
         `;
         return;
       }
 
       const comp = getComp(ev.compId);
-      const compName = comp ? comp.name : (ev.compNameOverride || 'Compétition');
-      const isCompFav = comp ? state.favs.competitions.has(comp.id) : false;
-      const isHomeFav = state.favs.teams.has(ev.home.name);
-      const isAwayFav = state.favs.teams.has(ev.away.name);
-      const detail = state.summaryCache[ev.id] || { stats: [], keyEvents: [], recap: null, videos: [] };
-      const standings = comp ? state.standingsCache[comp.id] : null;
-
-      // Lien YouTube intelligent pour les résumés d'événements passés
-      const ytQuery = encodeURIComponent(`${ev.title || `${ev.home.name} vs ${ev.away.name}`} ${compName} highlights résumé`);
-      const ytSearchUrl = `https://www.youtube.com/results?search_query=${ytQuery}`;
-
-      // Bannière Diffusion
-      let broadcastHtml = '';
-      if (ev.status === 'live') {
-        if (ev.broadcast?.isFree && ev.broadcast.url) {
-          broadcastHtml = `
-            <div class="mt-4 p-3.5 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5">
-                <span class="material-symbols-outlined filled text-emerald-500">live_tv</span>
-                <div>
-                  <p class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 uppercase">Direct Gratuit Disponible</p>
-                  <p class="text-xs text-slate-600 dark:text-slate-300">${ev.broadcast.provider}</p>
-                </div>
-              </div>
-              <a href="${ev.broadcast.url}" target="_blank" rel="noopener noreferrer"
-                class="m3-touch px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-[17px]">open_in_new</span>Ouvrir le direct
-              </a>
-            </div>
-          `;
-        } else {
-          broadcastHtml = `
-            <div class="mt-4 px-3.5 py-2.5 rounded-2xl bg-slate-200/70 dark:bg-slate-800/70 border border-m3-outlineLight dark:border-m3-outlineDark flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
-              <span class="material-symbols-outlined text-[17px]">tv</span>
-              <span>Diffusion : <strong>${ev.broadcast?.provider || 'TV'}</strong></span>
-            </div>
-          `;
-        }
-      }
+      const compName = comp?.name || ev.compNameOverride || 'Compétition';
+      const detail = state.summaryCache[ev.id] || { stats: [], keyEvents: [], recap: ev.recapText || '', videos: [] };
+      const table = state.standingsCache[ev.compId];
+      const homeFav = state.favs.teams.has(ev.home.name);
+      const awayFav = state.favs.teams.has(ev.away.name);
 
       pane.innerHTML = `
-        <div class="shrink-0 p-5 sm:p-6 bg-gradient-to-b from-m3-surfaceHighLight/80 to-m3-surfaceLight dark:from-m3-surfaceHighDark dark:to-m3-surfaceDark border-b border-m3-outlineLight dark:border-m3-outlineDark">
-          <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center gap-2">
-              <button onclick="closeMobileDetail()" class="lg:hidden w-9 h-9 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center">
+        <div class="shrink-0 p-5 border-b border-m3-outlineLight dark:border-m3-outlineDark bg-gradient-to-b from-m3-surfaceHighLight/50 dark:from-m3-surfaceHighDark/40 to-transparent">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2 min-w-0">
+              <button onclick="closeMobileDetail()" class="lg:hidden w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined">arrow_back</span>
               </button>
-              <div>
-                <div class="flex items-center gap-2">
-                  <p class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">${compName}</p>
-                  ${comp ? `<button onclick="toggleFavComp('${comp.id}', event)"><span class="material-symbols-outlined text-[17px] ${isCompFav ? 'filled text-amber-400' : 'text-slate-400'}">star</span></button>` : ''}
-                </div>
-                <p class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
-                  <span class="material-symbols-outlined text-[14px]">location_on</span>${ev.venue || 'Stade / Circuit'}
-                </p>
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400 truncate">${compName}</p>
+                ${ev.venue ? `<p class="text-[11px] text-slate-500 flex items-center gap-1 truncate"><span class="material-symbols-outlined text-[13px]">location_on</span>${ev.venue}</p>` : ''}
               </div>
             </div>
-            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">${formatDateFr(ev.date)}</span>
+            <span class="text-xs font-semibold text-slate-500 shrink-0">${formatDateFr(ev.date)}</span>
           </div>
 
-          ${ev.title ? `<h2 class="text-center text-sm font-bold text-slate-700 dark:text-slate-200 mb-3">${ev.title}</h2>` : ''}
-
-          <div class="grid grid-cols-3 items-center gap-2 text-center">
+          <div class="grid grid-cols-3 items-center gap-3 text-center my-2">
             <div class="flex flex-col items-center gap-2">
               ${renderTeamLogo(ev.home, 'lg')}
-              <span class="font-bold text-sm leading-tight">${ev.home.name}</span>
+              <p class="font-bold text-sm leading-tight">${ev.home.name}</p>
               <button onclick="toggleFavTeam('${ev.home.name.replace(/'/g, "\\'")}', '${ev.home.logo || ''}', '${ev.sportId}', event)"
-                class="m3-touch inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
-                  isHomeFav ? 'bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-400' : 'border-m3-outlineLight dark:border-m3-outlineDark text-slate-500'
+                class="m3-touch px-3 py-1 rounded-full text-[11px] font-semibold border transition flex items-center gap-1 ${
+                  homeFav ? 'bg-amber-500/15 border-amber-500/40 text-amber-500' : 'border-m3-outlineLight dark:border-m3-outlineDark text-slate-500'
                 }">
-                <span class="material-symbols-outlined text-[14px] ${isHomeFav ? 'filled' : ''}">star</span>${isHomeFav ? 'Suivi' : 'Suivre'}
+                <span class="material-symbols-outlined text-[14px] ${homeFav ? 'filled' : ''}">star</span>${homeFav ? 'Suivi' : 'Suivre'}
               </button>
             </div>
 
-            <div class="flex flex-col items-center justify-center">
-              <span class="px-3 py-1 rounded-full text-xs font-bold mb-2 ${ev.status === 'live' ? 'bg-red-500/15 text-red-500' : 'bg-slate-200 dark:bg-slate-700'}">${ev.statusLabel}</span>
-              <div class="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums flex items-center gap-2">
-                <span>${ev.home.score !== null ? ev.home.score : '-'}</span>
-                <span class="text-slate-400 text-2xl">:</span>
-                <span>${ev.away.score !== null ? ev.away.score : '-'}</span>
-              </div>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 font-medium line-clamp-2">${ev.periodSummary}</p>
+            <div class="flex flex-col items-center">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold mb-2 ${
+                ev.status === 'live' ? 'bg-red-500 text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighestDark text-slate-600 dark:text-slate-300'
+              }">${ev.clock}</span>
+              <div class="text-3xl sm:text-4xl font-black tracking-tight tabular-nums">${ev.home.score} <span class="text-slate-400 text-2xl">:</span> ${ev.away.score}</div>
+              <p class="text-[11px] text-slate-500 mt-1">${ev.periodSummary}</p>
             </div>
 
             <div class="flex flex-col items-center gap-2">
               ${renderTeamLogo(ev.away, 'lg')}
-              <span class="font-bold text-sm leading-tight">${ev.away.name}</span>
+              <p class="font-bold text-sm leading-tight">${ev.away.name}</p>
               <button onclick="toggleFavTeam('${ev.away.name.replace(/'/g, "\\'")}', '${ev.away.logo || ''}', '${ev.sportId}', event)"
-                class="m3-touch inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
-                  isAwayFav ? 'bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-400' : 'border-m3-outlineLight dark:border-m3-outlineDark text-slate-500'
+                class="m3-touch px-3 py-1 rounded-full text-[11px] font-semibold border transition flex items-center gap-1 ${
+                  awayFav ? 'bg-amber-500/15 border-amber-500/40 text-amber-500' : 'border-m3-outlineLight dark:border-m3-outlineDark text-slate-500'
                 }">
-                <span class="material-symbols-outlined text-[14px] ${isAwayFav ? 'filled' : ''}">star</span>${isAwayFav ? 'Suivi' : 'Suivre'}
+                <span class="material-symbols-outlined text-[14px] ${awayFav ? 'filled' : ''}">star</span>${awayFav ? 'Suivi' : 'Suivre'}
               </button>
             </div>
           </div>
 
-          ${broadcastHtml}
-
-          <div class="flex items-center gap-2 mt-5 bg-m3-bgLight dark:bg-m3-bgDark p-1.5 rounded-2xl">
-            ${renderDetailTabBtn('summary', 'Résumé & Vidéos', 'smart_display')}
-            ${renderDetailTabBtn('stats', 'Statistiques', 'bar_chart')}
-            ${renderDetailTabBtn('standings', 'Classement', 'leaderboard')}
+          <!-- Onglets Détails -->
+          <div class="mt-5 grid grid-cols-3 gap-1.5 bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark p-1 rounded-full">
+            ${[
+              { id: 'summary',   label: 'Résumé & Vidéos', icon: 'smart_display' },
+              { id: 'stats',     label: 'Statistiques',    icon: 'bar_chart' },
+              { id: 'standings', label: 'Classement',      icon: 'leaderboard' },
+            ].map(t => `
+              <button onclick="setDetailTab('${t.id}')"
+                class="m3-touch py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                  state.activeDetailTab === t.id
+                    ? 'bg-m3-primaryLight dark:bg-m3-primaryDark text-m3-onPrimaryLight dark:text-m3-onPrimaryDark shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300'
+                }">
+                <span class="material-symbols-outlined text-[16px]">${t.icon}</span>
+                <span class="truncate">${t.label}</span>
+              </button>
+            `).join('')}
           </div>
         </div>
 
-        <div class="flex-1 overflow-y-auto custom-scroll p-5 sm:p-6 pb-24 lg:pb-8">
-          ${state.isLoadingDetail ? '<p class="text-sm text-slate-500 animate-pulse text-center py-8">Chargement des données en direct...</p>' : `
-            ${state.activeDetailTab === 'summary' ? renderDetailSummary(ev, detail, ytSearchUrl) : ''}
-            ${state.activeDetailTab === 'stats' ? renderDetailStats(ev, detail) : ''}
-            ${state.activeDetailTab === 'standings' ? renderStandingsTableHtml(standings, ev.home.name, ev.away.name) : ''}
-          `}
+        <div class="flex-1 overflow-y-auto custom-scroll p-5 pb-24 lg:pb-8">
+          ${state.isLoadingDetail
+            ? '<p class="text-sm text-slate-500 text-center py-12 animate-pulse">Chargement des données officielles...</p>'
+            : state.activeDetailTab === 'summary' ? renderDetailSummary(ev, detail)
+            : state.activeDetailTab === 'stats' ? renderDetailStats(ev, detail)
+            : renderStandingsTableHtml(table, ev.home.name, ev.away.name)
+          }
         </div>
       `;
     }
 
-    function renderDetailTabBtn(id, label, icon) {
-      const active = state.activeDetailTab === id;
-      return `
-        <button onclick="setDetailTab('${id}')"
-          class="m3-touch flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition ${
-            active ? 'bg-m3-primaryLight dark:bg-m3-primaryDark text-m3-onPrimaryLight dark:text-m3-onPrimaryDark shadow-sm' : 'text-slate-600 dark:text-slate-400'
-          }">
-          <span class="material-symbols-outlined text-[17px]">${icon}</span><span>${label}</span>
-        </button>
-      `;
-    }
+    function renderDetailSummary(ev, detail) {
+      let html = `<div class="space-y-5 max-w-2xl mx-auto">`;
 
-    function renderDetailSummary(ev, detail, ytSearchUrl) {
-      const recapText = detail.recap || ev.recap;
-      let html = `<div class="space-y-6 max-w-2xl mx-auto">`;
-
-      if (recapText) {
+      // Lien Direct Gratuit si disponible
+      if (ev.freeStream) {
         html += `
-          <div class="p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/70 border border-m3-outlineLight dark:border-m3-outlineDark">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2">Résumé</h3>
-            <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-200">${recapText}</p>
-          </div>
-        `;
-      }
-
-      // Section Vidéos & Replays (Liens officiels ESPN + YouTube Highlights)
-      if (ev.status === 'finished' || detail.videos.length > 0 || ev.videoUrl) {
-        html += `
-          <div>
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3 flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-[17px]">smart_display</span>Vidéos & Temps forts
-            </h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              ${ev.videoUrl ? `
-                <a href="${ev.videoUrl}" target="_blank" rel="noopener noreferrer"
-                  class="m3-touch p-4 rounded-2xl border border-red-500/40 bg-red-500/10 flex items-center gap-3 hover:bg-red-500/15 transition">
-                  <span class="material-symbols-outlined filled text-red-500 text-3xl">play_circle</span>
-                  <div><p class="font-bold text-sm">Vidéo officielle</p><p class="text-xs text-slate-500">Ouvrir le résumé</p></div>
-                </a>
-              ` : ''}
-              ${detail.videos.slice(0, 2).map(v => `
-                <a href="${v.url}" target="_blank" rel="noopener noreferrer"
-                  class="m3-touch p-4 rounded-2xl border border-m3-outlineLight dark:border-m3-outlineDark bg-m3-bgLight dark:bg-m3-surfaceHighDark flex items-center gap-3 hover:border-blue-500 transition">
-                  <span class="material-symbols-outlined filled text-blue-500 text-3xl">smart_display</span>
-                  <div class="min-w-0">
-                    <p class="font-bold text-xs sm:text-sm line-clamp-2">${v.title}</p>
-                    <p class="text-[11px] text-slate-500 mt-0.5">${v.source} • ${v.duration}</p>
-                  </div>
-                </a>
-              `).join('')}
-              <a href="${ytSearchUrl}" target="_blank" rel="noopener noreferrer"
-                class="m3-touch p-4 rounded-2xl border border-m3-outlineLight dark:border-m3-outlineDark bg-m3-bgLight dark:bg-m3-surfaceHighDark flex items-center gap-3 hover:border-red-500 transition">
-                <span class="material-symbols-outlined filled text-red-600 text-3xl">youtube_activity</span>
-                <div>
-                  <p class="font-bold text-sm">Voir les temps forts sur YouTube</p>
-                  <p class="text-xs text-slate-500">Résumés & replays officiels</p>
-                </div>
-              </a>
+          <div class="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-extrabold uppercase text-emerald-500">Diffusion Gratuite & Accessible</p>
+              <p class="text-sm font-bold mt-0.5">${ev.freeStream.provider}</p>
             </div>
+            <a href="${ev.freeStream.url}" target="_blank" rel="noopener noreferrer"
+              class="m3-touch inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-bold">
+              <span class="material-symbols-outlined text-[17px]">play_circle</span>Regarder
+            </a>
           </div>
         `;
       }
+
+      // Résumé écrit
+      if (detail.recap) {
+        html += `
+          <div class="p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border border-m3-outlineLight dark:border-m3-outlineDark">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Résumé</h3>
+            <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-200">${detail.recap}</p>
+          </div>
+        `;
+      }
+
+      // Vidéos / Replays
+      const ytSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${ev.home.name} ${ev.away.name} ${ev.date} highlights`)}`;
+      html += `
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Vidéos & Replays</h3>
+          <div class="flex flex-wrap gap-2">
+            ${detail.videos.map(v => `
+              <a href="${v.url}" target="_blank" rel="noopener noreferrer"
+                class="m3-touch inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-red-600/15 text-red-500 border border-red-500/30 text-xs font-bold">
+                <span class="material-symbols-outlined text-[16px]">play_circle</span>${v.title}
+              </a>
+            `).join('')}
+            <a href="${ytSearchUrl}" target="_blank" rel="noopener noreferrer"
+              class="m3-touch inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark text-xs font-bold">
+              <span class="material-symbols-outlined text-[16px] text-red-500">smart_display</span>Chercher le résumé sur YouTube
+            </a>
+          </div>
+        </div>
+      `;
 
       // Temps forts chronologiques
       if (detail.keyEvents.length > 0) {
@@ -1922,6 +2058,9 @@
       state.searchQuery = '';
       state.searchResults = [];
       state.searchComps = [];
+      state.searchRemoteLeagues = [];
+      state.searchEntities = [];
+      state.searchSmartHint = null;
       document.getElementById('search-input').value = '';
       document.getElementById('clear-search').classList.add('hidden');
     }
