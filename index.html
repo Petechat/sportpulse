@@ -499,6 +499,14 @@
       standingsCache: {},
       isLoadingDaily: false,
 
+      // Direct temps réel (API-Sports /fixtures?live=all + autres sports)
+      liveEvents: [],
+      liveLoadedAt: 0,
+      isLoadingLive: false,
+      liveAllLeagues: true,
+      liveSourceInfo: '',
+      liveApiError: null,
+
       // Master-Detail
       selectedEventId: null,
       detailTab: 'summary',
@@ -867,12 +875,14 @@
       const seenKeys = new Set();
       const hasKey = Boolean(state.apiConfig.key);
       const ttl = dateIso === TODAY_ISO ? 180000 : 1800000;
+      let apiFbOk = false;
 
       // 1. API-Football (1 seule requête pour tous les matchs du jour)
       if (hasKey && state.apiConfig.autoDailyFootball) {
         const trackedFb = new Set(APISPORTS_SERVICES.football.leagues.map(l => l.id));
         const fbRes = await apiSportsFetch('football', `/fixtures?date=${dateIso}`, ttl, force);
         if (fbRes.ok && Array.isArray(fbRes.response)) {
+          apiFbOk = true;
           fbRes.response
             .filter(f => trackedFb.has(f.league?.id))
             .map(parseFootballFixture)
@@ -904,11 +914,11 @@
         });
       }
 
-      // 3. Complément gratuit ESPN
+      // 3. Complément / repli gratuit ESPN
       const espnDate = isoToEspnDate(dateIso);
       const espnTasks = [];
       SPORT_LIST.forEach(svc => {
-        if (svc.id === 'football' && hasKey && state.apiConfig.autoDailyFootball) return;
+        if (svc.id === 'football' && apiFbOk) return;
         svc.leagues.forEach(lg => {
           if (lg.espn) espnTasks.push(fetchEspnFallback(svc.id, lg, espnDate));
         });
@@ -932,6 +942,123 @@
       if (!state.selectedEventId && allEvents.length > 0) {
         state.selectedEventId = allEvents[0].id;
         loadMatchDetails(allEvents[0]);
+      }
+      renderAll();
+    }
+
+    // --- Chargement dédié EN DIRECT via API-Sports (/fixtures?live=all + autres sports) ---
+    function getLiveEventsList() {
+      const map = new Map();
+      (state.liveEvents || []).forEach(ev => { map.set(ev.id, ev); });
+      (state.eventsByDate[TODAY_ISO] || []).forEach(ev => {
+        if (ev.status === 'live') {
+          const dupKey = `${ev.sportId}:${ev.leagueId}:${normalizeText(ev.home.name).slice(0, 5)}`;
+          const exists = Array.from(map.values()).some(x =>
+            `${x.sportId}:${x.leagueId}:${normalizeText(x.home.name).slice(0, 5)}` === dupKey
+          );
+          if (!exists) map.set(ev.id, ev);
+        }
+      });
+      return Array.from(map.values());
+    }
+
+    async function loadLiveMatches(force = false, includeOtherApiSports = false) {
+      if (!force && !includeOtherApiSports && state.liveEvents.length > 0 && (Date.now() - state.liveLoadedAt < 60000)) {
+        renderAll();
+        return;
+      }
+
+      state.isLoadingLive = true;
+      state.liveApiError = null;
+      renderAll();
+
+      const liveList = [];
+      const seenKeys = new Set();
+      const hasKey = Boolean(state.apiConfig.key);
+      let apiFbOk = false;
+      let apiFbCount = 0;
+      let apiOtherCount = 0;
+
+      // 1. API-Football en direct temps réel (/fixtures?live=all = 1 seule requête)
+      if (hasKey) {
+        const fbRes = await apiSportsFetch('football', '/fixtures?live=all', 45000, force);
+        if (fbRes.ok && Array.isArray(fbRes.response)) {
+          apiFbOk = true;
+          const trackedFb = new Set(APISPORTS_SERVICES.football.leagues.map(l => l.id));
+          const parsed = fbRes.response.map(parseFootballFixture);
+          parsed.sort((a, b) => {
+            const aFav = (trackedFb.has(a.leagueId) || state.favs.leagues.includes(`football:${a.leagueId}`)) ? 0 : 1;
+            const bFav = (trackedFb.has(b.leagueId) || state.favs.leagues.includes(`football:${b.leagueId}`)) ? 0 : 1;
+            return aFav - bFav;
+          });
+          parsed.forEach(ev => {
+            state.eventsIndex.set(ev.id, ev);
+            liveList.push(ev);
+            apiFbCount++;
+            seenKeys.add(`football:${ev.leagueId}:${normalizeText(ev.home.name).slice(0, 5)}`);
+          });
+        } else if (fbRes.error) {
+          state.liveApiError = fbRes.error;
+        }
+
+        // 2. Autres sports via API-Sports (si coché ou demandé manuellement)
+        if (state.apiConfig.autoDailyOthers || includeOtherApiSports) {
+          const otherSports = ['basketball', 'rugby', 'handball', 'volleyball', 'hockey'];
+          const results = await Promise.allSettled(otherSports.map(async (spId) => {
+            const r = await apiSportsFetch(spId, `/games?date=${TODAY_ISO}`, 60000, force || includeOtherApiSports);
+            if (!r.ok || !Array.isArray(r.response)) return [];
+            return r.response.map(g => parseGenericApiGame(g, spId)).filter(ev => ev.status === 'live');
+          }));
+          results.forEach(r => {
+            if (r.status === 'fulfilled') {
+              r.value.forEach(ev => {
+                state.eventsIndex.set(ev.id, ev);
+                liveList.push(ev);
+                apiOtherCount++;
+                seenKeys.add(`${ev.sportId}:${ev.leagueId}:${normalizeText(ev.home.name).slice(0, 5)}`);
+              });
+            }
+          });
+        }
+      }
+
+      // 3. Complément gratuit ESPN (autres sports + repli Foot si clé absente ou erreur)
+      const espnDate = isoToEspnDate(TODAY_ISO);
+      const espnTasks = [];
+      SPORT_LIST.forEach(svc => {
+        if (svc.id === 'football' && apiFbOk) return;
+        svc.leagues.forEach(lg => {
+          if (lg.espn) espnTasks.push(fetchEspnFallback(svc.id, lg, espnDate));
+        });
+      });
+
+      const espnRes = await Promise.allSettled(espnTasks);
+      espnRes.forEach(r => {
+        if (r.status === 'fulfilled') {
+          r.value.filter(ev => ev.status === 'live').forEach(ev => {
+            const k = `${ev.sportId}:${ev.leagueId}:${normalizeText(ev.home.name).slice(0, 5)}`;
+            if (seenKeys.has(k)) return;
+            state.eventsIndex.set(ev.id, ev);
+            liveList.push(ev);
+          });
+        }
+      });
+
+      state.liveEvents = liveList;
+      state.liveLoadedAt = Date.now();
+      state.isLoadingLive = false;
+
+      if (hasKey && apiFbOk) {
+        state.liveSourceInfo = `API-Sports Live actif (${apiFbCount} Foot${apiOtherCount ? ` + ${apiOtherCount} autres sports` : ''}) + complément ESPN`;
+      } else if (hasKey && state.liveApiError) {
+        state.liveSourceInfo = `Repli ESPN (API-Sports : ${state.liveApiError})`;
+      } else {
+        state.liveSourceInfo = 'Mode sans clé (ESPN) — Connectez votre clé API-Sports pour /fixtures?live=all';
+      }
+
+      if (state.view === 'live' && liveList.length > 0 && (!state.selectedEventId || !liveList.some(e => e.id === state.selectedEventId))) {
+        state.selectedEventId = liveList[0].id;
+        loadMatchDetails(liveList[0]);
       }
       renderAll();
     }
@@ -1146,8 +1273,7 @@
     // 6. RENDU NAVIGATION
     // =========================================================================
     function renderNavigation() {
-      const todayEvents = state.eventsByDate[state.selectedDate] || [];
-      const liveCount = todayEvents.filter(e => e.status === 'live').length;
+      const liveCount = getLiveEventsList().length;
       const favCount = state.favs.sports.length + state.favs.leagues.length + state.favs.teams.length;
 
       const items = [
@@ -1228,7 +1354,7 @@
     function renderHub() {
       const container = document.getElementById('view-hub');
       const todayEvents = state.eventsByDate[state.selectedDate] || [];
-      const liveEvents = todayEvents.filter(e => e.status === 'live');
+      const liveEvents = getLiveEventsList();
       const favEvents = todayEvents.filter(isEventFavorite);
       const spotlight = [...liveEvents, ...favEvents, ...todayEvents]
         .filter((e, i, arr) => arr.findIndex(x => x.id === e.id) === i)
@@ -1456,7 +1582,14 @@
               ${isLive ? '<span class="w-2 h-2 rounded-full bg-red-500 animate-live-dot"></span>' : ''}
               ${escapeHtml(ev.clock)}
             </span>
-            <span class="text-slate-400 truncate max-w-[190px]">${escapeHtml(ev.subtitle || ev.time || '')}</span>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-slate-400 truncate max-w-[130px]">${escapeHtml(ev.subtitle || ev.time || '')}</span>
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-black shrink-0 ${
+                ev.source === 'apisports'
+                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                  : 'bg-slate-500/15 text-slate-500 dark:text-slate-400'
+              }">${ev.source === 'apisports' ? 'API-Sports' : 'ESPN'}</span>
+            </div>
           </div>
           <div class="space-y-1.5">
             <div class="flex items-center justify-between gap-2 text-xs">
@@ -1481,7 +1614,18 @@
       let filtered = allDay;
 
       if (state.view === 'live') {
-        filtered = allDay.filter(e => e.status === 'live');
+        filtered = getLiveEventsList();
+        if (state.apiConfig.key && !state.liveAllLeagues) {
+          const trackedFb = new Set(APISPORTS_SERVICES.football.leagues.map(l => l.id));
+          filtered = filtered.filter(ev =>
+            ev.sportId !== 'football' ||
+            trackedFb.has(ev.leagueId) ||
+            state.favs.leagues.includes(getLeagueKey(ev.sportId, ev.leagueId))
+          );
+        }
+        if (state.resultsSportFilter !== 'all') {
+          filtered = filtered.filter(e => e.sportId === state.resultsSportFilter);
+        }
       } else if (state.view === 'favorites') {
         filtered = allDay.filter(ev => {
           if (state.favSubFilter === 'sports') return state.favs.sports.includes(ev.sportId);
@@ -1543,7 +1687,7 @@
         <div class="flex items-center justify-between gap-2">
           <div>
             <h2 class="font-black text-sm">${titleMap[state.view] || 'Matchs'}</h2>
-            <p class="text-[11px] text-slate-500">${formatDateFr(state.selectedDate)} • ${filtered.length} événement(s)</p>
+            <p class="text-[11px] text-slate-500">${state.view === 'live' ? 'Temps réel' : formatDateFr(state.selectedDate)} • ${filtered.length} événement(s)</p>
           </div>
           <div class="flex items-center gap-1.5">
             <button onclick="toggleAllLeagues(${!allCollapsed})" class="m3-touch px-2.5 py-1 rounded-full text-[10px] font-bold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300">
@@ -1553,6 +1697,43 @@
         </div>
         ${subFiltersHtml}
       `;
+
+      let liveBannerHtml = '';
+      if (state.view === 'live') {
+        const hasKey = Boolean(state.apiConfig.key);
+        liveBannerHtml = `
+          <div class="p-3 rounded-2xl border space-y-2 ${
+            hasKey && !state.liveApiError
+              ? 'bg-emerald-500/10 border-emerald-500/30'
+              : 'bg-amber-500/10 border-amber-500/30'
+          }">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[11px] font-extrabold ${hasKey && !state.liveApiError ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">
+                  ${hasKey && !state.liveApiError ? '● API-Sports Live (/fixtures?live=all)' : 'Direct via repli ESPN'}
+                </p>
+                <p class="text-[10px] text-slate-500 truncate">${escapeHtml(state.liveSourceInfo || (hasKey ? 'Connexion API-Sports...' : 'Ajoutez votre clé API-Sports pour le direct mondial'))}</p>
+              </div>
+              ${hasKey
+                ? `<button onclick="loadLiveMatches(true)" class="m3-touch shrink-0 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold">Actualiser</button>`
+                : `<button onclick="openApiModal()" class="m3-touch shrink-0 px-2.5 py-1 rounded-full bg-blue-600 text-white text-[10px] font-bold">Clé API-Sports</button>`
+              }
+            </div>
+            ${hasKey ? `
+              <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-m3-outlineLight/40 dark:border-m3-outlineDark/40">
+                <button onclick="state.liveAllLeagues=!state.liveAllLeagues; renderMasterPane();" class="m3-touch px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                  state.liveAllLeagues ? 'bg-emerald-600 text-white' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark text-slate-500'
+                }">${state.liveAllLeagues ? 'Toutes ligues mondiales' : 'Ligues suivies uniquement'}</button>
+                ${!state.apiConfig.autoDailyOthers ? `
+                  <button onclick="loadLiveMatches(true, true)" class="m3-touch px-2.5 py-1 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-[10px] font-bold text-blue-500">
+                    + Directs Basket/Rugby/Hand/Volley/Hockey (API-Sports)
+                  </button>
+                ` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
 
       let teamSearchHtml = '';
       if (q) {
@@ -1588,18 +1769,18 @@
         `;
       }
 
-      if (state.isLoadingDaily) {
-        list.innerHTML = `${teamSearchHtml}<div class="py-12 text-center text-xs text-slate-500 animate-pulse">Chargement des matchs...</div>`;
+      if ((state.view === 'live' && state.isLoadingLive) || (state.view !== 'live' && state.isLoadingDaily)) {
+        list.innerHTML = `${liveBannerHtml}${teamSearchHtml}<div class="py-12 text-center text-xs text-slate-500 animate-pulse">${state.view === 'live' ? 'Recherche des matchs en direct (API-Sports)...' : 'Chargement des matchs...'}</div>`;
         return;
       }
 
       if (filtered.length === 0) {
-        list.innerHTML = `${teamSearchHtml}
+        list.innerHTML = `${liveBannerHtml}${teamSearchHtml}
           <div class="p-8 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-center space-y-2">
             <span class="material-symbols-outlined text-[36px] text-slate-400">event_busy</span>
-            <p class="font-bold text-sm">Aucun match affiché</p>
-            <p class="text-xs text-slate-500">Changez de date ou explorez n'importe quel championnat dans l'onglet <strong>API-Sports</strong>.</p>
-            <button onclick="setView('explorer')" class="mt-2 px-4 py-2 rounded-full bg-blue-600 text-white text-xs font-bold">Ouvrir Explorateur API-Sports</button>
+            <p class="font-bold text-sm">${state.view === 'live' ? 'Aucun match en direct en ce moment' : 'Aucun match affiché'}</p>
+            <p class="text-xs text-slate-500">${state.view === 'live' ? 'Réessayez dans quelques minutes ou consultez le programme du jour dans Matchs.' : "Changez de date ou explorez n'importe quel championnat dans l'onglet <strong>API-Sports</strong>."}</p>
+            <button onclick="setView('${state.view === 'live' ? 'results' : 'explorer'}')" class="mt-2 px-4 py-2 rounded-full bg-blue-600 text-white text-xs font-bold">${state.view === 'live' ? 'Voir les matchs du jour' : 'Ouvrir Explorateur API-Sports'}</button>
           </div>
         `;
         return;
@@ -1641,7 +1822,7 @@
         `;
       }).join('');
 
-      list.innerHTML = `${teamSearchHtml}${groupsHtml}`;
+      list.innerHTML = `${liveBannerHtml}${teamSearchHtml}${groupsHtml}`;
     }
 
     function renderDetailPane() {
@@ -3329,6 +3510,8 @@
       state.standingsCache = {};
       state.detailCache = {};
       state.calCache = {};
+      state.liveEvents = [];
+      state.liveLoadedAt = 0;
       showToast('Cache local vidé');
     }
 
@@ -3343,6 +3526,7 @@
       if (res) {
         openApiModal();
         loadDailyMatches(true);
+        loadLiveMatches(true);
         if (state.view === 'explorer') loadExplorerData(true);
       }
     }
@@ -3359,6 +3543,7 @@
       showToast('Configuration API enregistrée');
       if (key) checkApiSportsStatus(true);
       loadDailyMatches(true);
+      loadLiveMatches(true);
       if (state.view === 'explorer') loadExplorerData(true);
       if (state.view === 'autohub') loadAutoHubData(true);
     }
@@ -3453,6 +3638,7 @@
 
       renderNavigation();
       if (v === 'hub') renderHub();
+      else if (v === 'live') loadLiveMatches(false);
       else if (v === 'explorer') loadExplorerData(false);
       else if (v === 'autohub') loadAutoHubData(false);
       else if (v === 'calendar') loadCalendarMonth(false);
@@ -3504,6 +3690,8 @@
     function toggleAllLeagues(collapse) {
       if (collapse) {
         SPORT_LIST.forEach(s => s.leagues.forEach(l => state.collapsedLeagues.add(getLeagueKey(s.id, l.id))));
+        getLiveEventsList().forEach(ev => state.collapsedLeagues.add(getLeagueKey(ev.sportId, ev.leagueId)));
+        (state.eventsByDate[state.selectedDate] || []).forEach(ev => state.collapsedLeagues.add(getLeagueKey(ev.sportId, ev.leagueId)));
       } else {
         state.collapsedLeagues.clear();
       }
@@ -3654,7 +3842,8 @@
       const ic = document.getElementById('refresh-icon');
       ic.classList.add('animate-spin');
       setTimeout(() => ic.classList.remove('animate-spin'), 650);
-      if (state.view === 'explorer') loadExplorerData(true);
+      if (state.view === 'live') loadLiveMatches(true);
+      else if (state.view === 'explorer') loadExplorerData(true);
       else if (state.view === 'autohub') loadAutoHubData(true);
       else if (state.view === 'calendar') loadCalendarMonth(true);
       else if (state.view === 'news') loadAllNews(true);
@@ -3700,6 +3889,7 @@
       if (state.apiConfig.key) checkApiSportsStatus(true);
       setView('hub');
       loadDailyMatches(false);
+      loadLiveMatches(false);
       loadAllNews(false);
     });
   </script>
