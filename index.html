@@ -893,17 +893,24 @@
     // -------------------------------------------------------------------------
     function renderTeamLogo(team, size = 'md') {
       const dims = size === 'lg' ? 'w-14 h-14 text-sm' : 'w-9 h-9 text-[10px]';
-      const fallback = `
-        <div class="${dims} shrink-0 rounded-2xl flex items-center justify-center font-extrabold tracking-tight shadow-sm border border-white/15 text-white"
-             style="background: linear-gradient(135deg, ${team.color || '#2563EB'} 0%, #1e293b 100%);">
-          ${(team.short || 'SP').slice(0, 4)}
-        </div>
-      `;
-      if (!team.logo) return fallback;
+      const short = (team.short || 'SP').slice(0, 4).replace(/[<>&"']/g, '');
+      const color = team.color || '#2563EB';
+      if (!team.logo) {
+        return `
+          <div class="${dims} shrink-0 rounded-2xl flex items-center justify-center font-extrabold tracking-tight shadow-sm border border-white/15 text-white"
+               style="background: linear-gradient(135deg, ${color} 0%, #1e293b 100%);">
+            ${short}
+          </div>
+        `;
+      }
       return `
         <div class="${dims} shrink-0 rounded-2xl bg-white/90 dark:bg-slate-800 p-1.5 flex items-center justify-center border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm">
-          <img src="${team.logo}" alt="${team.name}" class="w-full h-full object-contain"
-               onerror="this.parentElement.outerHTML='${fallback.replace(/'/g, "\\'").replace(/\n/g, '')}'" />
+          <img src="${team.logo}" alt="${short}" class="w-full h-full object-contain"
+               onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+          <span class="hidden w-full h-full rounded-xl flex items-center justify-center font-extrabold tracking-tight text-white"
+                style="background: linear-gradient(135deg, ${color} 0%, #1e293b 100%);">
+            ${short}
+          </span>
         </div>
       `;
     }
