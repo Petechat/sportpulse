@@ -456,7 +456,8 @@
       // Calendrier (Vrai mois courant)
       calYear: new Date().getFullYear(),
       calMonth: new Date().getMonth(), // 0-11
-      calComp: 'ligue1',
+      calSport: 'all',
+      calComp: 'all',
       calTeam: 'all',
       calFavOnly: false,
       calSelectedDay: new Date().getDate(),
@@ -475,7 +476,7 @@
     const getSport = (id) => SPORTS.find(s => s.id === id) || SPORTS[0];
     const getComp = (id) => COMPETITIONS.find(c => c.id === id);
 
-    function parseEspnEvent(raw, comp) {
+    function parseEspnEvent(raw, comp, requestedDate = null) {
       const competition = raw.competitions?.[0];
       const statusType = raw.status?.type || competition?.status?.type || {};
       const stateStr = statusType.state; // 'pre', 'in', 'post'
@@ -484,7 +485,7 @@
       else if (stateStr === 'post') status = 'finished';
 
       const dateObj = new Date(raw.date);
-      const isoDate = isNaN(dateObj.getTime()) ? state.activeDate : toIsoDate(dateObj);
+      const isoDate = isNaN(dateObj.getTime()) ? (requestedDate || state.activeDate) : toIsoDate(dateObj);
       const timeStr = formatTimeLocal(raw.date);
 
       let home = { name: raw.shortName || raw.name, short: 'EVT', logo: '', score: null };
@@ -518,6 +519,7 @@
         sportId: comp.sportId,
         compId: comp.id,
         date: isoDate,
+        requestedDate,
         time: timeStr,
         status,
         statusLabel: status === 'live'
@@ -595,11 +597,14 @@
 
     // Charge les scores ESPN pour une date (YYYY-MM-DD) ou une plage (YYYYMMDD-YYYYMMDD)
     async function fetchEspnScoreboard(comp, dateParam) {
-      const url = `https://site.api.espn.com/apis/site/v2/sports/${comp.espnSport}/${comp.espnLeague}/scoreboard?dates=${dateParam}`;
+      const url = `https://site.api.espn.com/apis/site/v2/sports/${comp.espnSport}/${comp.espnLeague}/scoreboard?dates=${dateParam}&limit=200`;
       const res = await fetch(url);
       if (!res.ok) throw new Error('ESPN HTTP ' + res.status);
       const data = await res.json();
-      return (data.events || []).map(ev => parseEspnEvent(ev, comp));
+      const reqIso = dateParam.length === 8
+        ? `${dateParam.slice(0, 4)}-${dateParam.slice(4, 6)}-${dateParam.slice(6, 8)}`
+        : null;
+      return (data.events || []).map(ev => parseEspnEvent(ev, comp, reqIso));
     }
 
     // Charge les derniers et prochains événements TheSportsDB d'une ligue (ex: WEC, National, Top 14)
@@ -1060,8 +1065,10 @@
         if (state.activeView.startsWith('sport:')) return ev.sportId === state.activeView.split(':')[1];
         if (state.activeView === 'results') {
           if (state.resultsSportFilter !== 'all' && ev.sportId !== state.resultsSportFilter) return false;
-          // Pour ESPN on filtre par la date sélectionnée ; pour TheSportsDB on garde les récents/prochains si même date ou favori
-          if (ev.source === 'espn' && ev.date !== state.activeDate) return false;
+          // Pour ESPN on accepte la date locale OU la date demandée (évite de masquer les matchs NBA/nuit)
+          if (ev.source === 'espn' && ev.date !== state.activeDate && ev.requestedDate !== state.activeDate) return false;
+          // Pour TheSportsDB on filtre aussi sur la date sélectionnée si l'utilisateur navigue sur un autre jour
+          if (ev.source === 'tsdb' && state.activeDate !== TODAY_ISO && ev.date !== state.activeDate) return false;
         }
         return true;
       });
@@ -1625,20 +1632,33 @@
       state.isLoadingCal = true;
       renderCalendarView();
 
-      const comp = getComp(state.calComp);
-      if (!comp) return;
-
       const lastDay = new Date(state.calYear, state.calMonth + 1, 0).getDate();
       const y = state.calYear;
       const m = String(state.calMonth + 1).padStart(2, '0');
       const range = `${y}${m}01-${y}${m}${String(lastDay).padStart(2, '0')}`;
 
+      let compsToFetch = [];
+      if (state.calComp !== 'all') {
+        const c = getComp(state.calComp);
+        if (c) compsToFetch = [c];
+      } else if (state.calSport !== 'all') {
+        compsToFetch = COMPETITIONS.filter(c => c.sportId === state.calSport);
+      } else {
+        // Par défaut : compétitions principales + favoris
+        const ids = new Set([...DEFAULT_DAILY_COMPS, ...state.favs.competitions]);
+        compsToFetch = Array.from(ids).map(getComp).filter(Boolean);
+      }
+
       try {
-        if (comp.api === 'espn') {
-          state.calEvents = await fetchEspnScoreboard(comp, range);
-        } else {
-          state.calEvents = await fetchTsdbLeagueEvents(comp);
-        }
+        const tasks = compsToFetch.map(comp =>
+          comp.api === 'espn'
+            ? fetchEspnScoreboard(comp, range).catch(() => [])
+            : fetchTsdbLeagueEvents(comp).catch(() => [])
+        );
+        const results = await Promise.all(tasks);
+        const map = new Map();
+        results.flat().forEach(ev => map.set(ev.id, ev));
+        state.calEvents = Array.from(map.values());
       } catch (e) {
         state.calEvents = [];
       }
@@ -1652,12 +1672,24 @@
       const gridEl = document.getElementById('calendar-grid-pane');
       const agendaEl = document.getElementById('calendar-agenda-pane');
 
-      const teamNames = [...new Set(state.calEvents.flatMap(e => [e.home.name, e.away.name]))].sort();
+      const availComps = state.calSport === 'all'
+        ? COMPETITIONS
+        : COMPETITIONS.filter(c => c.sportId === state.calSport);
+
+      const monthPrefix = `${state.calYear}-${String(state.calMonth + 1).padStart(2, '0')}`;
+      const monthEvents = state.calEvents.filter(ev => ev.date && ev.date.startsWith(monthPrefix));
+      const teamNames = [...new Set(monthEvents.flatMap(e => [e.home.name, e.away.name]))].sort();
 
       filtersEl.innerHTML = `
         <div class="flex flex-wrap items-center gap-2.5">
+          <select onchange="setCalSport(this.value)" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">
+            <option value="all" ${state.calSport === 'all' ? 'selected' : ''}>Tous les sports</option>
+            ${SPORTS.map(s => `<option value="${s.id}" ${state.calSport === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
+          </select>
+
           <select onchange="setCalComp(this.value)" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">
-            ${COMPETITIONS.map(c => `<option value="${c.id}" ${state.calComp === c.id ? 'selected' : ''}>${getSport(c.sportId).name} — ${c.name}</option>`).join('')}
+            <option value="all" ${state.calComp === 'all' ? 'selected' : ''}>Toutes les compétitions</option>
+            ${availComps.map(c => `<option value="${c.id}" ${state.calComp === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
           </select>
 
           <select onchange="setCalTeam(this.value)" class="px-3.5 py-2 rounded-full text-xs font-semibold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark max-w-[220px]">
@@ -1678,11 +1710,11 @@
         </div>
       `;
 
-      const filtered = state.calEvents.filter(ev => {
+      const filtered = monthEvents.filter(ev => {
         if (state.calTeam !== 'all' && ev.home.name !== state.calTeam && ev.away.name !== state.calTeam) return false;
         if (state.calFavOnly && !isEventFavorited(ev, 'all')) return false;
         return true;
-      }).sort((a, b) => a.date.localeCompare(b.date));
+      }).sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
 
       const monthLabel = new Date(state.calYear, state.calMonth, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
       const firstDow = (new Date(state.calYear, state.calMonth, 1).getDay() + 6) % 7; // Lundi = 0
@@ -1694,7 +1726,7 @@
         const dayEvs = filtered.filter(e => e.date === iso);
         const isToday = iso === TODAY_ISO;
         const isSelected = d === state.calSelectedDay && state.calViewMode === 'day';
-        const dotClass = getSport(getComp(state.calComp).sportId).dotClass;
+        const dotClass = dayEvs.length > 0 ? getSport(dayEvs[0].sportId).dotClass : 'bg-blue-500';
 
         cellsHtml += `
           <button onclick="selectCalDay(${d})"
@@ -1740,17 +1772,20 @@
 
       agendaEl.innerHTML = `
         <div class="space-y-2.5 max-w-3xl mx-auto">
-          ${agendaEvents.map(ev => `
-            <div onclick="openEventFromCalendar('${ev.id}')"
-              class="m3-touch cursor-pointer p-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500/60 transition flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <p class="text-[11px] font-bold text-blue-600 dark:text-blue-400">${formatDateFr(ev.date)} • ${ev.time}</p>
-                <p class="font-bold text-sm sm:text-base truncate mt-0.5">${ev.title || `${ev.home.name} vs ${ev.away.name}`}</p>
-                <p class="text-xs text-slate-500">${ev.status === 'finished' ? `Score : ${ev.home.score} - ${ev.away.score}` : ev.periodSummary}</p>
+          ${agendaEvents.map(ev => {
+            const compName = getComp(ev.compId)?.name || ev.compNameOverride || '';
+            return `
+              <div onclick="openEventFromCalendar('${ev.id}')"
+                class="m3-touch cursor-pointer p-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500/60 transition flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-[11px] font-bold text-blue-600 dark:text-blue-400">${formatDateFr(ev.date)} • ${ev.time} • ${compName}</p>
+                  <p class="font-bold text-sm sm:text-base truncate mt-0.5">${ev.title || `${ev.home.name} vs ${ev.away.name}`}</p>
+                  <p class="text-xs text-slate-500">${ev.status === 'finished' ? `Score : ${ev.home.score} - ${ev.away.score}` : ev.periodSummary}</p>
+                </div>
+                <span class="px-3 py-1.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-bold shrink-0">Fiche →</span>
               </div>
-              <span class="px-3 py-1.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-bold shrink-0">Fiche →</span>
-            </div>
-          `).join('')}
+            `;
+          }).join('')}
         </div>
       `;
     }
@@ -1783,56 +1818,116 @@
       `).join('');
 
       if (state.favManagerTab === 'sports') {
-        contentEl.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${SPORTS.filter(s => s.name.toLowerCase().includes(q)).map(s => {
-          const active = state.favs.sports.has(s.id);
-          return `<button onclick="toggleFavSport('${s.id}')" class="m3-touch p-4 rounded-2xl border flex items-center justify-between ${active ? 'bg-amber-500/12 border-amber-500/50' : 'bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border-m3-outlineLight dark:border-m3-outlineDark'}">
-            <div class="flex items-center gap-3"><span class="material-symbols-outlined text-[24px]" style="color:${s.color}">${s.icon}</span><span class="font-bold text-sm">${s.name}</span></div>
-            <span class="material-symbols-outlined ${active ? 'filled text-amber-400' : 'text-slate-400'}">star</span>
-          </button>`;
-        }).join('')}</div>`;
+        const items = SPORTS.filter(s => s.name.toLowerCase().includes(q));
+        contentEl.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${items.map(sp => {
+              const isFav = state.favs.sports.has(sp.id);
+              return `
+                <button onclick="toggleFavSport('${sp.id}', event)"
+                  class="m3-touch flex items-center justify-between p-4 rounded-2xl border transition ${
+                    isFav ? 'bg-amber-500/15 border-amber-500/50' : 'bg-m3-bgLight dark:bg-m3-surfaceHighDark border-m3-outlineLight dark:border-m3-outlineDark'
+                  }">
+                  <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-[24px]" style="color:${sp.color}">${sp.icon}</span>
+                    <span class="font-bold text-sm">${sp.name}</span>
+                  </div>
+                  <span class="material-symbols-outlined ${isFav ? 'filled text-amber-400' : 'text-slate-400'}">star</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
       } else if (state.favManagerTab === 'competitions') {
-        contentEl.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${COMPETITIONS.filter(c => c.name.toLowerCase().includes(q) || c.aliases.some(a => a.includes(q))).map(c => {
-          const active = state.favs.competitions.has(c.id);
-          return `<button onclick="toggleFavComp('${c.id}')" class="m3-touch p-3.5 rounded-2xl border flex items-center justify-between text-left ${active ? 'bg-amber-500/12 border-amber-500/50' : 'bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border-m3-outlineLight dark:border-m3-outlineDark'}">
-            <div><p class="font-bold text-sm">${c.name}</p><p class="text-[11px] text-slate-500">${getSport(c.sportId).name} • ${c.country}</p></div>
-            <span class="material-symbols-outlined ${active ? 'filled text-amber-400' : 'text-slate-400'}">star</span>
-          </button>`;
-        }).join('')}</div>`;
+        const items = COMPETITIONS.filter(c =>
+          c.name.toLowerCase().includes(q) ||
+          c.country.toLowerCase().includes(q) ||
+          c.aliases.some(a => a.includes(q))
+        );
+        contentEl.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${items.map(c => {
+              const isFav = state.favs.competitions.has(c.id);
+              const sp = getSport(c.sportId);
+              return `
+                <button onclick="toggleFavComp('${c.id}', event)"
+                  class="m3-touch flex items-center justify-between p-3.5 rounded-2xl border text-left transition ${
+                    isFav ? 'bg-amber-500/15 border-amber-500/50' : 'bg-m3-bgLight dark:bg-m3-surfaceHighDark border-m3-outlineLight dark:border-m3-outlineDark'
+                  }">
+                  <div class="min-w-0 pr-2">
+                    <p class="font-bold text-sm truncate">${c.name}</p>
+                    <p class="text-[11px] text-slate-500">${sp.name} • ${c.country}</p>
+                  </div>
+                  <span class="material-symbols-outlined shrink-0 ${isFav ? 'filled text-amber-400' : 'text-slate-400'}">star</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
       } else {
-        const list = Array.from(state.favs.teams.values()).filter(t => t.name.toLowerCase().includes(q));
-        contentEl.innerHTML = list.length === 0
-          ? `<p class="text-sm text-slate-500 text-center py-8">Cliquez sur « Suivre » dans n'importe quelle fiche de match pour ajouter un club ou une écurie ici.</p>`
-          : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${list.map(t => `
-              <button onclick="toggleFavTeam('${t.name.replace(/'/g, "\\'")}', '${t.logo}', '${t.sportId}')" class="m3-touch p-3.5 rounded-2xl border bg-amber-500/12 border-amber-500/50 flex items-center justify-between text-left">
-                <span class="font-bold text-sm truncate">${t.name}</span>
-                <span class="material-symbols-outlined filled text-amber-400">star</span>
-              </button>
-            `).join('')}</div>`;
+        const items = Array.from(state.favs.teams.values()).filter(t => t.name.toLowerCase().includes(q));
+        if (items.length === 0) {
+          contentEl.innerHTML = `<p class="text-sm text-slate-500 text-center py-8">Aucune équipe suivie. Cliquez sur « Suivre » dans la fiche d'un match pour ajouter un club ou une écurie.</p>`;
+        } else {
+          contentEl.innerHTML = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${items.map(t => `
+                <div class="flex items-center justify-between p-3.5 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark border border-amber-500/40">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    ${t.logo ? `<img src="${t.logo}" class="w-7 h-7 object-contain" onerror="this.style.display='none'" />` : `<span class="material-symbols-outlined text-amber-400">shield</span>`}
+                    <span class="font-bold text-sm truncate">${t.name}</span>
+                  </div>
+                  <button onclick="toggleFavTeam('${t.name.replace(/'/g, "\\'")}', '${t.logo || ''}', '${t.sportId || 'football'}', event)"
+                    class="w-8 h-8 rounded-full hover:bg-black/10 dark:hover:bg-white/10 flex items-center justify-center">
+                    <span class="material-symbols-outlined filled text-amber-400 text-[20px]">star</span>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }
       }
     }
 
     // -------------------------------------------------------------------------
-    // 14. CONTRÔLEURS & NAVIGATION
+    // 14. NAVIGATION, FILTRES ET CONTRÔLES DE DATE
     // -------------------------------------------------------------------------
-    function setView(viewId) {
-      state.activeView = viewId;
+    function setView(view) {
+      state.activeView = view;
       state.mobileDetailOpen = false;
-      const isCal = viewId === 'calendar';
+      const isCal = view === 'calendar';
       document.getElementById('view-master-detail').classList.toggle('hidden', isCal);
       document.getElementById('view-calendar').classList.toggle('hidden', !isCal);
       document.getElementById('view-calendar').classList.toggle('flex', isCal);
       document.getElementById('top-date-switcher').classList.toggle('hidden', isCal);
 
-      if (isCal) loadCalendarMonth();
-      else renderAll();
+      if (isCal) {
+        loadCalendarMonth();
+      } else {
+        const visible = getMasterEvents();
+        if (visible.length > 0 && !visible.some(e => e.id === state.selectedEventId)) {
+          selectEvent(visible[0].id, false);
+        }
+        renderAll();
+      }
     }
 
-    function setResultsSport(sid) { state.resultsSportFilter = sid; renderMasterPane(); }
+    function setResultsSport(sportId) { state.resultsSportFilter = sportId; renderMasterPane(); }
     function setFavChip(chip) { state.favFilterChip = chip; renderMasterPane(); }
-    function closeMobileDetail() { state.mobileDetailOpen = false; renderDetailPane(); }
     function setDetailTab(tab) { state.activeDetailTab = tab; renderDetailPane(); }
+    function closeMobileDetail() { state.mobileDetailOpen = false; renderDetailPane(); }
+
+    function clearSearchIfActive() {
+      if (!state.searchQuery) return;
+      state.searchQuery = '';
+      state.searchResults = [];
+      state.searchComps = [];
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search').classList.add('hidden');
+    }
 
     function shiftDate(delta) {
+      clearSearchIfActive();
       const [y, m, d] = state.activeDate.split('-').map(Number);
       const dt = new Date(y, m - 1, d + delta);
       state.activeDate = toIsoDate(dt);
@@ -1842,12 +1937,14 @@
     }
 
     function setToday() {
+      clearSearchIfActive();
       state.activeDate = TODAY_ISO;
       document.getElementById('date-picker').value = state.activeDate;
       if (state.activeView !== 'results') setView('results');
       loadDailyData(false);
     }
 
+    function setCalSport(sid) { state.calSport = sid; state.calComp = 'all'; state.calTeam = 'all'; loadCalendarMonth(); }
     function setCalComp(cid) { state.calComp = cid; state.calTeam = 'all'; loadCalendarMonth(); }
     function setCalTeam(t) { state.calTeam = t; renderCalendarView(); }
     function toggleCalFavOnly() { state.calFavOnly = !state.calFavOnly; renderCalendarView(); }
@@ -1860,8 +1957,23 @@
       loadCalendarMonth();
     }
     function openEventFromCalendar(evId) {
+      const ev = state.calEvents.find(e => e.id === evId);
+      clearSearchIfActive();
+      if (ev && ev.date) {
+        state.activeDate = ev.date;
+        state.resultsSportFilter = 'all';
+        // Injecte immédiatement les événements du calendrier de cette date dans state.events
+        const sameDay = state.calEvents.filter(e => e.date === ev.date);
+        const existingIds = new Set(state.events.map(e => e.id));
+        sameDay.forEach(item => {
+          if (!existingIds.has(item.id)) state.events.push(item);
+        });
+      }
+      state.selectedEventId = evId;
       setView('results');
       selectEvent(evId, true);
+      // Charge en arrière-plan les autres sports de cette date sans perdre la sélection
+      loadDailyData(false);
     }
 
     function renderAll() {
@@ -1894,6 +2006,7 @@
 
       document.getElementById('date-picker').addEventListener('change', (e) => {
         if (!e.target.value) return;
+        clearSearchIfActive();
         state.activeDate = e.target.value;
         if (state.activeView !== 'results') setView('results');
         loadDailyData(false);
