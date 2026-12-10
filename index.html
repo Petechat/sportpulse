@@ -61,12 +61,18 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .m3-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
     .m3-scroll::-webkit-scrollbar-track { background: transparent; }
-    .m3-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 999px; }
+    .m3-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+    .m3-scroll::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+    .m3-hscroll { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.4) transparent; }
+    .m3-hscroll::-webkit-scrollbar { height: 5px; }
+    .m3-hscroll::-webkit-scrollbar-track { background: transparent; }
+    .m3-hscroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 999px; }
     .m3-touch { transition: transform 120ms ease, background-color 150ms ease, border-color 150ms ease; }
     .m3-touch:active { transform: scale(0.97); }
     @keyframes liveDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.3); } }
     .animate-live-dot { animation: liveDot 1.5s infinite ease-in-out; }
     input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.6); cursor: pointer; }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   </style>
 </head>
 
@@ -118,7 +124,7 @@
           </button>
         </div>
 
-        <!-- Sélecteur de Date (visible sur Résultats / En direct) -->
+        <!-- Sélecteur de Date (visible sur Résultats / En direct / Favoris) -->
         <div id="date-controls" class="hidden sm:flex items-center gap-1 bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark rounded-full px-1.5 py-1 border border-m3-outlineLight dark:border-m3-outlineDark">
           <button onclick="shiftDate(-1)" class="m3-touch w-8 h-8 rounded-full hover:bg-slate-500/15 flex items-center justify-center" title="Jour précédent">
             <span class="material-symbols-outlined text-[18px]">chevron_left</span>
@@ -166,7 +172,7 @@
       <!-- VUE 2 : CALENDRIER MENSUEL MULTI-SPORTS -->
       <main id="view-calendar" class="hidden flex-1 overflow-y-auto m3-scroll p-4 sm:p-6 pb-24 md:pb-8 bg-m3-bgLight dark:bg-m3-bgDark"></main>
 
-      <!-- VUE 3 : ACTUS FR (Flux RSS regroupés + badges multi-sélection) -->
+      <!-- VUE 3 : ACTUS FR (Flux RSS regroupés + badges sur 1 ligne scrollable + miniatures) -->
       <main id="view-news" class="hidden flex-1 flex min-h-0 overflow-hidden bg-m3-bgLight dark:bg-m3-bgDark"></main>
 
       <!-- VUE 4 : AUTO HUB (Formule 1 OpenF1+Jolpica / FIA WEC / GT World Challenge) -->
@@ -177,7 +183,7 @@
   <!-- BARRE DE NAVIGATION BASSE (Mobile / Tablette portrait) -->
   <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 h-16 bg-m3-surfaceLight/95 dark:bg-m3-surfaceDark/95 backdrop-blur border-t border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-around px-1 z-30"></nav>
 
-  <!-- MODALE UNIVERSELLE (Gestion Favoris, Direct Gratuit, Clés API, Installation PWA) -->
+  <!-- MODALE UNIVERSELLE (Gestion Favoris, Clés API, Installation PWA) -->
   <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
     <div id="modal-box" class="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark shadow-2xl overflow-hidden"></div>
   </div>
@@ -190,18 +196,18 @@
     // 1. CATALOGUE DES SPORTS, COMPÉTITIONS & FLUX RSS
     // =========================================================================
     const SPORTS = [
-      { id: 'football',    name: 'Football',       icon: 'sports_soccer',      color: '#22C55E', tsdb: 'Soccer' },
-      { id: 'motorsport',  name: 'Sport Auto',     icon: 'sports_motorsports', color: '#EF4444', tsdb: 'Motorsport' },
-      { id: 'basketball',  name: 'Basket',         icon: 'sports_basketball',  color: '#F97316', tsdb: 'Basketball' },
-      { id: 'tennis',      name: 'Tennis',         icon: 'sports_tennis',      color: '#EAB308', tsdb: 'Tennis' },
-      { id: 'rugby',       name: 'Rugby',          icon: 'sports_rugby',       color: '#10B981', tsdb: 'Rugby' },
-      { id: 'tabletennis', name: 'Tennis de table',icon: 'sports_cricket',     color: '#EC4899', tsdb: 'Table Tennis' },
-      { id: 'swimming',    name: 'Natation',       icon: 'pool',               color: '#06B6D4', tsdb: 'Swimming' },
-      { id: 'volleyball',  name: 'Volley',         icon: 'sports_volleyball',  color: '#A855F7', tsdb: 'Volleyball' },
-      { id: 'handball',    name: 'Handball',       icon: 'sports_handball',    color: '#14B8A6', tsdb: 'Handball' },
-      { id: 'cycling',     name: 'Cyclisme',       icon: 'directions_bike',    color: '#F59E0B', tsdb: 'Cycling' },
-      { id: 'hockey',      name: 'Hockey',         icon: 'sports_hockey',      color: '#3B82F6', tsdb: 'Ice Hockey' },
-      { id: 'mma',         name: 'MMA / UFC',      icon: 'sports_mma',         color: '#DC2626', tsdb: 'Fighting' },
+      { id: 'football',    name: 'Football',        icon: 'sports_soccer',      color: '#22C55E', tsdb: 'Soccer' },
+      { id: 'motorsport',  name: 'Sport Auto',      icon: 'sports_motorsports', color: '#EF4444', tsdb: 'Motorsport' },
+      { id: 'basketball',  name: 'Basket',          icon: 'sports_basketball',  color: '#F97316', tsdb: 'Basketball' },
+      { id: 'tennis',      name: 'Tennis',          icon: 'sports_tennis',      color: '#EAB308', tsdb: 'Tennis' },
+      { id: 'rugby',       name: 'Rugby',           icon: 'sports_rugby',       color: '#10B981', tsdb: 'Rugby' },
+      { id: 'tabletennis', name: 'Tennis de table', icon: 'sports_cricket',     color: '#EC4899', tsdb: 'Table Tennis' },
+      { id: 'swimming',    name: 'Natation',        icon: 'pool',               color: '#06B6D4', tsdb: 'Swimming' },
+      { id: 'volleyball',  name: 'Volley',          icon: 'sports_volleyball',  color: '#A855F7', tsdb: 'Volleyball' },
+      { id: 'handball',    name: 'Handball',        icon: 'sports_handball',    color: '#14B8A6', tsdb: 'Handball' },
+      { id: 'cycling',     name: 'Cyclisme',        icon: 'directions_bike',    color: '#F59E0B', tsdb: 'Cycling' },
+      { id: 'hockey',      name: 'Hockey',          icon: 'sports_hockey',      color: '#3B82F6', tsdb: 'Ice Hockey' },
+      { id: 'mma',         name: 'MMA / UFC',       icon: 'sports_mma',         color: '#DC2626', tsdb: 'Fighting' },
     ];
 
     const COMPETITIONS = [
@@ -232,7 +238,7 @@
       { id: 'nba', name: 'NBA', sportId: 'basketball', source: 'espn', espnSport: 'basketball', espnLeague: 'nba', keywords: ['nba', 'basket', 'wembanyama', 'spurs', 'lakers'] },
       { id: 'atp', name: 'ATP Tour', sportId: 'tennis', source: 'espn', espnSport: 'tennis', espnLeague: 'atp', keywords: ['atp', 'tennis', 'sinner', 'alcaraz', 'djokovic'] },
       { id: 'wta', name: 'WTA Tour', sportId: 'tennis', source: 'espn', espnSport: 'tennis', espnLeague: 'wta', keywords: ['wta', 'tennis feminin', 'swiatek', 'sabalenka'] },
-      { id: 'top14', name: 'Top 14', sportId: 'rugby', source: 'espn', espnSport: 'rugby', espnLeague: '270559', keywords: ['top 14', 'rugby', 'toulouse', 'rochelle', 'ubbp'] },
+      { id: 'top14', name: 'Top 14', sportId: 'rugby', source: 'espn', espnSport: 'rugby', espnLeague: '270559', keywords: ['top 14', 'rugby', 'toulouse', 'rochelle', 'ubb'] },
       { id: 'championscup', name: 'Champions Cup Rugby', sportId: 'rugby', source: 'espn', espnSport: 'rugby', espnLeague: '271937', keywords: ['champions cup', 'rugby europe'] },
       { id: 'sixnations', name: 'Tournoi des 6 Nations', sportId: 'rugby', source: 'espn', espnSport: 'rugby', espnLeague: '180659', keywords: ['6 nations', 'six nations', 'xv de france'] },
       { id: 'nhl', name: 'NHL', sportId: 'hockey', source: 'espn', espnSport: 'hockey', espnLeague: 'nhl', keywords: ['nhl', 'hockey'] },
@@ -247,16 +253,16 @@
     ];
 
     const RSS_FEEDS = [
-      { id: 'lequipe_une',    name: "L'Équipe — Une",       sportId: 'football',    color: '#EF4444', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/' },
-      { id: 'lequipe_foot',   name: "L'Équipe — Foot",      sportId: 'football',    color: '#22C55E', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Football/' },
-      { id: 'endurancemag',   name: 'Endurance Mag FR',     sportId: 'motorsport',  color: '#F59E0B', url: 'https://endurancemag.fr/feed/' },
-      { id: 'motorsport_wec', name: 'Motorsport — WEC',     sportId: 'motorsport',  color: '#DC2626', url: 'https://fr.motorsport.com/rss/wec/news/' },
-      { id: 'sportscar365',   name: 'Sportscar365 (GT/IMSA)',sportId: 'motorsport', color: '#EA580C', url: 'https://sportscar365.com/feed/' },
-      { id: 'lequipe_auto',   name: "L'Équipe — Auto/F1",   sportId: 'motorsport',  color: '#E11D48', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Auto-Moto/' },
-      { id: 'lequipe_ping',   name: "L'Équipe — Ping-Pong", sportId: 'tabletennis', color: '#EC4899', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Tennis-de-table/' },
-      { id: 'lequipe_swim',   name: "L'Équipe — Natation",  sportId: 'swimming',    color: '#06B6D4', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Natation/' },
-      { id: 'lequipe_volley', name: "L'Équipe — Volley",    sportId: 'volleyball',  color: '#A855F7', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Volley-ball/' },
-      { id: 'lequipe_rugby',  name: "L'Équipe — Rugby",     sportId: 'rugby',       color: '#10B981', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Rugby/' },
+      { id: 'lequipe_une',    name: "L'Équipe — Une",        sportId: 'football',    color: '#EF4444', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/' },
+      { id: 'lequipe_foot',   name: "L'Équipe — Foot",       sportId: 'football',    color: '#22C55E', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Football/' },
+      { id: 'endurancemag',   name: 'Endurance Mag FR',      sportId: 'motorsport',  color: '#F59E0B', url: 'https://endurancemag.fr/feed/' },
+      { id: 'motorsport_wec', name: 'Motorsport — WEC',      sportId: 'motorsport',  color: '#DC2626', url: 'https://fr.motorsport.com/rss/wec/news/' },
+      { id: 'sportscar365',   name: 'Sportscar365 (GT/IMSA)',sportId: 'motorsport',  color: '#EA580C', url: 'https://sportscar365.com/feed/' },
+      { id: 'lequipe_auto',   name: "L'Équipe — Auto/F1",    sportId: 'motorsport',  color: '#E11D48', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Auto-Moto/' },
+      { id: 'lequipe_ping',   name: "L'Équipe — Ping-Pong",  sportId: 'tabletennis', color: '#EC4899', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Tennis-de-table/' },
+      { id: 'lequipe_swim',   name: "L'Équipe — Natation",   sportId: 'swimming',    color: '#06B6D4', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Natation/' },
+      { id: 'lequipe_volley', name: "L'Équipe — Volley",     sportId: 'volleyball',  color: '#A855F7', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Volley-ball/' },
+      { id: 'lequipe_rugby',  name: "L'Équipe — Rugby",      sportId: 'rugby',       color: '#10B981', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Rugby/' },
     ];
 
     const SEARCH_SYNONYMS = {
@@ -275,13 +281,13 @@
     };
 
     // =========================================================================
-    // 2. DONNÉES HUB SPORT AUTO (WEC 2026 & GT WORLD CHALLENGE FALLBACKS)
+    // 2. DONNÉES HUB SPORT AUTO (WEC 2026 & GT WORLD CHALLENGE)
     // =========================================================================
     const WEC_FALLBACK_2026 = {
       sourceLabel: 'Base FIA WEC 2026 (Connectez OpenWEC / WEC API pour le live timing)',
       calendar: [
         { round: 1, name: 'Qatar 1812 km', circuit: 'Lusail International Circuit', country: 'Qatar', date: '2026-03-28', duration: '10h', winner: 'Ferrari AF Corse #50' },
-        { round: 2, name: '6 Heures d\'Imola', circuit: 'Autodromo Enzo e Dino Ferrari', country: 'Italie', date: '2026-04-19', duration: '6h', winner: 'Ferrari AF Corse #51' },
+        { round: 2, name: "6 Heures d'Imola", circuit: 'Autodromo Enzo e Dino Ferrari', country: 'Italie', date: '2026-04-19', duration: '6h', winner: 'Ferrari AF Corse #51' },
         { round: 3, name: '6 Heures de Spa-Francorchamps', circuit: 'Circuit de Spa-Francorchamps', country: 'Belgique', date: '2026-05-09', duration: '6h', winner: 'Porsche Penske #6' },
         { round: 4, name: '24 Heures du Mans', circuit: 'Circuit de la Sarthe', country: 'France', date: '2026-06-13', duration: '24h (pts x2)', winner: 'Ferrari AF Corse #83' },
         { round: 5, name: '6 Heures de São Paulo', circuit: 'Interlagos', country: 'Brésil', date: '2026-07-12', duration: '6h', winner: 'Toyota Gazoo Racing #8' },
@@ -476,10 +482,11 @@
       searchResults: null,
       isSearching: false,
 
-      // Calendrier mensuel
+      // Calendrier mensuel + Panneau de filtres dépliable
       calYear: new Date().getFullYear(),
       calMonth: new Date().getMonth(),
       calSelectedDay: TODAY_ISO,
+      calFiltersOpen: false,
       calSportFilter: 'all',
       calCompFilter: 'all',
       calTeamFilter: '',
@@ -487,10 +494,11 @@
       calEventsCache: {},
       isLoadingCal: false,
 
-      // Actus FR (RSS multi-filtres)
+      // Actus FR (RSS multi-filtres sur 1 ligne + miniatures)
       newsItems: [],
       newsSelectedFeeds: new Set(), // vide = toutes les sources
       selectedNewsId: null,
+      newsMobileReaderOpen: false,
       isLoadingNews: false,
 
       // Hub Sport Auto (F1 / WEC / GTWC)
@@ -518,7 +526,7 @@
     };
 
     // =========================================================================
-    // 5. CONNECTEURS API RÉELS (ESPN, THESPORTSDB, OPENF1, JOLPICA, SCOREBAT, RSS)
+    // 5. CONNECTEURS API RÉELS (ESPN, THESPORTSDB, OPENF1, JOLPICA, SCOREBAT)
     // =========================================================================
     function parseEspnEvent(raw, comp, requestedDate = null) {
       // 1. Tennis (ATP / WTA) : découpage en matchs individuels avec scores set par set
@@ -654,7 +662,7 @@
         }];
       }
 
-      // 3. Sports d'équipe / Standard (Football, Basket, Rugby, Hockey, MMA)
+      // 3. Sports d'équipe / Standard
       const competition = raw.competitions?.[0] || {};
       const competitors = competition.competitors || [];
       const homeRaw = competitors.find(c => c.homeAway === 'home') || competitors[0] || {};
@@ -827,8 +835,6 @@
         if (r.status === 'fulfilled' && Array.isArray(r.value)) {
           r.value.forEach(ev => {
             state.eventsIndex.set(ev.id, ev);
-            // Pour ESPN sur une date exacte, on garde les matchs demandés (même décalés par le fuseau horaire)
-            // Pour TSDB, on filtre sur la date choisie (ou on les garde accessibles dans l'index)
             if (ev.source === 'espn' || ev.date === dateIso) {
               allEvents.push(ev);
             }
@@ -849,33 +855,26 @@
     async function fetchStandings(comp) {
       if (state.standingsCache[comp.id]) return state.standingsCache[comp.id];
 
-      // Cas spécial Formule 1 -> Jolpica-F1 officiel
       if (comp.id === 'f1') {
         try {
-          const [drvR, conR] = await Promise.allSettled([
-            fetch('https://api.jolpi.ca/ergast/f1/current/driverStandings.json').then(r => r.json()),
-            fetch('https://api.jolpi.ca/ergast/f1/current/constructorStandings.json').then(r => r.json()),
-          ]);
+          const drvR = await fetch('https://api.jolpi.ca/ergast/f1/current/driverStandings.json').then(r => r.json());
           const rows = [];
-          if (drvR.status === 'fulfilled') {
-            const list = drvR.value?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings || [];
-            list.forEach(d => rows.push({
-              rank: d.position,
-              name: `${d.Driver.givenName} ${d.Driver.familyName}`,
-              sub: d.Constructors?.[0]?.name || '',
-              logo: '',
-              played: d.wins + ' vic.',
-              diff: '-',
-              pts: d.points,
-            }));
-          }
+          const list = drvR?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings || [];
+          list.forEach(d => rows.push({
+            rank: d.position,
+            name: `${d.Driver.givenName} ${d.Driver.familyName}`,
+            sub: d.Constructors?.[0]?.name || '',
+            logo: '',
+            played: d.wins + ' vic.',
+            diff: '-',
+            pts: d.points,
+          }));
           const result = { title: 'Championnat Pilotes F1 (Jolpica-F1)', rows };
           state.standingsCache[comp.id] = result;
           return result;
         } catch (e) {}
       }
 
-      // Cas ESPN Standings
       if (comp.source === 'espn') {
         try {
           const url = `https://site.api.espn.com/apis/v2/sports/${comp.espnSport}/${comp.espnLeague}/standings`;
@@ -902,7 +901,6 @@
         } catch (e) {}
       }
 
-      // Cas WEC / GTWC fallback
       if (comp.id === 'wec') {
         const result = {
           title: 'FIA WEC 2026 — Hypercar',
@@ -912,7 +910,6 @@
         return result;
       }
 
-      // Cas TheSportsDB lookuptable
       if (comp.tsdbId) {
         try {
           const res = await fetch(`https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=${comp.tsdbId}`);
@@ -943,8 +940,7 @@
         renderDetailPane();
         return;
       }
-      const detail = { loading: true, stats: [], events: [], standings: null, scoreBat: null, openF1: null };
-      state.detailCache[ev.id] = detail;
+      state.detailCache[ev.id] = { loading: true, stats: [], events: [], standings: null, scoreBat: null, openF1: null };
       renderDetailPane();
 
       const comp = getComp(ev.compId);
@@ -1049,7 +1045,6 @@
         { id: 'favorites', label: 'Favoris',    icon: 'star',               badge: favCount > 0 ? favCount : null, badgeColor: 'bg-amber-500' },
       ];
 
-      // Rail gauche (Tablette / Desktop)
       const rail = document.getElementById('nav-rail-items');
       let railHtml = mainItems.map(item => {
         const active = state.view === item.id;
@@ -1085,7 +1080,6 @@
       }
       rail.innerHTML = railHtml;
 
-      // Barre mobile basse
       const bottomNav = document.getElementById('mobile-bottom-nav');
       bottomNav.innerHTML = mainItems.map(item => {
         const active = state.view === item.id;
@@ -1099,7 +1093,7 @@
     }
 
     // =========================================================================
-    // 7. RENDU VOLET GAUCHE (MASTER PANE — EN-TÊTES PLIABLES & CARTES ADAPTÉES)
+    // 7. VOLET GAUCHE (MASTER PANE — EN-TÊTES PLIABLES & CARTES ADAPTÉES)
     // =========================================================================
     function isEventFavorite(ev) {
       if (state.favs.sports.includes(ev.sportId)) return true;
@@ -1116,7 +1110,6 @@
       const header = document.getElementById('master-header');
       const list = document.getElementById('master-list');
 
-      // Mode Recherche Intelligente active
       if (state.searchQuery.trim().length > 0) {
         renderSearchResultsPane(header, list);
         return;
@@ -1142,7 +1135,6 @@
         filtered = allEvents.filter(e => e.sportId === state.resultsSportFilter);
       }
 
-      // Regroupement par compétition
       const groupsMap = new Map();
       filtered.forEach(ev => {
         if (!groupsMap.has(ev.compId)) groupsMap.set(ev.compId, { comp: getComp(ev.compId), events: [] });
@@ -1151,7 +1143,6 @@
       const groups = Array.from(groupsMap.values());
       const allCollapsed = groups.length > 0 && groups.every(g => state.collapsedComps.has(g.comp.id));
 
-      // Construction du header Master
       const viewTitle = state.view === 'live' ? 'En direct maintenant'
         : state.view === 'favorites' ? 'Mes Favoris'
         : `Résultats • ${formatDateFr(state.selectedDate)}`;
@@ -1159,7 +1150,7 @@
       let chipsHtml = '';
       if (state.view === 'results') {
         chipsHtml = `
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <div class="flex items-center gap-1.5 overflow-x-auto m3-hscroll pb-1">
             <button onclick="setResultsSport('all')" class="m3-touch shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition ${
               state.resultsSportFilter === 'all' ? 'bg-blue-600 text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300'
             }">Tous (${allEvents.length})</button>
@@ -1179,7 +1170,7 @@
         `;
       } else if (state.view === 'favorites') {
         chipsHtml = `
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <div class="flex items-center gap-1.5 overflow-x-auto m3-hscroll pb-1">
             ${[['all', 'Tout'], ['sports', `Sports (${state.favs.sports.length})`], ['comps', `Compétitions (${state.favs.comps.length})`], ['teams', `Clubs/Écuries (${state.favs.teams.length})`]].map(([k, lbl]) => `
               <button onclick="setFavChip('${k}')" class="m3-touch shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition ${
                 state.favSubFilter === k ? 'bg-amber-500 text-slate-950' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300'
@@ -1443,7 +1434,6 @@
           fetch(`https://www.thesportsdb.com/api/v1/json/3/searchplayers.php?p=${encodeURIComponent(q)}`).then(r => r.json()).catch(() => ({})),
         ];
 
-        // Si une compétition précise matche (ex: Ligue 2, WEC 2026, Ligue 3), charger ses matchs récents
         if (matchedComps.length > 0) {
           const topComp = matchedComps[0];
           if (topComp.source === 'espn') {
@@ -1577,13 +1567,12 @@
     function renderDetailPane() {
       const container = document.getElementById('detail-content');
 
-      // Mode Vue Compétition (Classement direct depuis recherche ou en-tête)
       if (state.selectedCompOverview) {
         const comp = getComp(state.selectedCompOverview);
         const st = state.standingsCache[comp.id];
         container.innerHTML = `
           <div class="p-5 sm:p-6 space-y-5 max-w-3xl mx-auto w-full">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <button onclick="closeCompOverview()" class="md:hidden px-3 py-1.5 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-xs font-bold flex items-center gap-1">
                 <span class="material-symbols-outlined text-[16px]">arrow_back</span>Retour
               </button>
@@ -1619,7 +1608,6 @@
       const awayFav = state.favs.teams.some(t => normalizeText(t.name) === normalizeText(ev.away.name));
       const compFav = state.favs.comps.includes(ev.compId);
 
-      // En-tête du tableau d'affichage adapté au sport
       let scoreboardHtml = '';
       if (ev.displayType === 'race') {
         scoreboardHtml = `
@@ -1697,19 +1685,13 @@
         `;
       }
 
-      // Contenu de l'onglet actif
       let tabContent = '';
-      if (state.detailTab === 'summary') {
-        tabContent = renderDetailSummary(ev, detail);
-      } else if (state.detailTab === 'stats') {
-        tabContent = renderDetailStats(ev, detail);
-      } else {
-        tabContent = renderStandingsTable(detail.standings, ev);
-      }
+      if (state.detailTab === 'summary') tabContent = renderDetailSummary(ev, detail);
+      else if (state.detailTab === 'stats') tabContent = renderDetailStats(ev, detail);
+      else tabContent = renderStandingsTable(detail.standings, ev);
 
       container.innerHTML = `
         <div class="p-4 sm:p-6 space-y-5 max-w-3xl mx-auto w-full">
-          <!-- En-tête détail -->
           <div class="flex items-start justify-between gap-2">
             <div class="space-y-1">
               <button onclick="closeMobileDetail()" class="md:hidden mb-2 px-3 py-1.5 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-xs font-bold inline-flex items-center gap-1">
@@ -1728,7 +1710,6 @@
 
           ${scoreboardHtml}
 
-          <!-- Bouton Direct Gratuit si disponible -->
           ${ev.freeStream ? `
             <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30">
               <div class="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">
@@ -1739,7 +1720,6 @@
             </div>
           ` : ''}
 
-          <!-- Onglets Material 3 -->
           <div class="grid grid-cols-3 p-1 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">
             ${[['summary', 'Résumé & Vidéos', 'play_circle'], ['stats', 'Statistiques', 'bar_chart'], ['standings', 'Classement', 'leaderboard']].map(([id, lbl, ic]) => `
               <button onclick="setDetailTab('${id}')" class="m3-touch py-2 px-2 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition ${
@@ -1751,7 +1731,6 @@
             `).join('')}
           </div>
 
-          <!-- Corps de l'onglet -->
           <div>${tabContent}</div>
         </div>
       `;
@@ -1760,7 +1739,6 @@
     function renderDetailSummary(ev, detail) {
       let html = `<div class="space-y-4">`;
 
-      // Classement complet de la course pour Sport Auto
       if (ev.displayType === 'race' && ev.raceResults?.length) {
         html += `
           <div class="rounded-2xl border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden bg-m3-bgLight dark:bg-m3-surfaceHighDark/50">
@@ -1781,7 +1759,6 @@
         `;
       }
 
-      // Météo piste OpenF1
       if (detail.openF1?.weather) {
         const w = detail.openF1.weather;
         html += `
@@ -1795,7 +1772,6 @@
         `;
       }
 
-      // ScoreBat Highlights officiel
       if (detail.scoreBat?.videos?.[0]?.embed) {
         html += `
           <div class="rounded-2xl overflow-hidden border border-m3-outlineLight dark:border-m3-outlineDark bg-m3-bgLight dark:bg-m3-surfaceHighDark">
@@ -1807,7 +1783,6 @@
         `;
       }
 
-      // Faits marquants ESPN
       if (detail.events && detail.events.length > 0) {
         html += `
           <div class="rounded-2xl border border-m3-outlineLight dark:border-m3-outlineDark bg-m3-bgLight dark:bg-m3-surfaceHighDark/50 overflow-hidden">
@@ -1828,7 +1803,6 @@
         html += `<div class="p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border border-m3-outlineLight dark:border-m3-outlineDark text-xs leading-relaxed text-slate-600 dark:text-slate-300">${escapeHtml(ev.description)}</div>`;
       }
 
-      // Liens Vidéos & Replays YouTube
       const ytQuery = encodeURIComponent(`${ev.title || `${ev.home.name} ${ev.away.name}`} ${getComp(ev.compId).name} highlights résumé`);
       html += `
         <div class="p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border border-m3-outlineLight dark:border-m3-outlineDark flex flex-wrap items-center justify-between gap-3">
@@ -1935,7 +1909,7 @@
     }
 
     // =========================================================================
-    // 10. VUE CALENDRIER MENSUEL (2 QUINZAINES ESPN + FILTRES MULTI-CRITÈRES)
+    // 10. VUE CALENDRIER MENSUEL (FILTRES DANS UN ÉLÉMENT DÉPLIABLE)
     // =========================================================================
     async function loadCalendarMonth(force = false) {
       const key = `${state.calYear}-${String(state.calMonth + 1).padStart(2, '0')}`;
@@ -1974,7 +1948,6 @@
         }
       });
 
-      // Ajouter aussi les manches WEC & GTWC du mois si présentes
       WEC_FALLBACK_2026.calendar.forEach(r => {
         if (r.date.startsWith(key)) {
           const ev = {
@@ -1990,8 +1963,31 @@
         }
       });
 
+      GTWC_FALLBACK_2026.calendar.forEach(r => {
+        if (r.date.startsWith(key)) {
+          const ev = {
+            id: `gtwc-cal-${r.round}`, source: 'local', displayType: 'event', sportId: 'motorsport', compId: 'gtwc',
+            date: r.date, time: '15:00', status: r.date < TODAY_ISO ? 'finished' : 'upcoming', clock: r.cup,
+            periodSummary: `Manche ${r.round} (${r.cup})`, venue: r.circuit, title: r.name,
+            home: { name: r.name, short: 'GT3', logo: '', color: '#F59E0B', score: '-' },
+            away: { name: r.winner || '', short: '', logo: '', color: '#334155', score: '-' },
+            freeStream: getComp('gtwc').freeStream,
+          };
+          map.set(ev.id, ev);
+          state.eventsIndex.set(ev.id, ev);
+        }
+      });
+
       state.calEventsCache[key] = Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
       state.isLoadingCal = false;
+      renderCalendarView();
+    }
+
+    function resetCalendarFilters() {
+      state.calSportFilter = 'all';
+      state.calCompFilter = 'all';
+      state.calTeamFilter = '';
+      state.calOnlyFavs = false;
       renderCalendarView();
     }
 
@@ -2000,6 +1996,12 @@
       const key = `${state.calYear}-${String(state.calMonth + 1).padStart(2, '0')}`;
       const monthEvents = state.calEventsCache[key] || [];
       const monthLabel = new Date(state.calYear, state.calMonth, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+
+      const activeFilterCount =
+        (state.calSportFilter !== 'all' ? 1 : 0) +
+        (state.calCompFilter !== 'all' ? 1 : 0) +
+        (state.calTeamFilter.trim() ? 1 : 0) +
+        (state.calOnlyFavs ? 1 : 0);
 
       const filtered = monthEvents.filter(ev => {
         if (state.calSportFilter !== 'all' && ev.sportId !== state.calSportFilter) return false;
@@ -2013,14 +2015,13 @@
         return true;
       });
 
-      // Indexation par jour
       const byDay = {};
       filtered.forEach(ev => {
         if (!byDay[ev.date]) byDay[ev.date] = [];
         byDay[ev.date].push(ev);
       });
 
-      const firstDayWeek = (new Date(state.calYear, state.calMonth, 1).getDay() + 6) % 7; // Lundi=0
+      const firstDayWeek = (new Date(state.calYear, state.calMonth, 1).getDay() + 6) % 7;
       const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
 
       let cellsHtml = '';
@@ -2051,32 +2052,58 @@
       const compsForSelect = state.calSportFilter === 'all' ? COMPETITIONS : COMPETITIONS.filter(c => c.sportId === state.calSportFilter);
 
       container.innerHTML = `
-        <div class="max-w-6xl mx-auto space-y-5">
-          <!-- Barre de titre & filtres -->
-          <div class="p-4 sm:p-5 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="max-w-6xl mx-auto space-y-4">
+          <!-- En-tête Calendrier + Panneau de filtres dépliable -->
+          <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden">
+            <div class="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-2">
                 <button onclick="shiftCalMonth(-1)" class="m3-touch w-9 h-9 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark flex items-center justify-center"><span class="material-symbols-outlined">chevron_left</span></button>
-                <h1 class="text-lg sm:text-xl font-black capitalize min-w-[180px] text-center">${monthLabel}</h1>
+                <h1 class="text-lg sm:text-xl font-black capitalize min-w-[175px] text-center">${monthLabel}</h1>
                 <button onclick="shiftCalMonth(1)" class="m3-touch w-9 h-9 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark flex items-center justify-center"><span class="material-symbols-outlined">chevron_right</span></button>
               </div>
-              <span class="text-xs font-bold text-slate-500">${state.isLoadingCal ? 'Chargement des compétitions...' : `${filtered.length} événement(s) ce mois`}</span>
+
+              <div class="flex items-center gap-2.5">
+                <span class="text-xs font-bold text-slate-500 hidden sm:inline">${state.isLoadingCal ? 'Chargement...' : `${filtered.length} événement(s)`}</span>
+                <!-- Bouton dépliable des filtres -->
+                <button onclick="state.calFiltersOpen=!state.calFiltersOpen; renderCalendarView();" class="m3-touch px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 border transition ${
+                  state.calFiltersOpen || activeFilterCount > 0
+                    ? 'bg-blue-600/15 text-blue-600 dark:text-blue-400 border-blue-500/40'
+                    : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border-m3-outlineLight dark:border-m3-outlineDark'
+                }">
+                  <span class="material-symbols-outlined text-[17px]">tune</span>
+                  <span>Filtres</span>
+                  ${activeFilterCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-blue-600 text-white text-[10px] font-black">${activeFilterCount}</span>` : ''}
+                  <span class="material-symbols-outlined text-[18px] transition-transform ${state.calFiltersOpen ? 'rotate-180' : ''}">expand_more</span>
+                </button>
+              </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-              <select onchange="state.calSportFilter=this.value; state.calCompFilter='all'; renderCalendarView();" class="px-3 py-2 rounded-xl text-xs font-bold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">
-                <option value="all" ${state.calSportFilter === 'all' ? 'selected' : ''}>Tous les sports</option>
-                ${SPORTS.map(s => `<option value="${s.id}" ${state.calSportFilter === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
-              </select>
-              <select onchange="state.calCompFilter=this.value; renderCalendarView();" class="px-3 py-2 rounded-xl text-xs font-bold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">
-                <option value="all" ${state.calCompFilter === 'all' ? 'selected' : ''}>Toutes les compétitions</option>
-                ${compsForSelect.map(c => `<option value="${c.id}" ${state.calCompFilter === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
-              </select>
-              <input type="text" value="${escapeHtml(state.calTeamFilter)}" oninput="state.calTeamFilter=this.value; renderCalendarView();" placeholder="Filtrer club / écurie..." class="px-3 py-2 rounded-xl text-xs font-semibold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark focus:outline-none focus:border-blue-500" />
-              <button onclick="state.calOnlyFavs=!state.calOnlyFavs; renderCalendarView();" class="m3-touch px-3 py-2 rounded-xl text-xs font-bold border transition ${
-                state.calOnlyFavs ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border-m3-outlineLight dark:border-m3-outlineDark'
-              }">★ Mes favoris uniquement</button>
-            </div>
+            <!-- Panneau déplié des filtres -->
+            ${state.calFiltersOpen ? `
+              <div class="px-4 sm:px-5 pb-4 pt-3 border-t border-m3-outlineLight dark:border-m3-outlineDark bg-m3-bgLight/50 dark:bg-m3-bgDark/40 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  <select onchange="state.calSportFilter=this.value; state.calCompFilter='all'; renderCalendarView();" class="px-3 py-2.5 rounded-2xl text-xs font-bold bg-m3-surfaceLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">
+                    <option value="all" ${state.calSportFilter === 'all' ? 'selected' : ''}>Tous les sports</option>
+                    ${SPORTS.map(s => `<option value="${s.id}" ${state.calSportFilter === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
+                  </select>
+                  <select onchange="state.calCompFilter=this.value; renderCalendarView();" class="px-3 py-2.5 rounded-2xl text-xs font-bold bg-m3-surfaceLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">
+                    <option value="all" ${state.calCompFilter === 'all' ? 'selected' : ''}>Toutes les compétitions</option>
+                    ${compsForSelect.map(c => `<option value="${c.id}" ${state.calCompFilter === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                  </select>
+                  <input type="text" value="${escapeHtml(state.calTeamFilter)}" oninput="state.calTeamFilter=this.value; renderCalendarView();" placeholder="Filtrer club / écurie..." class="px-3.5 py-2.5 rounded-2xl text-xs font-semibold bg-m3-surfaceLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark focus:outline-none focus:border-blue-500" />
+                  <button onclick="state.calOnlyFavs=!state.calOnlyFavs; renderCalendarView();" class="m3-touch px-3 py-2.5 rounded-2xl text-xs font-bold border transition ${
+                    state.calOnlyFavs ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-m3-surfaceLight dark:bg-m3-surfaceHighDark border-m3-outlineLight dark:border-m3-outlineDark'
+                  }">★ Mes favoris uniquement</button>
+                </div>
+                ${activeFilterCount > 0 ? `
+                  <div class="flex justify-end">
+                    <button onclick="resetCalendarFilters()" class="text-xs font-bold text-red-500 hover:underline flex items-center gap-1">
+                      <span class="material-symbols-outlined text-[15px]">restart_alt</span>Réinitialiser les filtres
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -2095,7 +2122,7 @@
                 <span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 text-[11px] font-extrabold">${dayAgenda.length}</span>
               </div>
               ${dayAgenda.length === 0 ? `<p class="py-8 text-center text-xs text-slate-500">Aucun événement filtré ce jour.</p>` : `
-                <div class="space-y-2 max-h-[500px] overflow-y-auto m3-scroll pr-1">
+                <div class="space-y-2 max-h-[520px] overflow-y-auto m3-scroll pr-1">
                   ${dayAgenda.map(ev => {
                     const sp = getSport(ev.sportId);
                     return `
@@ -2117,8 +2144,14 @@
     }
 
     // =========================================================================
-    // 11. VUE ACTUS FR (TOUS LES FLUX RSS REGROUPÉS + BADGES MULTI-SÉLECTION)
+    // 11. VUE ACTUS FR (BADGES SUR 1 LIGNE SCROLLABLE + MINIATURES SUR LES CARDS)
     // =========================================================================
+    function extractImgFromHtml(rawHtml) {
+      if (!rawHtml) return '';
+      const match = String(rawHtml).match(/<img[^>]+src=["']([^"']+)["']/i);
+      return match && match[1] ? match[1] : '';
+    }
+
     async function fetchSingleRss(feed) {
       // 1. Essai rss2json
       try {
@@ -2126,18 +2159,23 @@
         if (res.ok) {
           const data = await res.json();
           if (data.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
-            return data.items.slice(0, 12).map((it, i) => ({
-              id: `${feed.id}-${i}-${(it.link || '').slice(-8)}`,
-              feedId: feed.id,
-              feedName: feed.name,
-              color: feed.color,
-              title: it.title || 'Sans titre',
-              link: it.link || '#',
-              pubDate: it.pubDate || '',
-              ts: it.pubDate ? new Date(it.pubDate).getTime() || 0 : 0,
-              desc: String(it.description || it.content || '').replace(/<[^>]*>/g, '').trim(),
-              img: it.thumbnail || it.enclosure?.link || '',
-            }));
+            return data.items.slice(0, 12).map((it, i) => {
+              const rawContent = it.content || it.description || '';
+              const imgUrl = it.thumbnail || it.enclosure?.link || extractImgFromHtml(rawContent);
+              return {
+                id: `${feed.id}-${i}-${(it.link || '').slice(-8)}`,
+                feedId: feed.id,
+                feedName: feed.name,
+                sportId: feed.sportId,
+                color: feed.color,
+                title: it.title || 'Sans titre',
+                link: it.link || '#',
+                pubDate: it.pubDate || '',
+                ts: it.pubDate ? new Date(it.pubDate).getTime() || 0 : 0,
+                desc: String(rawContent).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(),
+                img: imgUrl || '',
+              };
+            });
           }
         }
       } catch (e) {}
@@ -2151,18 +2189,23 @@
           const nodes = Array.from(doc.querySelectorAll('item')).slice(0, 10);
           return nodes.map((n, i) => {
             const pub = n.querySelector('pubDate')?.textContent || '';
+            const rawDesc = n.querySelector('description')?.textContent || '';
             const enc = n.querySelector('enclosure')?.getAttribute('url') || '';
+            const mediaContent = n.getElementsByTagName('media:content')[0]?.getAttribute('url')
+              || n.getElementsByTagName('media:thumbnail')[0]?.getAttribute('url') || '';
+            const imgUrl = enc || mediaContent || extractImgFromHtml(rawDesc);
             return {
               id: `${feed.id}-xml-${i}`,
               feedId: feed.id,
               feedName: feed.name,
+              sportId: feed.sportId,
               color: feed.color,
               title: n.querySelector('title')?.textContent || 'Article',
               link: n.querySelector('link')?.textContent || '#',
               pubDate: pub,
               ts: pub ? new Date(pub).getTime() || 0 : 0,
-              desc: (n.querySelector('description')?.textContent || '').replace(/<[^>]*>/g, '').trim(),
-              img: enc,
+              desc: rawDesc.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(),
+              img: imgUrl || '',
             };
           });
         }
@@ -2201,9 +2244,35 @@
       renderNewsView();
     }
 
+    function selectNewsArticle(id) {
+      state.selectedNewsId = id;
+      if (window.innerWidth < 768) state.newsMobileReaderOpen = true;
+      renderNewsView();
+    }
+
     function openNewsFeedDirect(feedId) {
       state.newsSelectedFeeds = new Set([feedId]);
       setView('news');
+    }
+
+    function renderNewsThumb(article) {
+      const sp = getSport(article.sportId);
+      if (article.img) {
+        return `
+          <div class="relative w-24 h-20 rounded-2xl overflow-hidden shrink-0 bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight/40 dark:border-m3-outlineDark/40">
+            <img src="${escapeHtml(article.img)}" alt="" class="w-full h-full object-cover" onerror="handleImgError(this)" />
+            <div style="display:none;background:linear-gradient(135deg, ${article.color}33, ${article.color}11)" class="w-full h-full items-center justify-center">
+              <span class="material-symbols-outlined text-[28px]" style="color:${article.color}">${sp.icon}</span>
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div style="background:linear-gradient(135deg, ${article.color}2e, ${article.color}10)" class="w-24 h-20 rounded-2xl shrink-0 flex flex-col items-center justify-center gap-1 border border-m3-outlineLight/40 dark:border-m3-outlineDark/40">
+          <span class="material-symbols-outlined text-[26px]" style="color:${article.color}">${sp.icon}</span>
+          <span class="text-[9px] font-black uppercase tracking-wider px-1.5 truncate max-w-[84px]" style="color:${article.color}">${escapeHtml(sp.name)}</span>
+        </div>
+      `;
     }
 
     function renderNewsView() {
@@ -2215,70 +2284,129 @@
       const selectedArticle = filtered.find(a => a.id === state.selectedNewsId) || filtered[0] || null;
       if (selectedArticle) state.selectedNewsId = selectedArticle.id;
 
+      // Barre de badges sur UNE SEULE LIGNE avec scrollbar horizontale
       const badgesHtml = `
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <button onclick="toggleNewsFeedFilter('all')" class="m3-touch px-3 py-1.5 rounded-full text-xs font-bold transition ${
-            state.newsSelectedFeeds.size === 0 ? 'bg-blue-600 text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300'
+        <div class="flex items-center gap-2 overflow-x-auto m3-hscroll pb-1.5 flex-nowrap">
+          <button onclick="toggleNewsFeedFilter('all')" class="m3-touch shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+            state.newsSelectedFeeds.size === 0
+              ? 'bg-blue-600 text-white shadow-sm'
+              : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300'
           }">Toutes (${state.newsItems.length})</button>
           ${RSS_FEEDS.map(f => {
             const active = state.newsSelectedFeeds.has(f.id);
             const cnt = state.newsItems.filter(i => i.feedId === f.id).length;
             return `
-              <button onclick="toggleNewsFeedFilter('${f.id}')" class="m3-touch px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition border ${
-                active ? 'text-white border-transparent shadow-sm' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark text-slate-600 dark:text-slate-300'
+              <button onclick="toggleNewsFeedFilter('${f.id}')" class="m3-touch shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition border ${
+                active
+                  ? 'text-white border-transparent shadow-sm'
+                  : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark text-slate-600 dark:text-slate-300 hover:border-blue-500/40'
               }" style="${active ? `background:${f.color}` : ''}">
-                <span class="w-2 h-2 rounded-full" style="background:${active ? '#fff' : f.color}"></span>
-                ${escapeHtml(f.name)} (${cnt})
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${active ? '#fff' : f.color}"></span>
+                <span>${escapeHtml(f.name)}</span>
+                <span class="opacity-75 text-[11px]">(${cnt})</span>
               </button>
             `;
           }).join('')}
         </div>
       `;
 
+      const showMobileReader = state.newsMobileReaderOpen && selectedArticle;
+
       container.innerHTML = `
         <div class="flex-1 flex flex-col min-h-0 w-full">
-          <div class="shrink-0 p-3.5 border-b border-m3-outlineLight dark:border-m3-outlineDark bg-m3-surfaceLight dark:bg-m3-surfaceDark space-y-2.5">
-            <div class="flex items-center justify-between">
-              <h1 class="font-black text-base">Actus Sportives FR &amp; Endurance</h1>
-              <button onclick="loadAllRssFeeds(true)" class="px-3 py-1.5 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-xs font-bold">Actualiser</button>
+          <!-- En-tête Actus FR -->
+          <div class="shrink-0 px-4 pt-3.5 pb-2 border-b border-m3-outlineLight dark:border-m3-outlineDark bg-m3-surfaceLight dark:bg-m3-surfaceDark space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-blue-500 text-[22px]">newspaper</span>
+                <h1 class="font-black text-base sm:text-lg">Actus Sportives FR &amp; Endurance</h1>
+                <span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400 text-[11px] font-extrabold">${filtered.length}</span>
+              </div>
+              <button onclick="loadAllRssFeeds(true)" class="m3-touch px-3 py-1.5 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark hover:bg-blue-500/15 text-xs font-bold flex items-center gap-1">
+                <span class="material-symbols-outlined text-[15px]">refresh</span>Actualiser
+              </button>
             </div>
             ${badgesHtml}
           </div>
 
+          <!-- Corps Master-Detail Actus -->
           <div class="flex-1 flex min-h-0 overflow-hidden">
-            <!-- Liste articles -->
-            <div class="w-full md:w-[420px] shrink-0 overflow-y-auto m3-scroll p-3 space-y-2.5 border-r border-m3-outlineLight dark:border-m3-outlineDark pb-20 md:pb-6">
-              ${state.isLoadingNews ? `<p class="py-12 text-center text-xs text-slate-500 animate-pulse">Chargement de tous les flux RSS...</p>` :
-                filtered.length === 0 ? `<p class="py-12 text-center text-xs text-slate-500">Aucun article chargé pour ces sources.</p>` :
-                filtered.map(a => `
-                  <div onclick="state.selectedNewsId='${escapeJsStr(a.id)}'; renderNewsView();" class="m3-touch cursor-pointer p-3.5 rounded-2xl border transition ${
-                    selectedArticle && selectedArticle.id === a.id
-                      ? 'bg-blue-600/10 border-blue-500'
-                      : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500/40'
+            <!-- Liste des cartes avec miniatures -->
+            <div class="${showMobileReader ? 'hidden md:block' : 'block'} w-full md:w-[440px] lg:w-[470px] shrink-0 overflow-y-auto m3-scroll p-3 space-y-2.5 border-r border-m3-outlineLight dark:border-m3-outlineDark pb-20 md:pb-6">
+              ${state.isLoadingNews ? `
+                <div class="py-14 text-center space-y-3">
+                  <span class="material-symbols-outlined text-[36px] text-blue-500 animate-spin">progress_activity</span>
+                  <p class="text-xs font-semibold text-slate-500">Chargement de tous les flux d'actualités...</p>
+                </div>
+              ` : filtered.length === 0 ? `
+                <div class="p-8 text-center text-xs text-slate-500 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark">
+                  Aucun article disponible pour cette sélection. Cliquez sur <strong>Toutes</strong> ou <strong>Actualiser</strong>.
+                </div>
+              ` : filtered.map(a => {
+                const isSelected = selectedArticle && selectedArticle.id === a.id;
+                const dateFmt = a.ts ? new Date(a.ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+                return `
+                  <div onclick="selectNewsArticle('${escapeJsStr(a.id)}')" class="m3-touch cursor-pointer p-3 rounded-3xl border flex items-center gap-3 transition ${
+                    isSelected
+                      ? 'bg-m3-primaryContainerLight/40 dark:bg-m3-primaryContainerDark/35 border-m3-primaryLight dark:border-m3-primaryDark shadow-md'
+                      : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500/50'
                   }">
-                    <div class="flex items-center justify-between text-[10px] font-bold mb-1">
-                      <span style="color:${a.color}">${escapeHtml(a.feedName)}</span>
-                      <span class="text-slate-400">${a.ts ? new Date(a.ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</span>
+                    ${renderNewsThumb(a)}
+                    <div class="flex-1 min-w-0 space-y-1">
+                      <div class="flex items-center justify-between gap-2 text-[10px] font-extrabold">
+                        <span class="px-2 py-0.5 rounded-full text-white truncate max-w-[155px]" style="background:${a.color}">${escapeHtml(a.feedName)}</span>
+                        <span class="text-slate-400 shrink-0">${escapeHtml(dateFmt)}</span>
+                      </div>
+                      <p class="font-bold text-sm leading-snug line-clamp-2">${escapeHtml(a.title)}</p>
+                      ${a.desc ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(a.desc)}</p>` : ''}
                     </div>
-                    <p class="font-bold text-sm leading-snug">${escapeHtml(a.title)}</p>
                   </div>
-                `).join('')
-              }
+                `;
+              }).join('')}
             </div>
 
-            <!-- Lecteur d'article (Tablette / Desktop) -->
-            <div class="hidden md:block flex-1 overflow-y-auto m3-scroll p-6 bg-m3-surfaceLight dark:bg-m3-surfaceDark">
+            <!-- Lecteur d'article (Tablette / Desktop ou Mobile ouvert) -->
+            <div class="${showMobileReader ? 'block' : 'hidden md:block'} flex-1 overflow-y-auto m3-scroll p-5 sm:p-7 bg-m3-surfaceLight dark:bg-m3-surfaceDark pb-24 md:pb-8">
               ${selectedArticle ? `
-                <article class="max-w-2xl mx-auto space-y-4">
-                  <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold text-white" style="background:${selectedArticle.color}">${escapeHtml(selectedArticle.feedName)}</span>
-                  <h2 class="text-2xl font-black leading-tight">${escapeHtml(selectedArticle.title)}</h2>
-                  ${selectedArticle.img ? `<img src="${escapeHtml(selectedArticle.img)}" class="w-full max-h-72 object-cover rounded-2xl" onerror="this.style.display='none'" />` : ''}
-                  <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">${escapeHtml(selectedArticle.desc || 'Cliquez ci-dessous pour lire l\'article complet sur le site source.')}</p>
-                  <a href="${escapeHtml(selectedArticle.link)}" target="_blank" rel="noopener noreferrer" class="m3-touch inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 text-white text-xs font-extrabold">
-                    Lire l'article complet <span class="material-symbols-outlined text-[16px]">open_in_new</span>
-                  </a>
+                <article class="max-w-2xl mx-auto space-y-5">
+                  <button onclick="state.newsMobileReaderOpen=false; renderNewsView();" class="md:hidden px-3.5 py-1.5 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-xs font-bold inline-flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[16px]">arrow_back</span>Retour aux actus
+                  </button>
+
+                  <div class="flex items-center justify-between flex-wrap gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold text-white" style="background:${selectedArticle.color}">
+                      <span class="material-symbols-outlined text-[15px]">${getSport(selectedArticle.sportId).icon}</span>
+                      ${escapeHtml(selectedArticle.feedName)}
+                    </span>
+                    <span class="text-xs font-semibold text-slate-500">
+                      ${selectedArticle.ts ? new Date(selectedArticle.ts).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : ''}
+                    </span>
+                  </div>
+
+                  <h2 class="text-xl sm:text-2xl font-black leading-tight">${escapeHtml(selectedArticle.title)}</h2>
+
+                  ${selectedArticle.img ? `
+                    <div class="rounded-3xl overflow-hidden border border-m3-outlineLight dark:border-m3-outlineDark bg-m3-bgLight dark:bg-m3-surfaceHighDark shadow-sm">
+                      <img src="${escapeHtml(selectedArticle.img)}" alt="" class="w-full max-h-80 object-cover" onerror="this.parentElement.style.display='none'" />
+                    </div>
+                  ` : ''}
+
+                  <p class="text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">
+                    ${escapeHtml(selectedArticle.desc || "Cliquez ci-dessous pour consulter l'article complet directement sur le média source.")}
+                  </p>
+
+                  <div class="pt-2 flex flex-wrap gap-2.5">
+                    <a href="${escapeHtml(selectedArticle.link)}" target="_blank" rel="noopener noreferrer" class="m3-touch inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold shadow-md shadow-blue-600/20">
+                      Lire l'article complet <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+                    </a>
+                  </div>
                 </article>
-              ` : `<p class="text-center text-xs text-slate-500 py-16">Sélectionnez un article dans la liste.</p>`}
+              ` : `
+                <div class="h-full flex flex-col items-center justify-center text-center text-slate-500 space-y-2 py-20">
+                  <span class="material-symbols-outlined text-[48px] text-slate-400/60">article</span>
+                  <p class="font-bold text-sm">Sélectionnez un article dans la liste</p>
+                </div>
+              `}
             </div>
           </div>
         </div>
@@ -2396,20 +2524,20 @@
       const series = state.autoHubSeries;
 
       const switcherHtml = `
-        <div class="flex flex-wrap items-center gap-2 pb-1">
+        <div class="flex items-center gap-2 overflow-x-auto m3-hscroll pb-1">
           ${[
             ['f1', 'Formule 1 (OpenF1 + Jolpica)', 'speed', 'bg-red-600 text-white'],
             ['wec', 'FIA WEC (Endurance)', 'sports_motorsports', 'bg-blue-600 text-white'],
             ['gtwc', 'GT World Challenge (SRO)', 'emoji_events', 'bg-amber-500 text-slate-950'],
           ].map(([id, lbl, ic, activeCls]) => `
-            <button onclick="setAutoHubSeries('${id}')" class="m3-touch flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-extrabold transition ${
+            <button onclick="setAutoHubSeries('${id}')" class="m3-touch shrink-0 whitespace-nowrap flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-extrabold transition ${
               series === id ? `${activeCls} shadow-md` : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-slate-600 dark:text-slate-300'
             }"><span class="material-symbols-outlined text-[18px]">${ic}</span>${lbl}</button>
           `).join('')}
         </div>
       `;
 
-      // --- 1. FORMULE 1 (100 % RÉEL SANS CLÉ) ---
+      // --- 1. FORMULE 1 ---
       if (series === 'f1') {
         const f1 = state.f1HubData;
         const tyreColor = (t) => t === 'SOFT' ? 'bg-red-500 text-white' : t === 'MEDIUM' ? 'bg-amber-400 text-slate-950' : t === 'HARD' ? 'bg-slate-100 text-slate-900' : t === 'INTERMEDIATE' ? 'bg-emerald-500 text-white' : t === 'WET' ? 'bg-blue-500 text-white' : 'bg-slate-600 text-white';
@@ -2731,7 +2859,6 @@
           <button onclick="closeModal()" class="p-1.5 rounded-full hover:bg-slate-500/15"><span class="material-symbols-outlined">close</span></button>
         </div>
         <div class="p-5 overflow-y-auto m3-scroll space-y-6">
-          <!-- Niveau 1 : Sports -->
           <div class="space-y-2.5">
             <h3 class="text-xs font-extrabold uppercase text-slate-400">1. Sports favoris (accès rapide dans la barre latérale)</h3>
             <div class="flex flex-wrap gap-2">
@@ -2744,7 +2871,6 @@
             </div>
           </div>
 
-          <!-- Niveau 2 : Sous-catégories / Compétitions -->
           <div class="space-y-2.5">
             <h3 class="text-xs font-extrabold uppercase text-slate-400">2. Ligues &amp; Compétitions favorites</h3>
             <div class="flex flex-wrap gap-2">
@@ -2757,7 +2883,6 @@
             </div>
           </div>
 
-          <!-- Niveau 3 : Clubs / Écuries / Athlètes -->
           <div class="space-y-2.5">
             <h3 class="text-xs font-extrabold uppercase text-slate-400">3. Clubs, Écuries &amp; Athlètes suivis</h3>
             <div class="flex gap-2">
@@ -2848,8 +2973,11 @@
       document.getElementById('view-calendar').classList.toggle('hidden', v !== 'calendar');
       document.getElementById('view-news').classList.toggle('hidden', v !== 'news');
       document.getElementById('view-wec').classList.toggle('hidden', v !== 'wec');
-      document.getElementById('date-controls').classList.toggle('sm:flex', isMD);
-      document.getElementById('date-controls').classList.toggle('hidden', true);
+
+      const dateCtrl = document.getElementById('date-controls');
+      dateCtrl.className = isMD
+        ? 'hidden sm:flex items-center gap-1 bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark rounded-full px-1.5 py-1 border border-m3-outlineLight dark:border-m3-outlineDark'
+        : 'hidden';
 
       renderNavigation();
       if (v === 'calendar') loadCalendarMonth(false);
@@ -2924,7 +3052,6 @@
       document.getElementById('date-picker').value = dateIso;
       state.selectedCompOverview = null;
       state.selectedEventId = eventId;
-      state.view = 'results';
       state.resultsSportFilter = 'all';
       setView('results');
       loadDailyData(false);
