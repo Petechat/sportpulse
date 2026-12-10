@@ -174,6 +174,9 @@
 
       <!-- VUE 5 : CALENDRIER MENSUEL (AVEC FILTRES DÉPLIABLES) -->
       <main id="view-calendar" class="hidden flex-1 overflow-y-auto m3-scroll p-4 sm:p-6 pb-24 md:pb-8 bg-m3-bgLight dark:bg-m3-bgDark"></main>
+
+      <!-- VUE 6 : ACTUS FR (FLUX RSS MULTI-FILTRES + MINIATURES + LECTEUR) -->
+      <main id="view-news" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden bg-m3-bgLight dark:bg-m3-bgDark"></main>
     </div>
   </div>
 
@@ -535,6 +538,13 @@
       calOnlyFavs: false,
       calCache: {},
       isLoadingCal: false,
+
+      // Actus FR (Flux RSS regroupés + filtres multi-sélection)
+      newsItems: [],
+      newsSelectedSources: new Set(),
+      newsSelectedId: null,
+      isLoadingNews: false,
+      newsLoadedAt: 0,
 
       // Favoris
       favs: loadFavorites(),
@@ -1146,6 +1156,7 @@
         { id: 'results',   label: 'Matchs',     icon: 'scoreboard',         badge: null },
         { id: 'explorer',  label: 'API-Sports', icon: 'query_stats',        badge: null },
         { id: 'autohub',   label: 'Auto Hub',   icon: 'sports_motorsports', badge: null },
+        { id: 'news',      label: 'Actus FR',   icon: 'newspaper',          badge: null },
         { id: 'calendar',  label: 'Calendrier', icon: 'calendar_month',     badge: null },
         { id: 'favorites', label: 'Favoris',    icon: 'star',               badge: favCount || null, badgeCls: 'bg-amber-500' },
       ];
@@ -1185,13 +1196,14 @@
       }
       rail.innerHTML = html;
 
-      const mobileItems = items.filter(i => i.id !== 'favorites' && i.id !== 'live');
+      const mobileIds = ['hub', 'results', 'autohub', 'news', 'calendar', 'explorer'];
+      const mobileItems = mobileIds.map(id => items.find(i => i.id === id)).filter(Boolean);
       document.getElementById('mobile-bottom-nav').innerHTML = mobileItems.map(it => {
         const active = state.view === it.id;
         return `
           <button onclick="setView('${it.id}')" class="m3-touch flex-1 flex flex-col items-center justify-center gap-0.5 py-1 relative">
-            <span class="material-symbols-outlined text-[22px] ${active ? 'filled text-blue-600 dark:text-blue-400' : 'text-slate-500'}">${it.icon}</span>
-            <span class="text-[10px] font-bold ${active ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500'}">${it.label}</span>
+            <span class="material-symbols-outlined text-[21px] ${active ? 'filled text-blue-600 dark:text-blue-400' : 'text-slate-500'}">${it.icon}</span>
+            <span class="text-[9px] font-bold ${active ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500'}">${it.label}</span>
           </button>
         `;
       }).join('');
@@ -1246,6 +1258,9 @@
                 </button>
                 <button onclick="setView('autohub')" class="m3-touch px-4 py-2 rounded-full bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold flex items-center gap-1.5">
                   <span class="material-symbols-outlined text-[16px]">sports_motorsports</span>Auto Hub (F1 • WEC • GTWC)
+                </button>
+                <button onclick="setView('news')" class="m3-touch px-4 py-2 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark text-xs font-bold flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[16px] text-blue-500">newspaper</span>Actus FR
                 </button>
                 <button onclick="setView('explorer')" class="m3-touch px-4 py-2 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark text-xs font-bold">Explorateur</button>
               </div>
@@ -1366,38 +1381,64 @@
               `).join('')}
             </div>
           </div>
+
+          <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-black text-sm flex items-center gap-2"><span class="material-symbols-outlined text-blue-500">newspaper</span>Flash Actus FR (L'Équipe • Endurance • Motorsport)</h2>
+              <button onclick="setView('news')" class="text-xs font-bold text-blue-500 hover:underline">Toutes les actus →</button>
+            </div>
+            ${state.newsItems.length === 0 ? `
+              <p class="text-xs text-slate-500 py-3">${state.isLoadingNews ? 'Chargement des flux d\'actualités...' : 'Cliquez sur « Toutes les actus » pour charger les flux RSS sportifs.'}</p>
+            ` : `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                ${state.newsItems.slice(0, 4).map(art => `
+                  <div onclick="openNewsFromHub('${escapeJsStr(art.id)}')" class="m3-touch cursor-pointer rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border border-m3-outlineLight/70 dark:border-m3-outlineDark/70 hover:border-blue-500 overflow-hidden flex flex-col">
+                    <div class="h-24 w-full relative overflow-hidden bg-slate-800/40 shrink-0">
+                      ${art.image ? `<img src="${escapeHtml(art.image)}" alt="" class="w-full h-full object-cover" onerror="handleImgError(this)" />` : ''}
+                      <div style="${art.image ? 'display:none;' : 'display:flex;'}background:linear-gradient(135deg, ${art.color}40, ${art.color}15)" class="w-full h-full items-center justify-center">
+                        <span class="material-symbols-outlined text-[28px]" style="color:${art.color}">${art.icon}</span>
+                      </div>
+                      <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-black text-white shadow" style="background:${art.color}">${escapeHtml(art.sourceName)}</span>
+                    </div>
+                    <div class="p-3 space-y-1 flex-1 flex flex-col justify-between">
+                      <p class="font-bold text-xs leading-snug line-clamp-2">${escapeHtml(art.title)}</p>
+                      <p class="text-[10px] text-slate-400 font-semibold">${formatRelativeTime(art.pubTime)}</p>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
         </div>
       `;
     }
 
-    // =========================================================================
-    // 8. VUE MASTER-DETAIL (LISTE PLIABLE + FICHE MATCH 5 ONGLETS)
-    // =========================================================================
     function renderMatchCard(ev) {
       const selected = state.selectedEventId === ev.id;
-      const baseCls = selected
-        ? 'bg-m3-primaryContainerLight/70 dark:bg-m3-primaryContainerDark/40 border-blue-500 ring-1 ring-blue-500/40'
-        : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight/80 dark:border-m3-outlineDark/80 hover:border-blue-500/50';
-
-      const statusBadge = ev.status === 'live'
-        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/15 text-red-500 text-[10px] font-black"><span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-live-dot"></span>${escapeHtml(ev.clock)}</span>`
-        : ev.status === 'finished'
-          ? `<span class="text-[10px] font-bold text-slate-400">${escapeHtml(ev.clock)}</span>`
-          : `<span class="text-[10px] font-bold text-blue-500">${escapeHtml(ev.clock)}</span>`;
+      const isLive = ev.status === 'live';
 
       if (ev.displayType === 'race') {
         const podium = (ev.raceResults || []).slice(0, 3);
-        const medals = ['🥇', '🥈', '🥉'];
         return `
-          <div onclick="selectEvent('${escapeJsStr(ev.id)}', true)" class="m3-touch cursor-pointer p-3.5 rounded-2xl border ${baseCls} space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <p class="font-extrabold text-xs truncate">${escapeHtml(ev.title || ev.home.name)}</p>
-              ${statusBadge}
+          <div onclick="selectEvent('${escapeJsStr(ev.id)}', true)" class="m3-touch cursor-pointer p-3 rounded-2xl border transition ${
+            selected
+              ? 'bg-m3-primaryContainerLight/70 dark:bg-m3-primaryContainerDark/40 border-blue-500 ring-1 ring-blue-500/40'
+              : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight/80 dark:border-m3-outlineDark/80 hover:border-red-500/50'
+          }">
+            <div class="flex items-center justify-between gap-2 text-[10px] font-extrabold mb-1.5">
+              <span class="text-red-500 uppercase truncate">${escapeHtml(ev.subtitle || 'Grand Prix')}</span>
+              <span class="${isLive ? 'text-red-500' : 'text-slate-400'} shrink-0">${isLive ? `● ${escapeHtml(ev.clock)}` : escapeHtml(ev.clock)}</span>
             </div>
-            ${ev.venue ? `<p class="text-[10px] text-slate-500 truncate">${escapeHtml(ev.venue)}</p>` : ''}
+            <p class="font-extrabold text-xs leading-snug">${escapeHtml(ev.title || ev.home.name)}</p>
+            ${ev.venue ? `<p class="text-[10px] text-slate-500 truncate mt-0.5">${escapeHtml(ev.venue)}</p>` : ''}
             ${podium.length ? `
-              <div class="space-y-1 pt-1 border-t border-m3-outlineLight/50 dark:border-m3-outlineDark/50">
-                ${podium.map((r, i) => `<div class="flex items-center justify-between text-[11px]"><span class="font-bold">${medals[i]} ${escapeHtml(r.name)}</span><span class="text-slate-400 text-[10px]">${escapeHtml(r.team)}</span></div>`).join('')}
+              <div class="mt-2 pt-2 border-t border-m3-outlineLight/50 dark:border-m3-outlineDark/50 space-y-1">
+                ${podium.map((p, idx) => `
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-bold truncate">${idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'} ${escapeHtml(p.name)}</span>
+                    <span class="text-[10px] text-slate-400 truncate ml-2">${escapeHtml(p.team || '')}</span>
+                  </div>
+                `).join('')}
               </div>
             ` : ''}
           </div>
@@ -1405,22 +1446,26 @@
       }
 
       return `
-        <div onclick="selectEvent('${escapeJsStr(ev.id)}', true)" class="m3-touch cursor-pointer p-3.5 rounded-2xl border ${baseCls} space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5">
-              ${statusBadge}
-              ${ev.source === 'apisports' ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 text-[9px] font-extrabold">API-Sports</span>` : ''}
-            </div>
-            <span class="text-[10px] text-slate-400 truncate max-w-[140px]">${escapeHtml(ev.subtitle || ev.venue || '')}</span>
+        <div onclick="selectEvent('${escapeJsStr(ev.id)}', true)" class="m3-touch cursor-pointer p-3 rounded-2xl border transition ${
+          selected
+            ? 'bg-m3-primaryContainerLight/70 dark:bg-m3-primaryContainerDark/40 border-blue-500 ring-1 ring-blue-500/40'
+            : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight/80 dark:border-m3-outlineDark/80 hover:border-blue-500/50'
+        }">
+          <div class="flex items-center justify-between gap-2 mb-2 text-[10px] font-extrabold">
+            <span class="inline-flex items-center gap-1 ${isLive ? 'text-red-500' : 'text-slate-400'}">
+              ${isLive ? '<span class="w-2 h-2 rounded-full bg-red-500 animate-live-dot"></span>' : ''}
+              ${escapeHtml(ev.clock)}
+            </span>
+            <span class="text-slate-400 truncate max-w-[190px]">${escapeHtml(ev.subtitle || ev.time || '')}</span>
           </div>
           <div class="space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">${renderTeamLogo(ev.home, 'sm')}<span class="text-xs font-bold truncate">${escapeHtml(ev.home.name)}</span></div>
-              <span class="text-sm font-black tabular-nums ${ev.status === 'live' ? 'text-red-500' : ''}">${escapeHtml(ev.home.score)}</span>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 min-w-0">${renderTeamLogo(ev.home, 'sm')}<span class="font-bold truncate">${escapeHtml(ev.home.name)}</span></div>
+              <span class="font-black text-sm tabular-nums ${isLive ? 'text-red-500' : ''}">${escapeHtml(ev.home.score)}</span>
             </div>
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">${renderTeamLogo(ev.away, 'sm')}<span class="text-xs font-bold truncate">${escapeHtml(ev.away.name)}</span></div>
-              <span class="text-sm font-black tabular-nums ${ev.status === 'live' ? 'text-red-500' : ''}">${escapeHtml(ev.away.score)}</span>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 min-w-0">${renderTeamLogo(ev.away, 'sm')}<span class="font-bold truncate">${escapeHtml(ev.away.name)}</span></div>
+              <span class="font-black text-sm tabular-nums ${isLive ? 'text-red-500' : ''}">${escapeHtml(ev.away.score)}</span>
             </div>
           </div>
         </div>
@@ -1917,17 +1962,13 @@
     }
 
     // =========================================================================
-    // 9. VUE EXPLORATEUR SUITE API-SPORTS (7 SPORTS, CLASSEMENTS, BUTEURS, MATCHS)
+    // 8. VUE EXPLORATEUR SUITE API-SPORTS (7 SPORTS)
     // =========================================================================
     async function loadExplorerData(force = false) {
-      const spId = state.expSport;
-      const svc = getService(spId);
-      const lg = getLeagueMeta(spId, state.expLeagueId);
-      state.expLeagueId = lg.id;
-
-      const ssn = state.expSeason || svc.defaultSeason;
-      const tab = state.expTab;
-      const cacheKey = `${spId}:${lg.id}:${ssn}:${tab}:${state.apiConfig.key ? 'as' : 'pub'}`;
+      const sp = state.expSport;
+      const lid = state.expLeagueId;
+      const ssn = state.expSeason;
+      const cacheKey = `${sp}:${lid}:${ssn}:${state.apiConfig.key ? 'as' : 'pub'}`;
 
       if (!force && state.expCache[cacheKey]) {
         renderExplorer();
@@ -1937,173 +1978,150 @@
       state.isLoadingExp = true;
       renderExplorer();
 
-      const out = { error: null, items: [], standings: null, scorers: [], assists: [] };
+      const svc = getService(sp);
+      const lg = getLeagueMeta(sp, lid);
+      let fixtures = [];
+      let scorers = [];
+      let assists = [];
 
-      if (tab === 'standings') {
-        out.standings = await fetchStandings(spId, lg.id, ssn);
-        if (!out.standings && state.lastApiError) out.error = state.lastApiError;
-      } else if (tab === 'scorers' && spId === 'football') {
-        if (state.apiConfig.key) {
-          const [scR, asR] = await Promise.all([
-            apiSportsFetch('football', `/players/topscorers?league=${lg.id}&season=${ssn}`, 2700000, force),
-            apiSportsFetch('football', `/players/topassists?league=${lg.id}&season=${ssn}`, 2700000, force),
+      const standingsPromise = fetchStandings(sp, lid, ssn);
+
+      if (state.apiConfig.key) {
+        if (sp === 'football') {
+          const [lastR, nextR, scR, asR] = await Promise.all([
+            apiSportsFetch('football', `/fixtures?league=${lid}&season=${ssn}&last=15`, 1200000, force),
+            apiSportsFetch('football', `/fixtures?league=${lid}&season=${ssn}&next=10`, 1200000, force),
+            apiSportsFetch('football', `/players/topscorers?league=${lid}&season=${ssn}`, 3600000, force),
+            apiSportsFetch('football', `/players/topassists?league=${lid}&season=${ssn}`, 3600000, force),
           ]);
-          if (scR.ok) out.scorers = (scR.response || []).slice(0, 15);
-          if (asR.ok) out.assists = (asR.response || []).slice(0, 15);
-          if (!scR.ok && scR.error) out.error = scR.error;
-        }
-      } else {
-        if (state.apiConfig.key) {
-          if (spId === 'football') {
-            const dFrom = new Date(); dFrom.setDate(dFrom.getDate() - 14);
-            const dTo = new Date(); dTo.setDate(dTo.getDate() + 14);
-            const r = await apiSportsFetch('football', `/fixtures?league=${lg.id}&season=${ssn}&from=${toIsoDate(dFrom)}&to=${toIsoDate(dTo)}`, 900000, force);
-            if (r.ok && Array.isArray(r.response) && r.response.length > 0) {
-              out.items = r.response.slice(0, 30).map(parseFootballFixture);
-            } else {
-              const r2 = await apiSportsFetch('football', `/fixtures?league=${lg.id}&season=${ssn}`, 1800000, force);
-              if (r2.ok && Array.isArray(r2.response)) out.items = r2.response.slice(-24).reverse().map(parseFootballFixture);
-              else out.error = r2.error || r.error;
-            }
-          } else if (spId === 'formula1') {
-            const r = await apiSportsFetch('formula1', `/races?season=${ssn}&type=Race`, 2700000, force);
-            if (r.ok && Array.isArray(r.response)) out.items = r.response.map(parseF1ApiRace);
-            else out.error = r.error;
-          } else {
-            const spSsn = (spId === 'basketball' && !String(ssn).includes('-')) ? `${ssn}-${Number(ssn) + 1}` : ssn;
-            const r = await apiSportsFetch(spId, `/games?league=${lg.id}&season=${spSsn}`, 900000, force);
-            if (r.ok && Array.isArray(r.response)) {
-              const sorted = r.response.slice().sort((a, b) => Math.abs(new Date(a.date) - new Date()) - Math.abs(new Date(b.date) - new Date()));
-              out.items = sorted.slice(0, 24).map(g => parseGenericApiGame(g, spId));
-            } else {
-              out.error = r.error;
-            }
+          const combined = [...(nextR.ok ? nextR.response : []), ...(lastR.ok ? lastR.response : [])];
+          const seen = new Set();
+          combined.forEach(f => {
+            if (!f?.fixture?.id || seen.has(f.fixture.id)) return;
+            seen.add(f.fixture.id);
+            const ev = parseFootballFixture(f);
+            state.eventsIndex.set(ev.id, ev);
+            fixtures.push(ev);
+          });
+          if (scR.ok && Array.isArray(scR.response)) scorers = scR.response.slice(0, 15);
+          if (asR.ok && Array.isArray(asR.response)) assists = asR.response.slice(0, 15);
+        } else if (sp === 'formula1') {
+          const r = await apiSportsFetch('formula1', `/races?season=${ssn}&type=Race`, 3600000, force);
+          if (r.ok && Array.isArray(r.response)) {
+            fixtures = r.response.map(item => {
+              const ev = parseF1ApiRace(item);
+              state.eventsIndex.set(ev.id, ev);
+              return ev;
+            });
           }
-        } else if (lg.espn) {
-          const dFrom = new Date(); dFrom.setDate(dFrom.getDate() - 10);
-          const dTo = new Date(); dTo.setDate(dTo.getDate() + 10);
-          out.items = await fetchEspnFallback(spId, lg, `${isoToEspnDate(toIsoDate(dFrom))}-${isoToEspnDate(toIsoDate(dTo))}`);
+        } else {
+          const spSsn = (sp === 'basketball' && !String(ssn).includes('-')) ? `${ssn}-${Number(ssn) + 1}` : ssn;
+          const r = await apiSportsFetch(sp, `/games?league=${lid}&season=${spSsn}`, 1800000, force);
+          if (r.ok && Array.isArray(r.response)) {
+            fixtures = r.response.slice(-30).reverse().map(g => {
+              const ev = parseGenericApiGame(g, sp);
+              state.eventsIndex.set(ev.id, ev);
+              return ev;
+            });
+          }
         }
-        out.items.forEach(ev => state.eventsIndex.set(ev.id, ev));
+      } else if (lg.espn) {
+        const dStart = new Date();
+        dStart.setDate(dStart.getDate() - 10);
+        const dEnd = new Date();
+        dEnd.setDate(dEnd.getDate() + 14);
+        const range = `${isoToEspnDate(toIsoDate(dStart))}-${isoToEspnDate(toIsoDate(dEnd))}`;
+        fixtures = await fetchEspnFallback(sp, lg, range);
+        fixtures.forEach(ev => state.eventsIndex.set(ev.id, ev));
       }
 
-      state.expCache[cacheKey] = out;
+      const standings = await standingsPromise;
+      state.expCache[cacheKey] = { fixtures, standings, scorers, assists };
       state.isLoadingExp = false;
       renderExplorer();
     }
 
     function renderExplorer() {
       const container = document.getElementById('view-explorer');
-      const spId = state.expSport;
-      const svc = getService(spId);
-      const lg = getLeagueMeta(spId, state.expLeagueId);
-      const ssn = state.expSeason || svc.defaultSeason;
-      const hasKey = Boolean(state.apiConfig.key);
-      const cacheKey = `${spId}:${lg.id}:${ssn}:${state.expTab}:${hasKey ? 'as' : 'pub'}`;
-      const data = state.expCache[cacheKey];
+      if (!container) return;
+
+      const svc = getService(state.expSport);
+      const lg = getLeagueMeta(state.expSport, state.expLeagueId);
+      const cacheKey = `${state.expSport}:${state.expLeagueId}:${state.expSeason}:${state.apiConfig.key ? 'as' : 'pub'}`;
+      const data = state.expCache[cacheKey] || { fixtures: [], standings: null, scorers: [], assists: [] };
+
+      const tabs = state.expSport === 'football'
+        ? [['fixtures', 'Matchs', 'scoreboard'], ['standings', 'Classement', 'leaderboard'], ['scorers', 'Buteurs & Passeurs', 'military_tech']]
+        : [['fixtures', 'Matchs / Courses', 'scoreboard'], ['standings', 'Classement', 'leaderboard']];
 
       let bodyHtml = '';
       if (state.isLoadingExp) {
-        bodyHtml = `<div class="py-16 text-center text-xs text-slate-500 animate-pulse">Interrogation de ${escapeHtml(svc.apiLabel)} (${escapeHtml(lg.name)})...</div>`;
-      } else if (data?.error) {
-        bodyHtml = `
-          <div class="p-5 rounded-3xl bg-amber-500/10 border border-amber-500/30 text-xs space-y-2">
-            <p class="font-extrabold text-amber-600 dark:text-amber-400">Message API-Sports : ${escapeHtml(data.error)}</p>
-            <p class="text-slate-500">Note sur le plan gratuit API-Sports : si la saison <strong>${escapeHtml(ssn)}</strong> n'est pas incluse dans votre forfait Free, sélectionnez <strong>2024</strong> ou <strong>2023</strong> dans le menu Saison ci-dessus.</p>
-          </div>
-        `;
-      } else if (state.expTab === 'standings') {
-        bodyHtml = renderStandingsTable(data?.standings, null);
-      } else if (state.expTab === 'scorers') {
-        if (!hasKey) {
-          bodyHtml = `
-            <div class="p-8 rounded-3xl bg-blue-500/10 border border-blue-500/30 text-center space-y-2.5">
-              <span class="material-symbols-outlined text-[38px] text-blue-500">workspace_premium</span>
-              <p class="font-extrabold text-sm">Top Buteurs &amp; Meilleurs Passeurs (API-Football)</p>
-              <p class="text-xs text-slate-500 max-w-md mx-auto">Connectez votre clé gratuite <strong>API-Sports</strong> pour afficher les classements des buteurs et passeurs de Ligue 1, Ligue 2, National 1, LDC, Premier League...</p>
-              <button onclick="openApiModal()" class="px-4 py-2 rounded-full bg-blue-600 text-white text-xs font-bold">Connecter ma clé API-Sports</button>
-            </div>
-          `;
-        } else {
-          const scorers = data?.scorers || [];
-          const assists = data?.assists || [];
-          bodyHtml = `
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div class="rounded-3xl border border-m3-outlineLight dark:border-m3-outlineDark bg-m3-surfaceLight dark:bg-m3-surfaceDark overflow-hidden">
-                <div class="px-4 py-3 border-b border-m3-outlineLight dark:border-m3-outlineDark text-xs font-extrabold uppercase text-emerald-500">⚽ Meilleurs Buteurs</div>
-                ${scorers.length ? `<div class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
-                  ${scorers.map((s, i) => {
-                    const st = s.statistics?.[0] || {};
-                    return `
-                      <div class="flex items-center justify-between px-4 py-2.5 text-xs">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                          <span class="w-5 font-black text-slate-400">${i + 1}</span>
-                          ${s.player?.photo ? `<img src="${escapeHtml(s.player.photo)}" class="w-7 h-7 rounded-full object-cover shrink-0" onerror="this.style.display='none'" />` : ''}
-                          <div class="min-w-0">
-                            <p class="font-bold truncate">${escapeHtml(s.player?.name || '')}</p>
-                            <p class="text-[10px] text-slate-500 truncate">${escapeHtml(st.team?.name || '')} • ${st.games?.appearences || 0} m.</p>
-                          </div>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-500 font-black shrink-0">${st.goals?.total ?? 0} buts</span>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>` : `<p class="p-6 text-center text-xs text-slate-500">Aucune donnée buteurs pour cette saison.</p>`}
-              </div>
-
-              <div class="rounded-3xl border border-m3-outlineLight dark:border-m3-outlineDark bg-m3-surfaceLight dark:bg-m3-surfaceDark overflow-hidden">
-                <div class="px-4 py-3 border-b border-m3-outlineLight dark:border-m3-outlineDark text-xs font-extrabold uppercase text-blue-500">🎯 Meilleurs Passeurs</div>
-                ${assists.length ? `<div class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
-                  ${assists.map((s, i) => {
-                    const st = s.statistics?.[0] || {};
-                    return `
-                      <div class="flex items-center justify-between px-4 py-2.5 text-xs">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                          <span class="w-5 font-black text-slate-400">${i + 1}</span>
-                          ${s.player?.photo ? `<img src="${escapeHtml(s.player.photo)}" class="w-7 h-7 rounded-full object-cover shrink-0" onerror="this.style.display='none'" />` : ''}
-                          <div class="min-w-0">
-                            <p class="font-bold truncate">${escapeHtml(s.player?.name || '')}</p>
-                            <p class="text-[10px] text-slate-500 truncate">${escapeHtml(st.team?.name || '')} • Note ${st.games?.rating ? Number(st.games.rating).toFixed(1) : '-'}</p>
-                          </div>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-500 font-black shrink-0">${st.goals?.assists ?? 0} PD</span>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>` : `<p class="p-6 text-center text-xs text-slate-500">Aucune donnée passeurs pour cette saison.</p>`}
-              </div>
-            </div>
-          `;
-        }
-      } else {
-        const items = data?.items || [];
-        bodyHtml = items.length === 0 ? `
+        bodyHtml = `<div class="py-16 text-center text-xs text-slate-500 animate-pulse">Chargement des données ${escapeHtml(lg.name)}...</div>`;
+      } else if (state.expTab === 'fixtures') {
+        bodyHtml = data.fixtures.length === 0 ? `
           <div class="p-8 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-center space-y-2">
-            <p class="text-sm font-bold">Aucune rencontre trouvée pour ${escapeHtml(lg.name)} (${escapeHtml(ssn)})</p>
-            <p class="text-xs text-slate-500">${hasKey ? 'Essayez une autre saison (ex: 2024 ou 2025) ou cliquez sur Actualiser.' : 'Cette ligue nécessite votre clé gratuite API-Sports (ex: National 1, Pro D2, StarLigue, Betclic Élite, Ligue Magnus).'}</p>
-            ${!hasKey ? `<button onclick="openApiModal()" class="px-4 py-2 rounded-full bg-blue-600 text-white text-xs font-bold">Connecter API-Sports</button>` : ''}
+            <span class="material-symbols-outlined text-[36px] text-slate-400">query_stats</span>
+            <p class="font-bold text-sm">Aucune rencontre chargée pour ${escapeHtml(lg.name)} (${escapeHtml(state.expSeason)})</p>
+            <p class="text-xs text-slate-500">${state.apiConfig.key ? 'Essayez une autre saison (ex: 2025 ou 2024).' : 'Connectez votre clé gratuite API-Sports pour accéder à National 1, Pro D2, StarLigue, Betclic Élite et Ligue Magnus.'}</p>
+            ${!state.apiConfig.key ? `<button onclick="openApiModal()" class="mt-2 px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-bold">Configurer ma clé API-Sports</button>` : ''}
           </div>
         ` : `
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            ${items.map(ev => `
-              <div onclick="openEventInResults('${escapeJsStr(ev.id)}', '${ev.date}')" class="m3-touch cursor-pointer p-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500 space-y-2">
-                <div class="flex items-center justify-between text-[10px] font-bold">
-                  <span class="${ev.status === 'live' ? 'text-red-500' : 'text-slate-400'}">${ev.status === 'live' ? `● LIVE ${escapeHtml(ev.clock)}` : `${formatDateFr(ev.date)} • ${escapeHtml(ev.clock)}`}</span>
-                  ${ev.source === 'apisports' ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 text-[9px]">API-Sports</span>` : ''}
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${data.fixtures.map(ev => `
+              <div onclick="openEventInResults('${escapeJsStr(ev.id)}', '${ev.date}')" class="m3-touch cursor-pointer p-3.5 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500 space-y-2">
+                <div class="flex items-center justify-between text-[10px] font-bold text-slate-400">
+                  <span>${formatDateFr(ev.date)}</span>
+                  <span class="${ev.status === 'live' ? 'text-red-500 font-black' : ''}">${escapeHtml(ev.clock)}</span>
                 </div>
                 ${ev.displayType === 'race' ? `
-                  <p class="font-extrabold text-sm">${escapeHtml(ev.title || ev.home.name)}</p>
-                  <p class="text-xs text-slate-500">${escapeHtml(ev.venue || '')}</p>
+                  <p class="font-extrabold text-xs">${escapeHtml(ev.title || ev.home.name)}</p>
+                  <p class="text-[11px] text-slate-500 truncate">${escapeHtml(ev.venue || '')}</p>
                 ` : `
                   <div class="space-y-1.5">
                     <div class="flex items-center justify-between gap-2 text-xs">
                       <div class="flex items-center gap-2 min-w-0">${renderTeamLogo(ev.home, 'sm')}<span class="font-bold truncate">${escapeHtml(ev.home.name)}</span></div>
-                      <span class="font-black text-sm tabular-nums">${escapeHtml(ev.home.score)}</span>
+                      <span class="font-black tabular-nums">${escapeHtml(ev.home.score)}</span>
                     </div>
                     <div class="flex items-center justify-between gap-2 text-xs">
                       <div class="flex items-center gap-2 min-w-0">${renderTeamLogo(ev.away, 'sm')}<span class="font-bold truncate">${escapeHtml(ev.away.name)}</span></div>
-                      <span class="font-black text-sm tabular-nums">${escapeHtml(ev.away.score)}</span>
+                      <span class="font-black tabular-nums">${escapeHtml(ev.away.score)}</span>
                     </div>
+                  </div>
+                `}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.expTab === 'standings') {
+        bodyHtml = renderStandingsTable(data.standings);
+      } else {
+        bodyHtml = `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            ${[
+              ['Top Buteurs', data.scorers, 'goals'],
+              ['Meilleurs Passeurs', data.assists, 'assists'],
+            ].map(([title, rows, metric]) => `
+              <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden">
+                <div class="px-4 py-3 border-b border-m3-outlineLight dark:border-m3-outlineDark font-black text-xs uppercase text-slate-500">${title} — ${escapeHtml(lg.name)}</div>
+                ${rows.length === 0 ? `<p class="p-6 text-center text-xs text-slate-500">${state.apiConfig.key ? 'Aucune donnée pour cette saison.' : 'Clé API-Sports requise pour les classements joueurs.'}</p>` : `
+                  <div class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
+                    ${rows.map((item, idx) => {
+                      const st = item.statistics?.[0] || {};
+                      const val = metric === 'goals' ? (st.goals?.total ?? 0) : (st.goals?.assists ?? 0);
+                      return `
+                        <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+                          <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-5 font-black text-slate-400">${idx + 1}</span>
+                            ${item.player?.photo ? `<img src="${escapeHtml(item.player.photo)}" class="w-7 h-7 rounded-full object-cover shrink-0" onerror="this.style.display='none'" />` : ''}
+                            <div class="min-w-0">
+                              <p class="font-bold truncate">${escapeHtml(item.player?.name || '')}</p>
+                              <p class="text-[10px] text-slate-500 truncate">${escapeHtml(st.team?.name || '')}</p>
+                            </div>
+                          </div>
+                          <span class="px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-500 font-black tabular-nums">${val}</span>
+                        </div>
+                      `;
+                    }).join('')}
                   </div>
                 `}
               </div>
@@ -2116,56 +2134,43 @@
         <div class="max-w-6xl mx-auto space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 class="text-xl sm:text-2xl font-black flex items-center gap-2">
-                <span class="material-symbols-outlined text-emerald-500">query_stats</span>
-                Explorateur Suite API-Sports
+              <h1 class="text-xl font-black flex items-center gap-2">
+                <span class="material-symbols-outlined text-emerald-500">query_stats</span>Explorateur Suite API-Sports
               </h1>
-              <p class="text-xs text-slate-500">Parcourez les matchs, classements (avec forme V/N/D) et buteurs de tous vos sports.</p>
+              <p class="text-xs text-slate-500">${escapeHtml(svc.apiLabel)} • ${escapeHtml(lg.name)} (${escapeHtml(lg.country)})</p>
             </div>
             <div class="flex items-center gap-2">
-              <button onclick="openApiModal()" class="m3-touch px-3.5 py-2 rounded-full text-xs font-bold ${hasKey ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30' : 'bg-blue-600 text-white'}">
-                ${hasKey ? (state.quota ? `Quota : ${state.quota.current}/${state.quota.limit}` : 'Clé active') : 'Connecter clé API-Sports'}
-              </button>
-              <button onclick="loadExplorerData(true)" class="m3-touch px-3.5 py-2 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-xs font-bold flex items-center gap-1">
-                <span class="material-symbols-outlined text-[15px]">refresh</span>Actualiser
-              </button>
+              <select onchange="state.expSeason=this.value; loadExplorerData(false);" class="px-3 py-2 rounded-full text-xs font-bold bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark">
+                ${['2026', '2025', '2024', '2023'].map(y => `<option value="${y}" ${state.expSeason === y ? 'selected' : ''}>Saison ${y}</option>`).join('')}
+              </select>
+              <button onclick="loadExplorerData(true)" class="m3-touch px-3.5 py-2 rounded-full bg-blue-600 text-white text-xs font-bold">Actualiser</button>
             </div>
+          </div>
+
+          <div class="flex items-center gap-2 overflow-x-auto m3-hscroll pb-1">
+            ${SPORT_LIST.map(s => `
+              <button onclick="setExplorerSport('${s.id}')" class="m3-touch shrink-0 px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 ${
+                state.expSport === s.id ? 'text-white shadow-sm' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark'
+              }" style="${state.expSport === s.id ? `background:${s.color}` : ''}">
+                <span class="material-symbols-outlined text-[16px]">${s.icon}</span>${escapeHtml(s.name)}
+              </button>
+            `).join('')}
           </div>
 
           <div class="flex items-center gap-1.5 overflow-x-auto m3-hscroll pb-1">
-            ${SPORT_LIST.map(s => {
-              const active = state.expSport === s.id;
-              return `
-                <button onclick="setExplorerSport('${s.id}')" class="m3-touch shrink-0 whitespace-nowrap px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 ${
-                  active ? 'text-white shadow-sm' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-slate-600 dark:text-slate-300'
-                }" style="${active ? `background:${s.color}` : ''}">
-                  <span class="material-symbols-outlined text-[16px]">${s.icon}</span>${escapeHtml(s.name)}
-                </button>
-              `;
-            }).join('')}
+            ${svc.leagues.map(l => `
+              <button onclick="state.expLeagueId=${l.id}; loadExplorerData(false);" class="m3-touch shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ${
+                Number(state.expLeagueId) === Number(l.id) ? 'bg-blue-600 text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300'
+              }">${escapeHtml(l.name)}</button>
+            `).join('')}
           </div>
 
-          <div class="p-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <select onchange="state.expLeagueId=Number(this.value); loadExplorerData(false);" class="px-3.5 py-2 rounded-2xl text-xs font-bold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">
-                ${svc.leagues.map(l => `<option value="${l.id}" ${l.id === lg.id ? 'selected' : ''}>${escapeHtml(l.name)} (${escapeHtml(l.country)})</option>`).join('')}
-              </select>
-              <select onchange="state.expSeason=this.value; loadExplorerData(false);" class="px-3 py-2 rounded-2xl text-xs font-bold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">
-                ${['2026', '2025', '2024', '2023', '2022'].map(y => `<option value="${y}" ${String(ssn).startsWith(y) ? 'selected' : ''}>Saison ${y}</option>`).join('')}
-              </select>
-            </div>
-
-            <div class="flex items-center gap-1.5">
-              ${[
-                ['fixtures', 'Matchs', 'scoreboard'],
-                ['standings', 'Classement', 'leaderboard'],
-                ...(spId === 'football' ? [['scorers', 'Buteurs & Passeurs', 'workspace_premium']] : []),
-              ].map(([id, lbl, ic]) => `
-                <button onclick="state.expTab='${id}'; loadExplorerData(false);" class="m3-touch px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1 ${
-                  state.expTab === id ? 'bg-m3-primaryLight dark:bg-m3-primaryDark text-m3-onPrimaryLight dark:text-m3-onPrimaryDark' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'
-                }"><span class="material-symbols-outlined text-[15px]">${ic}</span>${lbl}</button>
-              `).join('')}
-            </div>
+          <div class="flex items-center gap-1 p-1 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark max-w-md">
+            ${tabs.map(([id, lbl, ic]) => `
+              <button onclick="state.expTab='${id}'; renderExplorer();" class="m3-touch flex-1 py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1 ${
+                state.expTab === id ? 'bg-blue-600 text-white' : 'text-slate-500'
+              }"><span class="material-symbols-outlined text-[15px]">${ic}</span>${lbl}</button>
+            `).join('')}
           </div>
 
           <div>${bodyHtml}</div>
@@ -2174,131 +2179,102 @@
     }
 
     // =========================================================================
-    // 9B. AUTO HUB : F1 (OpenF1 + Jolpica) • FIA WEC (OpenWEC / WEC API) • GTWC
+    // 9. VUE AUTO HUB (F1 OpenF1+Jolpica • FIA WEC OpenWEC • GTWC SRO)
     // =========================================================================
     const WEC_2026_DATA = {
       hypercarDrivers: [
-        { pos: 1, name: 'A. Fuoco / M. Molina / N. Nielsen', car: '#50 Ferrari AF Corse', make: 'Ferrari 499P', pts: 118 },
-        { pos: 2, name: 'K. Estre / A. Lotterer / L. Vanthoor', car: '#6 Porsche Penske', make: 'Porsche 963', pts: 112 },
-        { pos: 3, name: 'M. Conway / K. Kobayashi / N. de Vries', car: '#7 Toyota Gazoo', make: 'Toyota GR010', pts: 104 },
-        { pos: 4, name: 'S. Buemi / B. Hartley / R. Hirakawa', car: '#8 Toyota Gazoo', make: 'Toyota GR010', pts: 95 },
-        { pos: 5, name: 'A. Lynn / E. Bamber / S. Bourdais', car: '#12 Cadillac Jota', make: 'Cadillac V-Series.R', pts: 86 },
-        { pos: 6, name: 'M. Campbell / M. Christensen / F. Makowiecki', car: '#5 Porsche Penske', make: 'Porsche 963', pts: 78 },
-        { pos: 7, name: 'D. Vanthoor / R. Marciello / M. Wittmann', car: '#15 BMW M Team WRT', make: 'BMW M Hybrid V8', pts: 71 },
-        { pos: 8, name: 'C. Milesi / F. Habsburg / P-L. Chatin', car: '#35 Alpine Endurance', make: 'Alpine A424', pts: 62 },
-        { pos: 9, name: 'J-E. Vergne / M. Jensen / P. di Resta', car: '#93 Peugeot TotalEnergies', make: 'Peugeot 9X8', pts: 54 },
+        { pos: 1, car: '#51', crew: 'Pier Guidi / Calado / Giovinazzi', team: 'Ferrari AF Corse', chassis: 'Ferrari 499P', pts: 148, color: '#DC2626' },
+        { pos: 2, car: '#6',  crew: 'Estre / Lotterer / Vanthoor',      team: 'Porsche Penske Motorsport', chassis: 'Porsche 963', pts: 142, color: '#EAB308' },
+        { pos: 3, car: '#7',  crew: 'Conway / Kobayashi / de Vries',    team: 'Toyota Gazoo Racing', chassis: 'Toyota GR010', pts: 131, color: '#EF4444' },
+        { pos: 4, car: '#50', crew: 'Fuoco / Molina / Nielsen',         team: 'Ferrari AF Corse', chassis: 'Ferrari 499P', pts: 124, color: '#DC2626' },
+        { pos: 5, car: '#20', crew: 'Rast / Frijns / van der Linde',    team: 'BMW M Team WRT', chassis: 'BMW M Hybrid V8', pts: 98, color: '#2563EB' },
+        { pos: 6, car: '#35', crew: 'Chatin / Habsbourg / Milesi',      team: 'Alpine Endurance Team', chassis: 'Alpine A424', pts: 86, color: '#3B82F6' },
+        { pos: 7, car: '#93', crew: 'Vergne / Jensen / Di Resta',       team: 'Peugeot TotalEnergies', chassis: 'Peugeot 9X8', pts: 74, color: '#10B981' },
+        { pos: 8, car: '#12', crew: 'Stevens / Nato / Lynn',            team: 'Cadillac Hertz Team JOTA', chassis: 'Cadillac V-Series.R', pts: 70, color: '#F59E0B' },
       ],
-      hypercarMakes: [
-        { name: 'Ferrari', pts: 184, color: '#DC2626' },
-        { name: 'Porsche', pts: 176, color: '#EAB308' },
-        { name: 'Toyota', pts: 168, color: '#EF4444' },
-        { name: 'Cadillac', pts: 129, color: '#2563EB' },
-        { name: 'BMW', pts: 110, color: '#0EA5E9' },
-        { name: 'Alpine', pts: 94, color: '#3B82F6' },
-        { name: 'Peugeot', pts: 81, color: '#64748B' },
-      ],
-      lmgt3Teams: [
-        { pos: 1, name: '#92 Manthey PureRxcing', make: 'Porsche 911 GT3 R', pts: 124 },
-        { pos: 2, name: '#31 Team WRT', make: 'BMW M4 GT3 EVO', pts: 109 },
-        { pos: 3, name: '#55 Vista AF Corse', make: 'Ferrari 296 GT3', pts: 98 },
-        { pos: 4, name: '#27 Heart of Racing', make: 'Aston Martin Vantage GT3', pts: 89 },
-        { pos: 5, name: '#81 TF Sport', make: 'Corvette Z06 GT3.R', pts: 82 },
-        { pos: 6, name: '#46 Team WRT (V. Rossi)', make: 'BMW M4 GT3 EVO', pts: 74 },
+      lmgt3Drivers: [
+        { pos: 1, car: '#92', crew: 'Malykhin / Sturm / Bachler',   team: 'Manthey PureRxcing', chassis: 'Porsche 911 GT3 R', pts: 139, color: '#EAB308' },
+        { pos: 2, car: '#31', crew: 'Leung / Gelael / Farfus',      team: 'Team WRT', chassis: 'BMW M4 GT3', pts: 122, color: '#2563EB' },
+        { pos: 3, car: '#27', crew: 'James / Mancinelli / Riberas', team: 'Heart of Racing Team', chassis: 'Aston Martin Vantage', pts: 109, color: '#10B981' },
+        { pos: 4, car: '#55', crew: 'Heriau / Mann / Rovera',       team: 'Vista AF Corse', chassis: 'Ferrari 296 GT3', pts: 101, color: '#DC2626' },
+        { pos: 5, car: '#46', crew: 'Al Harthy / Rossi / Martin',   team: 'Team WRT', chassis: 'BMW M4 GT3', pts: 94, color: '#38BDF8' },
       ],
       calendar: [
-        { round: 'R1', name: '1812 km du Qatar', circuit: 'Lusail International Circuit', date: '28 Mars 2026', hours: '10h' },
-        { round: 'R2', name: '6 Heures d\'Imola', circuit: 'Autodromo Enzo e Dino Ferrari', date: '19 Avr 2026', hours: '6h' },
-        { round: 'R3', name: '6 Heures de Spa-Francorchamps', circuit: 'Circuit de Spa-Francorchamps', date: '09 Mai 2026', hours: '6h' },
-        { round: 'R4', name: '24 Heures du Mans', circuit: 'Circuit de la Sarthe', date: '13-14 Juin 2026', hours: '24h (Pts x2)' },
-        { round: 'R5', name: '6 Heures de São Paulo', circuit: 'Interlagos', date: '12 Juil 2026', hours: '6h' },
-        { round: 'R6', name: 'Lone Star Le Mans', circuit: 'Circuit of the Americas (COTA)', date: '06 Sept 2026', hours: '6h' },
-        { round: 'R7', name: '6 Heures de Fuji', circuit: 'Fuji Speedway', date: '27 Sept 2026', hours: '6h' },
-        { round: 'R8', name: '8 Heures de Bahreïn', circuit: 'Bahrain International Circuit', date: '07 Nov 2026', hours: '8h' },
+        { rd: 1, name: '1812 km du Qatar',       circuit: 'Lusail International Circuit', date: '28 Fév 2026', flag: '🇶🇦' },
+        { rd: 2, name: '6 Heures d\'Imola',      circuit: 'Autodromo Enzo e Dino Ferrari', date: '19 Avr 2026', flag: '🇮🇹' },
+        { rd: 3, name: '6 Heures de Spa',        circuit: 'Spa-Francorchamps', date: '09 Mai 2026', flag: '🇧🇪' },
+        { rd: 4, name: '24 Heures du Mans',      circuit: 'Circuit de la Sarthe (Points x2)', date: '13-14 Juin 2026', flag: '🇫🇷', highlight: true },
+        { rd: 5, name: '6 Heures de São Paulo',  circuit: 'Interlagos', date: '12 Juil 2026', flag: '🇧🇷' },
+        { rd: 6, name: 'Lone Star Le Mans',      circuit: 'Circuit of the Americas', date: '06 Sep 2026', flag: '🇺🇸' },
+        { rd: 7, name: '6 Heures de Fuji',       circuit: 'Fuji Speedway', date: '27 Sep 2026', flag: '🇯🇵' },
+        { rd: 8, name: '8 Heures de Bahreïn',    circuit: 'Bahrain International Circuit', date: '07 Nov 2026', flag: '🇧🇭' },
       ],
     };
 
     const GTWC_2026_DATA = {
-      classes: {
-        Pro: [
-          { pos: 1, name: '#32 Team WRT (D. Vanthoor / C. Weerts)', make: 'BMW M4 GT3 EVO', pts: 114 },
-          { pos: 2, name: '#48 Winward Racing (M. Engel / L. Auer)', make: 'Mercedes-AMG GT3', pts: 106 },
-          { pos: 3, name: '#51 AF Corse Francorchamps (A. Pier Guidi / A. Rovera)', make: 'Ferrari 296 GT3', pts: 99 },
-          { pos: 4, name: '#96 Rutronik Racing (S. Müller / P. Niederhauser)', make: 'Porsche 911 GT3 R', pts: 88 },
-          { pos: 5, name: '#007 Comtoyou Racing (M. Drudi / N. Thiim)', make: 'Aston Martin Vantage GT3', pts: 81 },
-        ],
-        Gold: [
-          { pos: 1, name: '#25 Saintéloc Racing', make: 'Audi R8 LMS GT3', pts: 102 },
-          { pos: 2, name: '#777 AlManar Racing by GetSpeed', make: 'Mercedes-AMG GT3', pts: 94 },
-          { pos: 3, name: '#111 CSA Racing', make: 'McLaren 720S GT3 EVO', pts: 85 },
-        ],
-        Silver: [
-          { pos: 1, name: '#30 Team WRT', make: 'BMW M4 GT3 EVO', pts: 108 },
-          { pos: 2, name: '#10 Boutsen VDS', make: 'Mercedes-AMG GT3', pts: 96 },
-          { pos: 3, name: '#57 Winward Racing', make: 'Mercedes-AMG GT3', pts: 84 },
-        ],
-        Bronze: [
-          { pos: 1, name: '#93 Sky Tempesta Racing', make: 'Ferrari 296 GT3', pts: 112 },
-          { pos: 2, name: '#97 Rutronik Racing', make: 'Porsche 911 GT3 R', pts: 98 },
-          { pos: 3, name: '#991 Paradine Competition', make: 'BMW M4 GT3 EVO', pts: 87 },
-        ],
-      },
+      standings: [
+        { cls: 'Pro',    pos: 1, car: '#32', crew: 'Vanthoor / Weerts / van der Linde', team: 'Team WRT (BMW M4 GT3)', pts: 112, color: '#2563EB' },
+        { cls: 'Pro',    pos: 2, car: '#51', crew: 'Rovera / Pier Guidi / Rigon',       team: 'AF Corse (Ferrari 296 GT3)', pts: 104, color: '#DC2626' },
+        { cls: 'Pro',    pos: 3, car: '#48', crew: 'Engel / Auer / Morad',              team: 'Winward Racing (Mercedes-AMG)', pts: 98, color: '#14B8A6' },
+        { cls: 'Pro',    pos: 4, car: '#007', crew: 'Drudi / Sorensen / Thiim',         team: 'Comtoyou Racing (Aston Martin)', pts: 89, color: '#10B981' },
+        { cls: 'Gold',   pos: 1, car: '#777', crew: 'Al Zubair / Baumann / Grenier',    team: 'AlManar Racing by Getspeed', pts: 95, color: '#EAB308' },
+        { cls: 'Gold',   pos: 2, car: '#25',  crew: 'Evrard / Magnus / Pla',            team: 'Saintéloc Racing (Audi R8)', pts: 84, color: '#F97316' },
+        { cls: 'Silver', pos: 1, car: '#30',  crew: 'De Wilde / Williams / Cordeel',    team: 'Team WRT (BMW M4 GT3)', pts: 91, color: '#94A3B8' },
+        { cls: 'Bronze', pos: 1, car: '#93',  crew: 'Froggatt / Hui / Cheever',         team: 'Sky Tempesta Racing (Ferrari)', pts: 88, color: '#B45309' },
+      ],
       calendar: [
-        { type: 'Endurance', name: 'Paul Ricard 1000 km', circuit: 'Circuit Paul Ricard', date: '11-12 Avr 2026' },
-        { type: 'Sprint',    name: 'Brands Hatch Sprint', circuit: 'Brands Hatch', date: '02-03 Mai 2026' },
-        { type: 'Sprint',    name: 'Zandvoort Sprint', circuit: 'Circuit Zandvoort', date: '16-17 Mai 2026' },
-        { type: 'Endurance', name: '3 Heures de Monza', circuit: 'Autodromo Nazionale Monza', date: '30-31 Mai 2026' },
-        { type: 'Endurance', name: 'CrowdStrike 24 Hours of Spa', circuit: 'Spa-Francorchamps', date: '25-28 Juin 2026' },
-        { type: 'Sprint',    name: 'Misano Sprint', circuit: 'Misano World Circuit', date: '18-19 Juil 2026' },
-        { type: 'Sprint',    name: 'Magny-Cours Sprint', circuit: 'Circuit de Nevers Magny-Cours', date: '01-02 Août 2026' },
-        { type: 'Endurance', name: '3 Heures du Nürburgring', circuit: 'Nürburgring GP', date: '29-30 Août 2026' },
-        { type: 'Sprint',    name: 'Valence Sprint', circuit: 'Circuit Ricardo Tormo', date: '19-20 Sept 2026' },
-        { type: 'Endurance', name: '3 Heures de Barcelone', circuit: 'Circuit de Barcelona-Catalunya', date: '03-04 Oct 2026' },
+        { type: 'Endurance', name: 'Paul Ricard 1000 km',      date: '11-12 Avr 2026', flag: '🇫🇷' },
+        { type: 'Sprint',    name: 'Brands Hatch Sprint',      date: '02-03 Mai 2026', flag: '🇬🇧' },
+        { type: 'Sprint',    name: 'Zandvoort Sprint',         date: '16-17 Mai 2026', flag: '🇳🇱' },
+        { type: 'Endurance', name: 'Monza 3 Heures',           date: '30-31 Mai 2026', flag: '🇮🇹' },
+        { type: 'Endurance', name: '24 Heures de Spa (SRO)',   date: '27-28 Juin 2026', flag: '🇧🇪', highlight: true },
+        { type: 'Sprint',    name: 'Misano Sprint',            date: '18-19 Juil 2026', flag: '🇮🇹' },
+        { type: 'Sprint',    name: 'Magny-Cours Sprint',       date: '01-02 Août 2026', flag: '🇫🇷' },
+        { type: 'Endurance', name: 'Nürburgring 3 Heures',     date: '29-30 Août 2026', flag: '🇩🇪' },
+        { type: 'Endurance', name: 'Barcelone Finale',         date: '03-04 Oct 2026', flag: '🇪🇸' },
       ],
     };
 
-    function getTyreBadge(compound) {
-      const c = String(compound || '').toUpperCase();
-      if (c.startsWith('SOFT')) return `<span class="w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-black inline-flex items-center justify-center" title="Soft">S</span>`;
-      if (c.startsWith('MED')) return `<span class="w-5 h-5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black inline-flex items-center justify-center" title="Medium">M</span>`;
-      if (c.startsWith('HARD')) return `<span class="w-5 h-5 rounded-full bg-slate-200 text-slate-900 border border-slate-400 text-[10px] font-black inline-flex items-center justify-center" title="Hard">H</span>`;
-      if (c.startsWith('INT')) return `<span class="w-5 h-5 rounded-full bg-emerald-500 text-white text-[10px] font-black inline-flex items-center justify-center" title="Inter">I</span>`;
-      if (c.startsWith('WET')) return `<span class="w-5 h-5 rounded-full bg-blue-500 text-white text-[10px] font-black inline-flex items-center justify-center" title="Wet">W</span>`;
-      return `<span class="w-5 h-5 rounded-full bg-slate-500/30 text-slate-400 text-[10px] font-black inline-flex items-center justify-center">-</span>`;
-    }
-
     async function loadAutoHubData(force = false) {
-      if (state.autoSeries === 'f1') {
-        if (!force && state.f1Live && state.f1Jolpica) {
-          renderAutoHub();
-          return;
-        }
+      if (state.autoSeries === 'f1' && (force || (!state.f1Live && !state.f1Jolpica))) {
         state.isLoadingF1 = true;
         renderAutoHub();
+        try {
+          const [sessRes, drRes, consRes, schedRes] = await Promise.allSettled([
+            fetch('https://api.openf1.org/v1/sessions?session_key=latest').then(r => r.json()),
+            fetch('https://api.jolpi.ca/ergast/f1/current/driverStandings.json').then(r => r.json()),
+            fetch('https://api.jolpi.ca/ergast/f1/current/constructorStandings.json').then(r => r.json()),
+            fetch('https://api.jolpi.ca/ergast/f1/current.json').then(r => r.json()),
+          ]);
 
-        const [openF1Res, jolpicaRes] = await Promise.allSettled([
-          (async () => {
-            const sessions = await fetch('https://api.openf1.org/v1/sessions?session_key=latest').then(r => r.ok ? r.json() : []);
-            const sess = Array.isArray(sessions) && sessions.length ? sessions[sessions.length - 1] : null;
-            if (!sess) return null;
-            const sk = sess.session_key;
-            const [drivers, positions, stints, weather, rc] = await Promise.allSettled([
-              fetch(`https://api.openf1.org/v1/drivers?session_key=${sk}`).then(r => r.ok ? r.json() : []),
-              fetch(`https://api.openf1.org/v1/position?session_key=${sk}`).then(r => r.ok ? r.json() : []),
-              fetch(`https://api.openf1.org/v1/stints?session_key=${sk}`).then(r => r.ok ? r.json() : []),
-              fetch(`https://api.openf1.org/v1/weather?session_key=${sk}`).then(r => r.ok ? r.json() : []),
-              fetch(`https://api.openf1.org/v1/race_control?session_key=${sk}`).then(r => r.ok ? r.json() : []),
+          const session = (sessRes.status === 'fulfilled' && Array.isArray(sessRes.value) && sessRes.value[0]) ? sessRes.value[0] : null;
+          let timing = [];
+          let weather = null;
+          let raceControl = [];
+
+          if (session?.session_key) {
+            const sk = session.session_key;
+            const [dR, pR, stR, wR, rcR] = await Promise.allSettled([
+              fetch(`https://api.openf1.org/v1/drivers?session_key=${sk}`).then(r => r.json()),
+              fetch(`https://api.openf1.org/v1/position?session_key=${sk}`).then(r => r.json()),
+              fetch(`https://api.openf1.org/v1/stints?session_key=${sk}`).then(r => r.json()),
+              fetch(`https://api.openf1.org/v1/weather?session_key=${sk}`).then(r => r.json()),
+              fetch(`https://api.openf1.org/v1/race_control?session_key=${sk}`).then(r => r.json()),
             ]);
 
             const drvMap = {};
-            (drivers.status === 'fulfilled' && Array.isArray(drivers.value) ? drivers.value : []).forEach(d => { drvMap[d.driver_number] = d; });
-
+            if (dR.status === 'fulfilled' && Array.isArray(dR.value)) {
+              dR.value.forEach(d => { drvMap[d.driver_number] = d; });
+            }
             const latestPos = {};
-            (positions.status === 'fulfilled' && Array.isArray(positions.value) ? positions.value : []).forEach(p => { latestPos[p.driver_number] = p; });
-
+            if (pR.status === 'fulfilled' && Array.isArray(pR.value)) {
+              pR.value.forEach(p => { latestPos[p.driver_number] = p; });
+            }
             const latestStint = {};
-            (stints.status === 'fulfilled' && Array.isArray(stints.value) ? stints.value : []).forEach(s => { latestStint[s.driver_number] = s; });
-
-            const tower = Object.values(latestPos)
+            if (stR.status === 'fulfilled' && Array.isArray(stR.value)) {
+              stR.value.forEach(s => { latestStint[s.driver_number] = s; });
+            }
+            timing = Object.values(latestPos)
               .sort((a, b) => (a.position || 99) - (b.position || 99))
               .map(p => {
                 const d = drvMap[p.driver_number] || {};
@@ -2307,507 +2283,447 @@
                   pos: p.position,
                   num: p.driver_number,
                   name: d.full_name || d.broadcast_name || `Pilote #${p.driver_number}`,
-                  acronym: d.name_acronym || `#${p.driver_number}`,
+                  code: d.name_acronym || `#${p.driver_number}`,
                   team: d.team_name || '',
-                  teamColor: d.team_colour ? `#${d.team_colour}` : '#64748B',
-                  compound: st.compound || '',
-                  tyreAge: st.tyre_age_at_start !== undefined ? `${st.lap_end ? (st.lap_end - (st.lap_start || 1) + (st.tyre_age_at_start || 0)) : st.tyre_age_at_start} t.` : '',
+                  color: d.team_colour ? `#${d.team_colour}` : '#64748B',
+                  compound: st.compound || '-',
+                  tyreAge: st.tyre_age_at_start ?? '',
                 };
               });
 
-            const wList = weather.status === 'fulfilled' && Array.isArray(weather.value) ? weather.value : [];
-            const rcList = rc.status === 'fulfilled' && Array.isArray(rc.value) ? rc.value : [];
+            if (wR.status === 'fulfilled' && Array.isArray(wR.value) && wR.value.length) {
+              weather = wR.value[wR.value.length - 1];
+            }
+            if (rcR.status === 'fulfilled' && Array.isArray(rcR.value)) {
+              raceControl = rcR.value.slice(-8).reverse();
+            }
+          }
 
-            return {
-              session: sess,
-              tower,
-              weather: wList.length ? wList[wList.length - 1] : null,
-              raceControl: rcList.slice(-6).reverse(),
-            };
-          })(),
-          (async () => {
-            const [dR, cR, rR] = await Promise.allSettled([
-              fetch('https://api.jolpi.ca/ergast/f1/current/driverStandings.json').then(r => r.ok ? r.json() : null),
-              fetch('https://api.jolpi.ca/ergast/f1/current/constructorStandings.json').then(r => r.ok ? r.json() : null),
-              fetch('https://api.jolpi.ca/ergast/f1/current.json').then(r => r.ok ? r.json() : null),
-            ]);
-            return {
-              season: rR.status === 'fulfilled' ? rR.value?.MRData?.RaceTable?.season : String(new Date().getFullYear()),
-              drivers: dR.status === 'fulfilled' ? (dR.value?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings || []) : [],
-              constructors: cR.status === 'fulfilled' ? (cR.value?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings || []) : [],
-              races: rR.status === 'fulfilled' ? (rR.value?.MRData?.RaceTable?.Races || []) : [],
-            };
-          })(),
-        ]);
-
-        state.f1Live = openF1Res.status === 'fulfilled' ? openF1Res.value : null;
-        state.f1Jolpica = jolpicaRes.status === 'fulfilled' ? jolpicaRes.value : null;
+          state.f1Live = { session, timing, weather, raceControl };
+          state.f1Jolpica = {
+            drivers: drRes.status === 'fulfilled' ? (drRes.value?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings || []) : [],
+            constructors: consRes.status === 'fulfilled' ? (consRes.value?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings || []) : [],
+            races: schedRes.status === 'fulfilled' ? (schedRes.value?.MRData?.RaceTable?.Races || []) : [],
+          };
+        } catch (e) {}
         state.isLoadingF1 = false;
-        renderAutoHub();
-        return;
       }
 
-      if (state.autoSeries === 'wec' && (state.apiConfig.openwecKey || state.apiConfig.wecApiKey) && (force || !state.wecLiveData)) {
+      if (state.autoSeries === 'wec' && state.apiConfig.openwecKey && (force || !state.wecLiveData)) {
         try {
-          let payload = null;
-          if (state.apiConfig.openwecKey) {
-            const r = await fetch('https://api.openwec.com/v1/seasons/current/standings', {
-              headers: { 'Authorization': `Bearer ${state.apiConfig.openwecKey}`, 'x-api-key': state.apiConfig.openwecKey },
-            });
-            if (r.ok) payload = { source: 'OpenWEC', data: await r.json() };
-          }
-          if (!payload && state.apiConfig.wecApiKey) {
-            const r = await fetch('https://api.ocblacktop.com/wec/v1/standings', {
-              headers: { 'x-api-key': state.apiConfig.wecApiKey },
-            });
-            if (r.ok) payload = { source: 'WEC API (Blacktop)', data: await r.json() };
-          }
-          state.wecLiveData = payload || { source: 'Connecté (repli calendrier 2026)', data: null };
-        } catch (e) {
-          state.wecLiveData = { source: 'Hors-ligne / CORS (base 2026 active)', data: null };
-        }
+          const r = await fetch('https://api.openwec.com/v1/sessions/latest', {
+            headers: { 'x-api-key': state.apiConfig.openwecKey },
+          });
+          if (r.ok) state.wecLiveData = await r.json();
+        } catch (e) {}
       }
 
       renderAutoHub();
     }
 
-    function setAutoSeries(series) {
-      state.autoSeries = series;
-      state.autoSubTab = series === 'f1' ? 'live' : 'standings';
+    function setAutoSeries(s) {
+      state.autoSeries = s;
       loadAutoHubData(false);
     }
 
-    function renderAutoSimulator(seriesKey, entries, ptsTable, title) {
-      const sel = state.simSelections[seriesKey] || ['', '', ''];
-      const simulated = entries.map(e => {
-        let bonus = 0;
-        if (sel[0] === e.name) bonus = ptsTable[0];
-        else if (sel[1] === e.name) bonus = ptsTable[1];
-        else if (sel[2] === e.name) bonus = ptsTable[2];
-        return { ...e, bonus, total: Number(e.pts || 0) + bonus };
-      }).sort((a, b) => b.total - a.total);
+    function setAutoSubTab(t) {
+      state.autoSubTab = t;
+      renderAutoHub();
+    }
 
-      return `
-        <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="font-black text-sm">${escapeHtml(title)}</h3>
-              <p class="text-[11px] text-slate-500">Barème appliqué : P1 (+${ptsTable[0]}) • P2 (+${ptsTable[1]}) • P3 (+${ptsTable[2]})</p>
-            </div>
-            ${seriesKey === 'wec' ? `
-              <label class="flex items-center gap-2 text-xs font-bold cursor-pointer px-3 py-1.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                <input type="checkbox" ${state.wecSimLeMans ? 'checked' : ''} onchange="state.wecSimLeMans=this.checked; renderAutoHub();" class="rounded" />
-                Barème 24H du Mans (x2)
-              </label>
-            ` : ''}
-          </div>
+    function updateSimSelect(series, idx, val) {
+      if (!state.simSelections[series]) state.simSelections[series] = ['', '', ''];
+      state.simSelections[series][idx] = val;
+      renderAutoHub();
+    }
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            ${['🥇 Vainqueur (P1)', '🥈 Deuxième (P2)', '🥉 Troisième (P3)'].map((lbl, idx) => `
-              <div class="space-y-1">
-                <label class="text-[11px] font-bold text-slate-500">${lbl}</label>
-                <select onchange="state.simSelections['${seriesKey}'][${idx}]=this.value; renderAutoHub();" class="w-full px-3 py-2 rounded-2xl text-xs font-bold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">
-                  <option value="">-- Choisir --</option>
-                  ${entries.map(e => `<option value="${escapeHtml(e.name)}" ${sel[idx] === e.name ? 'selected' : ''}>${escapeHtml(e.name)}</option>`).join('')}
-                </select>
-              </div>
-            `).join('')}
-          </div>
+    function resetSim(series) {
+      state.simSelections[series] = ['', '', ''];
+      renderAutoHub();
+    }
 
-          <div class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60 border-t border-m3-outlineLight dark:border-m3-outlineDark pt-2">
-            ${simulated.slice(0, 10).map((e, idx) => `
-              <div class="py-2 flex items-center justify-between text-xs">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="w-6 font-black text-slate-400">#${idx + 1}</span>
-                  <span class="font-bold truncate">${escapeHtml(e.name)}</span>
-                  ${e.bonus ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 text-[10px] font-black">+${e.bonus} pts</span>` : ''}
-                </div>
-                <span class="font-black tabular-nums">${e.total} pts</span>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `;
+    function renderTyreBadge(compound) {
+      const c = String(compound || '').toUpperCase();
+      const map = {
+        SOFT: ['S', 'bg-red-500 text-white'],
+        MEDIUM: ['M', 'bg-amber-400 text-slate-950'],
+        HARD: ['H', 'bg-slate-100 text-slate-950 border border-slate-300'],
+        INTERMEDIATE: ['I', 'bg-emerald-500 text-white'],
+        WET: ['W', 'bg-blue-500 text-white'],
+      };
+      const [lbl, cls] = map[c] || ['-', 'bg-slate-600 text-white'];
+      return `<span class="w-5 h-5 rounded-full text-[10px] font-black inline-flex items-center justify-center ${cls}">${lbl}</span>`;
     }
 
     function renderAutoHub() {
       const container = document.getElementById('view-autohub');
       if (!container) return;
 
-      let bodyHtml = '';
+      const s = state.autoSeries;
+      const tab = state.autoSubTab;
+      let content = '';
 
-      if (state.autoSeries === 'f1') {
-        const live = state.f1Live;
-        const jol = state.f1Jolpica;
-        const subTabs = [
-          ['live', 'Tour Chrono & Pneus (OpenF1)', 'timer'],
-          ['standings', 'Classements (Jolpica)', 'leaderboard'],
-          ['calendar', 'Calendrier Saison', 'calendar_month'],
-          ['sim', 'Simulateur GP', 'calculate'],
-        ];
-
-        let subBody = '';
+      if (s === 'f1') {
         if (state.isLoadingF1) {
-          subBody = `<div class="py-14 text-center text-xs text-slate-500 animate-pulse">Synchronisation OpenF1 &amp; Jolpica-F1 en cours...</div>`;
-        } else if (state.autoSubTab === 'live') {
-          const w = live?.weather;
-          subBody = `
-            <div class="space-y-4">
-              <div class="p-4 rounded-3xl bg-gradient-to-r from-red-600/15 to-m3-surfaceLight dark:to-m3-surfaceDark border border-red-500/30 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <span class="px-2 py-0.5 rounded-full bg-red-500/20 text-red-500 text-[10px] font-black uppercase">OpenF1 • 100% Sans Clé</span>
-                  <h2 class="text-base sm:text-lg font-black mt-1">${escapeHtml(live?.session ? `${live.session.country_name} — ${live.session.session_name}` : 'Dernière session F1')}</h2>
-                  <p class="text-xs text-slate-500">${escapeHtml(live?.session ? `${live.session.circuit_short_name} • ${live.session.location} (${live.session.year})` : 'En attente de données OpenF1')}</p>
-                </div>
-                ${w ? `
-                  <div class="flex flex-wrap gap-2 text-xs font-bold">
-                    <span class="px-3 py-1.5 rounded-2xl bg-m3-surfaceLight/90 dark:bg-m3-surfaceDark/90">🌡️ Piste ${w.track_temperature}°C</span>
-                    <span class="px-3 py-1.5 rounded-2xl bg-m3-surfaceLight/90 dark:bg-m3-surfaceDark/90">💨 Air ${w.air_temperature}°C</span>
-                    <span class="px-3 py-1.5 rounded-2xl bg-m3-surfaceLight/90 dark:bg-m3-surfaceDark/90">${w.rainfall ? '🌧️ Pluie' : '☀️ Sec'} (${w.humidity}%)</span>
+          content = `<div class="py-16 text-center text-xs text-slate-500 animate-pulse">Connexion temps réel OpenF1 &amp; Jolpica-F1...</div>`;
+        } else if (tab === 'live') {
+          const fl = state.f1Live || {};
+          const sess = fl.session;
+          const w = fl.weather;
+          content = `
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div class="lg:col-span-2 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-between flex-wrap gap-2">
+                  <div>
+                    <p class="font-black text-sm">${escapeHtml(sess ? `${sess.country_name || ''} — ${sess.session_name || 'Session F1'}` : 'Dernière Session OpenF1')}</p>
+                    <p class="text-[11px] text-slate-500">${escapeHtml(sess?.circuit_short_name || '')} ${sess?.date_start ? `• ${formatDateFr(sess.date_start.slice(0, 10))}` : ''}</p>
                   </div>
-                ` : ''}
+                  <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-500 text-[10px] font-black">OpenF1 Sans Clé</span>
+                </div>
+                ${(fl.timing || []).length === 0 ? `<p class="p-8 text-center text-xs text-slate-500">Aucune donnée de chronométrage disponible pour le moment.</p>` : `
+                  <div class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
+                    ${fl.timing.slice(0, 20).map(r => `
+                      <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <span class="w-6 font-black text-slate-400">P${r.pos}</span>
+                          <span class="w-1.5 h-5 rounded-full shrink-0" style="background:${escapeHtml(r.color)}"></span>
+                          <span class="font-black w-9">${escapeHtml(r.code)}</span>
+                          <span class="font-semibold truncate">${escapeHtml(r.name)}</span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                          <span class="hidden sm:inline text-[11px] text-slate-500">${escapeHtml(r.team)}</span>
+                          ${renderTyreBadge(r.compound)}
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
               </div>
 
-              <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div class="lg:col-span-2 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden">
-                  <div class="px-4 py-3 border-b border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-between text-xs font-extrabold uppercase text-slate-500">
-                    <span>Tour de Chronométrage &amp; Stratégies Pneus</span>
-                    <span>${live?.tower?.length || 0} pilotes</span>
-                  </div>
-                  ${live?.tower?.length ? `
-                    <div class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
-                      ${live.tower.map(d => `
-                        <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
-                          <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="w-6 font-black text-slate-400">P${d.pos}</span>
-                            <span class="w-1 h-6 rounded-full shrink-0" style="background:${escapeHtml(d.teamColor)}"></span>
-                            <div class="min-w-0">
-                              <p class="font-extrabold truncate">${escapeHtml(d.name)} <span class="text-slate-400 font-bold">#${d.num}</span></p>
-                              <p class="text-[10px] text-slate-500 truncate">${escapeHtml(d.team)}</p>
-                            </div>
-                          </div>
-                          <div class="flex items-center gap-2 shrink-0">
-                            ${d.tyreAge ? `<span class="text-[10px] font-bold text-slate-400">${escapeHtml(d.tyreAge)}</span>` : ''}
-                            ${getTyreBadge(d.compound)}
-                          </div>
-                        </div>
-                      `).join('')}
+              <div class="space-y-4">
+                <div class="p-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark space-y-3">
+                  <h3 class="font-black text-xs uppercase text-slate-500 flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px] text-amber-500">thermostat</span>Météo Piste OpenF1</h3>
+                  ${w ? `
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                      <div class="p-2.5 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark"><p class="text-[10px] text-slate-400">Piste</p><p class="font-black text-base">${w.track_temperature}°C</p></div>
+                      <div class="p-2.5 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark"><p class="text-[10px] text-slate-400">Air</p><p class="font-black text-base">${w.air_temperature}°C</p></div>
+                      <div class="p-2.5 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark"><p class="text-[10px] text-slate-400">Humidité</p><p class="font-black text-base">${w.humidity}%</p></div>
+                      <div class="p-2.5 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark"><p class="text-[10px] text-slate-400">Pluie</p><p class="font-black text-base">${w.rainfall ? 'Oui 🌧️' : 'Sec ☀️'}</p></div>
                     </div>
-                  ` : `<p class="p-8 text-center text-xs text-slate-500">Aucune donnée de session OpenF1 disponible à l'instant.</p>`}
+                  ` : `<p class="text-xs text-slate-500">Données météo indisponibles.</p>`}
                 </div>
 
-                <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark p-4 space-y-3 h-fit">
-                  <h3 class="text-xs font-extrabold uppercase text-amber-500 flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px]">flag</span>Direction de Course (Race Control)</h3>
-                  ${live?.raceControl?.length ? `
-                    <div class="space-y-2">
-                      ${live.raceControl.map(m => `
-                        <div class="p-2.5 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark text-xs space-y-0.5">
-                          <div class="flex items-center justify-between text-[10px] font-bold text-slate-400">
-                            <span>${escapeHtml(m.category || m.flag || 'INFO')}</span>
-                            <span>${m.lap_number ? `Tour ${m.lap_number}` : formatTimeLocal(m.date)}</span>
-                          </div>
-                          <p class="font-semibold leading-snug">${escapeHtml(m.message || '')}</p>
+                <div class="p-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark space-y-2.5">
+                  <h3 class="font-black text-xs uppercase text-slate-500 flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px] text-red-500">flag</span>Direction de Course</h3>
+                  ${(fl.raceControl || []).length === 0 ? `<p class="text-xs text-slate-500">Aucun message récent.</p>` : `
+                    <div class="space-y-1.5 max-h-60 overflow-y-auto m3-scroll">
+                      ${fl.raceControl.map(rc => `
+                        <div class="p-2.5 rounded-xl bg-m3-bgLight dark:bg-m3-surfaceHighDark text-[11px]">
+                          <p class="font-bold text-slate-400">${rc.lap_number ? `Tour ${rc.lap_number}` : rc.category || 'FIA'}</p>
+                          <p class="font-semibold mt-0.5">${escapeHtml(rc.message || '')}</p>
                         </div>
                       `).join('')}
                     </div>
-                  ` : `<p class="text-xs text-slate-500 py-4 text-center">Aucun message de direction de course récent.</p>`}
+                  `}
                 </div>
               </div>
             </div>
           `;
-        } else if (state.autoSubTab === 'standings') {
-          const drvs = jol?.drivers || [];
-          const cons = jol?.constructors || [];
-          subBody = `
+        } else if (tab === 'standings') {
+          const drvs = state.f1Jolpica?.drivers || [];
+          const cons = state.f1Jolpica?.constructors || [];
+          content = `
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden">
-                <div class="px-4 py-3 border-b border-m3-outlineLight dark:border-m3-outlineDark text-xs font-extrabold uppercase text-red-500">Championnat Pilotes ${escapeHtml(jol?.season || '')} (Jolpica-F1)</div>
+                <div class="px-4 py-3 border-b border-m3-outlineLight dark:border-m3-outlineDark font-black text-xs uppercase text-slate-500">Championnat Pilotes F1 (Jolpica)</div>
                 <div class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
                   ${drvs.map(d => `
                     <div class="px-4 py-2.5 flex items-center justify-between text-xs">
-                      <div class="flex items-center gap-2.5">
-                        <span class="w-6 font-black text-slate-400">${d.position}</span>
-                        <div>
-                          <p class="font-bold">${escapeHtml(d.Driver.givenName)} ${escapeHtml(d.Driver.familyName)}</p>
-                          <p class="text-[10px] text-slate-500">${escapeHtml(d.Constructors?.[0]?.name || '')} • ${d.wins} vic.</p>
-                        </div>
-                      </div>
+                      <div><span class="font-black text-slate-400 mr-2">#${d.position}</span><span class="font-bold">${escapeHtml(d.Driver.givenName)} ${escapeHtml(d.Driver.familyName)}</span><span class="text-[10px] text-slate-500 ml-1.5">${escapeHtml(d.Constructors?.[0]?.name || '')}</span></div>
                       <span class="font-black tabular-nums">${d.points} pts</span>
                     </div>
-                  `).join('') || '<p class="p-6 text-center text-xs text-slate-500">Classement non disponible.</p>'}
+                  `).join('') || '<p class="p-6 text-center text-xs text-slate-500">Indisponible.</p>'}
                 </div>
               </div>
-
-              <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden h-fit">
-                <div class="px-4 py-3 border-b border-m3-outlineLight dark:border-m3-outlineDark text-xs font-extrabold uppercase text-blue-500">Championnat Constructeurs ${escapeHtml(jol?.season || '')}</div>
+              <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden">
+                <div class="px-4 py-3 border-b border-m3-outlineLight dark:border-m3-outlineDark font-black text-xs uppercase text-slate-500">Championnat Constructeurs F1</div>
                 <div class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
                   ${cons.map(c => `
-                    <div class="px-4 py-2.5 flex items-center justify-between text-xs">
-                      <div class="flex items-center gap-2.5">
-                        <span class="w-6 font-black text-slate-400">${c.position}</span>
-                        <span class="font-bold">${escapeHtml(c.Constructor.name)}</span>
-                      </div>
+                    <div class="px-4 py-3 flex items-center justify-between text-xs">
+                      <div><span class="font-black text-slate-400 mr-2">#${c.position}</span><span class="font-bold">${escapeHtml(c.Constructor.name)}</span></div>
                       <span class="font-black tabular-nums">${c.points} pts</span>
                     </div>
-                  `).join('') || '<p class="p-6 text-center text-xs text-slate-500">Classement constructeurs non disponible.</p>'}
+                  `).join('') || '<p class="p-6 text-center text-xs text-slate-500">Indisponible.</p>'}
                 </div>
               </div>
             </div>
           `;
-        } else if (state.autoSubTab === 'calendar') {
-          const races = jol?.races || [];
-          subBody = `
+        } else if (tab === 'calendar') {
+          const races = state.f1Jolpica?.races || [];
+          content = `
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               ${races.map(r => `
-                <div class="p-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark space-y-1">
-                  <div class="flex items-center justify-between text-[10px] font-black">
-                    <span class="text-red-500">MANCHE ${r.round}</span>
-                    <span class="text-slate-400">${formatDateFr(r.date)}</span>
-                  </div>
+                <div class="p-4 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark space-y-1">
+                  <div class="flex items-center justify-between text-[10px] font-black text-red-500"><span>MANCHE ${r.round}</span><span>${formatDateFr(r.date)}</span></div>
                   <p class="font-extrabold text-sm">${escapeHtml(r.raceName)}</p>
                   <p class="text-xs text-slate-500">${escapeHtml(r.Circuit?.circuitName || '')} • ${escapeHtml(r.Circuit?.Location?.country || '')}</p>
                 </div>
-              `).join('') || '<p class="p-8 text-center text-xs text-slate-500">Calendrier Jolpica indisponible.</p>'}
+              `).join('') || '<p class="p-8 text-center text-xs text-slate-500">Calendrier non chargé.</p>'}
             </div>
           `;
         } else {
-          const entries = (jol?.drivers || []).map(d => ({ name: `${d.Driver.givenName} ${d.Driver.familyName}`, pts: Number(d.points || 0) }));
-          subBody = entries.length
-            ? renderAutoSimulator('f1', entries, [25, 18, 15], 'Simulateur de Grand Prix F1')
-            : `<p class="p-8 text-center text-xs text-slate-500">Chargez les classements Jolpica-F1 pour utiliser le simulateur.</p>`;
+          const base = (state.f1Jolpica?.drivers || []).slice(0, 10).map(d => ({
+            id: d.Driver.driverId,
+            label: `${d.Driver.familyName} (${d.Constructors?.[0]?.name || ''})`,
+            pts: Number(d.points) || 0,
+          }));
+          content = renderChampionshipSimulator('f1', 'Simulateur Grand Prix F1 (25 / 18 / 15 pts)', base, [25, 18, 15]);
         }
-
-        bodyHtml = `
-          <div class="flex items-center gap-1.5 overflow-x-auto m3-hscroll pb-1">
-            ${subTabs.map(([id, lbl, ic]) => `
-              <button onclick="state.autoSubTab='${id}'; renderAutoHub();" class="m3-touch shrink-0 px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 ${
-                state.autoSubTab === id ? 'bg-red-600 text-white' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark'
-              }"><span class="material-symbols-outlined text-[15px]">${ic}</span>${lbl}</button>
-            `).join('')}
-          </div>
-          ${subBody}
-        `;
-      } else if (state.autoSeries === 'wec') {
-        const wecSubTabs = [
-          ['standings', 'Classements Hypercar & LMGT3', 'leaderboard'],
-          ['calendar', 'Calendrier WEC 2026', 'calendar_month'],
-          ['sim', 'Simulateur WEC (Le Mans x2)', 'calculate'],
-        ];
-        if (!wecSubTabs.some(t => t[0] === state.autoSubTab)) state.autoSubTab = 'standings';
-
-        const hasWecKey = Boolean(state.apiConfig.openwecKey || state.apiConfig.wecApiKey);
-        let subBody = '';
-
-        if (state.autoSubTab === 'standings') {
-          const maxPts = Math.max(...WEC_2026_DATA.hypercarMakes.map(m => m.pts));
-          subBody = `
+      } else if (s === 'wec') {
+        const list = state.wecClassFilter === 'lmgt3' ? WEC_2026_DATA.lmgt3Drivers : WEC_2026_DATA.hypercarDrivers;
+        if (tab === 'live') {
+          content = `
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              <div class="lg:col-span-2 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden">
-                <div class="px-4 py-3 border-b border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-between gap-2">
-                  <span class="text-xs font-extrabold uppercase text-amber-500">FIA WEC Dashboard — Classements</span>
-                  <div class="flex gap-1">
-                    <button onclick="state.wecClassFilter='hypercar'; renderAutoHub();" class="px-3 py-1 rounded-full text-[11px] font-bold ${state.wecClassFilter === 'hypercar' ? 'bg-red-600 text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">Hypercar</button>
-                    <button onclick="state.wecClassFilter='lmgt3'; renderAutoHub();" class="px-3 py-1 rounded-full text-[11px] font-bold ${state.wecClassFilter === 'lmgt3' ? 'bg-amber-500 text-slate-950' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMGT3</button>
+              <div class="lg:col-span-2 p-5 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark space-y-4">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                  <div>
+                    <h3 class="font-black text-base">FIA WEC Live Timing &amp; OpenWEC</h3>
+                    <p class="text-xs text-slate-500">${state.apiConfig.openwecKey ? 'Clé OpenWEC connectée' : 'Connectez votre clé OpenWEC / WEC API ou utilisez les liens officiels Alkamel'}</p>
                   </div>
+                  <button onclick="openApiModal()" class="px-3.5 py-2 rounded-full bg-amber-500 text-slate-950 text-xs font-extrabold">Configurer OpenWEC</button>
                 </div>
-                <div class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
-                  ${(state.wecClassFilter === 'hypercar' ? WEC_2026_DATA.hypercarDrivers : WEC_2026_DATA.lmgt3Teams).map(r => `
-                    <div class="px-4 py-3 flex items-center justify-between gap-2 text-xs">
-                      <div class="flex items-center gap-3 min-w-0">
-                        <span class="w-6 font-black text-slate-400">P${r.pos}</span>
-                        <div class="min-w-0">
-                          <p class="font-extrabold truncate">${escapeHtml(r.name)}</p>
-                          <p class="text-[10px] text-slate-500 truncate">${escapeHtml(r.car ? `${r.car} • ${r.make}` : r.make)}</p>
-                        </div>
-                      </div>
-                      <span class="font-black tabular-nums shrink-0">${r.pts} pts</span>
-                    </div>
-                  `).join('')}
-                </div>
-              </div>
-
-              <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark p-4 space-y-3 h-fit">
-                <h3 class="text-xs font-extrabold uppercase text-slate-400">Constructeurs Hypercar</h3>
-                <div class="space-y-2.5">
-                  ${WEC_2026_DATA.hypercarMakes.map(m => `
-                    <div class="space-y-1">
-                      <div class="flex justify-between text-xs font-bold"><span>${escapeHtml(m.name)}</span><span>${m.pts} pts</span></div>
-                      <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full rounded-full" style="width:${Math.round((m.pts / maxPts) * 100)}%;background:${m.color}"></div></div>
-                    </div>
-                  `).join('')}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <a href="https://live.fiawec.com/" target="_blank" rel="noopener noreferrer" class="m3-touch p-4 rounded-2xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-between">
+                    <div><p class="font-extrabold text-xs text-blue-500">FIA WEC Live Timing</p><p class="text-[11px] text-slate-500">Chronos officiels Alkamel</p></div>
+                    <span class="material-symbols-outlined text-blue-500">open_in_new</span>
+                  </a>
+                  <a href="https://fiawec.alkamelsystems.com/" target="_blank" rel="noopener noreferrer" class="m3-touch p-4 rounded-2xl bg-emerald-600/15 border border-emerald-500/30 flex items-center justify-between">
+                    <div><p class="font-extrabold text-xs text-emerald-500">Alkamel Systems PDF</p><p class="text-[11px] text-slate-500">Feuilles de temps &amp; secteurs</p></div>
+                    <span class="material-symbols-outlined text-emerald-500">open_in_new</span>
+                  </a>
+                  <a href="https://www.youtube.com/@FIAWEC/streams" target="_blank" rel="noopener noreferrer" class="m3-touch p-4 rounded-2xl bg-red-600/15 border border-red-500/30 flex items-center justify-between">
+                    <div><p class="font-extrabold text-xs text-red-500">YouTube FIA WEC</p><p class="text-[11px] text-slate-500">Essais libres, résumés &amp; onboards</p></div>
+                    <span class="material-symbols-outlined text-red-500">play_circle</span>
+                  </a>
+                  <button onclick="setView('news')" class="m3-touch text-left p-4 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-between">
+                    <div><p class="font-extrabold text-xs text-amber-500">Actus Endurance FR</p><p class="text-[11px] text-slate-500">Endurance Mag &amp; Sportscar365</p></div>
+                    <span class="material-symbols-outlined text-amber-500">newspaper</span>
+                  </button>
                 </div>
               </div>
-            </div>
-          `;
-        } else if (state.autoSubTab === 'calendar') {
-          subBody = `
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              ${WEC_2026_DATA.calendar.map(c => `
-                <div class="p-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark space-y-1.5">
-                  <div class="flex items-center justify-between text-[10px] font-black">
-                    <span class="text-amber-500">${escapeHtml(c.round)} • ${escapeHtml(c.hours)}</span>
-                    <span class="text-slate-400">${escapeHtml(c.date)}</span>
-                  </div>
-                  <p class="font-extrabold text-sm">${escapeHtml(c.name)}</p>
-                  <p class="text-xs text-slate-500">${escapeHtml(c.circuit)}</p>
-                </div>
-              `).join('')}
-            </div>
-          `;
-        } else {
-          const pts = state.wecSimLeMans ? [50, 36, 30] : [25, 18, 15];
-          subBody = renderAutoSimulator('wec', WEC_2026_DATA.hypercarDrivers, pts, 'Simulateur Championnat FIA WEC (Hypercar)');
-        }
-
-        bodyHtml = `
-          <div class="p-4 rounded-3xl bg-gradient-to-r from-amber-500/15 to-m3-surfaceLight dark:to-m3-surfaceDark border border-amber-500/30 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p class="text-xs font-extrabold text-amber-600 dark:text-amber-400">OpenWEC &amp; WEC API (Blacktop) : ${hasWecKey ? (state.wecLiveData?.source || 'Clé enregistrée') : 'Mode Dashboard 2026'}</p>
-              <p class="text-[11px] text-slate-500">Accès direct au chronométrage officiel Alkamel Systems et aux diffusions FIA WEC.</p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="openApiModal()" class="m3-touch px-3 py-1.5 rounded-full bg-amber-500 text-slate-950 text-xs font-extrabold">Clés OpenWEC / WEC API</button>
-              <a href="http://fiawec.alkamelsystems.com/" target="_blank" rel="noopener noreferrer" class="m3-touch px-3 py-1.5 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark text-xs font-bold">Alkamel Timing ↗</a>
-              <a href="https://www.youtube.com/@FIAWEC" target="_blank" rel="noopener noreferrer" class="m3-touch px-3 py-1.5 rounded-full bg-red-600 text-white text-xs font-bold">YouTube WEC ↗</a>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-1.5 overflow-x-auto m3-hscroll pb-1">
-            ${wecSubTabs.map(([id, lbl, ic]) => `
-              <button onclick="state.autoSubTab='${id}'; renderAutoHub();" class="m3-touch shrink-0 px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 ${
-                state.autoSubTab === id ? 'bg-amber-500 text-slate-950' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark'
-              }"><span class="material-symbols-outlined text-[15px]">${ic}</span>${lbl}</button>
-            `).join('')}
-          </div>
-          ${subBody}
-        `;
-      } else {
-        const gtwcTabs = [
-          ['standings', 'Classements Pro / Gold / Silver / Bronze', 'leaderboard'],
-          ['calendar', 'Calendrier Endurance & Sprint 2026', 'calendar_month'],
-          ['sim', 'Simulateur Pro Cup', 'calculate'],
-        ];
-        if (!gtwcTabs.some(t => t[0] === state.autoSubTab)) state.autoSubTab = 'standings';
-
-        let subBody = '';
-        if (state.autoSubTab === 'standings') {
-          const rows = GTWC_2026_DATA.classes[state.gtwcClassFilter] || [];
-          subBody = `
-            <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden">
-              <div class="px-4 py-3 border-b border-m3-outlineLight dark:border-m3-outlineDark flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-extrabold uppercase text-blue-500">GT World Challenge Europe (SRO)</span>
-                <div class="flex gap-1">
-                  ${['Pro', 'Gold', 'Silver', 'Bronze'].map(cls => `
-                    <button onclick="state.gtwcClassFilter='${cls}'; renderAutoHub();" class="px-3 py-1 rounded-full text-[11px] font-bold ${state.gtwcClassFilter === cls ? 'bg-blue-600 text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">${cls}</button>
-                  `).join('')}
-                </div>
-              </div>
-              <div class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
-                ${rows.map(r => `
-                  <div class="px-4 py-3 flex items-center justify-between gap-2 text-xs">
-                    <div class="flex items-center gap-3 min-w-0">
-                      <span class="w-6 font-black text-slate-400">P${r.pos}</span>
-                      <div class="min-w-0">
-                        <p class="font-extrabold truncate">${escapeHtml(r.name)}</p>
-                        <p class="text-[10px] text-slate-500">${escapeHtml(r.make)}</p>
-                      </div>
-                    </div>
-                    <span class="font-black tabular-nums shrink-0">${r.pts} pts</span>
+              <div class="p-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark space-y-2">
+                <h3 class="font-black text-xs uppercase text-slate-500">Top 5 Hypercar 2026</h3>
+                ${WEC_2026_DATA.hypercarDrivers.slice(0, 5).map(r => `
+                  <div class="p-2.5 rounded-xl bg-m3-bgLight dark:bg-m3-surfaceHighDark flex items-center justify-between text-xs">
+                    <div class="min-w-0"><span class="font-black mr-1.5" style="color:${r.color}">${r.car}</span><span class="font-bold truncate">${escapeHtml(r.team)}</span></div>
+                    <span class="font-black shrink-0">${r.pts} pts</span>
                   </div>
                 `).join('')}
               </div>
             </div>
           `;
-        } else if (state.autoSubTab === 'calendar') {
-          subBody = `
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              ${GTWC_2026_DATA.calendar.map(c => `
-                <div class="p-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark space-y-1.5">
-                  <div class="flex items-center justify-between text-[10px] font-black">
-                    <span class="px-2 py-0.5 rounded-full ${c.type === 'Endurance' ? 'bg-blue-500/15 text-blue-500' : 'bg-purple-500/15 text-purple-500'}">${escapeHtml(c.type)} Cup</span>
-                    <span class="text-slate-400">${escapeHtml(c.date)}</span>
+        } else if (tab === 'standings') {
+          content = `
+            <div class="space-y-3">
+              <div class="flex gap-2">
+                <button onclick="state.wecClassFilter='hypercar'; renderAutoHub();" class="px-4 py-1.5 rounded-full text-xs font-extrabold ${state.wecClassFilter === 'hypercar' ? 'bg-red-600 text-white' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark'}">Hypercar</button>
+                <button onclick="state.wecClassFilter='lmgt3'; renderAutoHub();" class="px-4 py-1.5 rounded-full text-xs font-extrabold ${state.wecClassFilter === 'lmgt3' ? 'bg-amber-500 text-slate-950' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark'}">LMGT3</button>
+              </div>
+              <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60 overflow-hidden">
+                ${list.map(r => `
+                  <div class="px-4 py-3 flex items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <span class="font-black text-slate-400 w-5">#${r.pos}</span>
+                      <span class="px-2 py-0.5 rounded-lg text-white font-black text-[10px]" style="background:${r.color}">${r.car}</span>
+                      <div class="min-w-0">
+                        <p class="font-extrabold truncate">${escapeHtml(r.team)} — <span class="text-slate-500 font-semibold">${escapeHtml(r.chassis)}</span></p>
+                        <p class="text-[11px] text-slate-500 truncate">${escapeHtml(r.crew)}</p>
+                      </div>
+                    </div>
+                    <span class="font-black text-sm tabular-nums shrink-0">${r.pts} pts</span>
                   </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        } else if (tab === 'calendar') {
+          content = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              ${WEC_2026_DATA.calendar.map(c => `
+                <div class="p-4 rounded-2xl border ${c.highlight ? 'bg-amber-500/15 border-amber-500/50' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark'} space-y-1">
+                  <div class="flex items-center justify-between text-[10px] font-black text-slate-400"><span>MANCHE ${c.rd}</span><span>${c.flag} ${c.date}</span></div>
                   <p class="font-extrabold text-sm">${escapeHtml(c.name)}</p>
-                  <p class="text-xs text-slate-500">${escapeHtml(c.circuit)}</p>
+                  <p class="text-[11px] text-slate-500">${escapeHtml(c.circuit)}</p>
                 </div>
               `).join('')}
             </div>
           `;
         } else {
-          subBody = renderAutoSimulator('gtwc', GTWC_2026_DATA.classes.Pro, [25, 18, 15], 'Simulateur GT World Challenge Europe (Pro)');
+          const mult = state.wecSimLeMans ? 2 : 1;
+          const base = WEC_2026_DATA.hypercarDrivers.map(r => ({ id: r.car, label: `${r.car} ${r.team}`, pts: r.pts }));
+          content = `
+            <div class="space-y-3">
+              <label class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/15 border border-amber-500/30 text-xs font-extrabold cursor-pointer">
+                <input type="checkbox" ${state.wecSimLeMans ? 'checked' : ''} onchange="state.wecSimLeMans=this.checked; renderAutoHub();" />
+                Barème 24 Heures du Mans (Points x2 : 50 / 36 / 30)
+              </label>
+              ${renderChampionshipSimulator('wec', `Simulateur FIA WEC Hypercar (${25 * mult} / ${18 * mult} / ${15 * mult} pts)`, base, [25 * mult, 18 * mult, 15 * mult])}
+            </div>
+          `;
         }
-
-        bodyHtml = `
-          <div class="p-4 rounded-3xl bg-gradient-to-r from-blue-600/15 to-m3-surfaceLight dark:to-m3-surfaceDark border border-blue-500/30 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p class="text-xs font-extrabold text-blue-500">GT World Challenge Europe (SRO Motorsports)</p>
-              <p class="text-[11px] text-slate-500">Toutes les courses Sprint &amp; Endurance (dont les 24H de Spa) sont diffusées gratuitement sur YouTube @GTWorld.</p>
+      } else {
+        const gtwcRows = GTWC_2026_DATA.standings.filter(r => r.cls === state.gtwcClassFilter);
+        if (tab === 'live') {
+          content = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <a href="https://www.youtube.com/@GTWorld/streams" target="_blank" rel="noopener noreferrer" class="m3-touch p-5 rounded-3xl bg-red-600/15 border border-red-500/30 space-y-2">
+                <span class="material-symbols-outlined text-red-500 text-[28px]">play_circle</span>
+                <p class="font-black text-sm">YouTube @GTWorld (Live Gratuit)</p>
+                <p class="text-xs text-slate-500">Toutes les courses Sprint &amp; Endurance dont les 24H de Spa en direct.</p>
+              </a>
+              <a href="https://www.gt-world-challenge-europe.com/watch-live" target="_blank" rel="noopener noreferrer" class="m3-touch p-5 rounded-3xl bg-blue-600/15 border border-blue-500/30 space-y-2">
+                <span class="material-symbols-outlined text-blue-500 text-[28px]">timer</span>
+                <p class="font-black text-sm">Live Timing Officiel SRO</p>
+                <p class="text-xs text-slate-500">Chronométrage Swiss Timing officiel pendant les week-ends de course.</p>
+              </a>
+              <a href="https://www.tsl-timing.com/" target="_blank" rel="noopener noreferrer" class="m3-touch p-5 rounded-3xl bg-emerald-600/15 border border-emerald-500/30 space-y-2">
+                <span class="material-symbols-outlined text-emerald-500 text-[28px]">description</span>
+                <p class="font-black text-sm">TSL Timing (Feuilles de temps)</p>
+                <p class="text-xs text-slate-500">Résultats complets, tours par tours et secteurs GTWC.</p>
+              </a>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <a href="https://www.youtube.com/@GTWorld" target="_blank" rel="noopener noreferrer" class="m3-touch px-3 py-1.5 rounded-full bg-red-600 text-white text-xs font-extrabold">YouTube GTWorld (Live) ↗</a>
-              <a href="https://www.gt-world-challenge-europe.com/watch-live" target="_blank" rel="noopener noreferrer" class="m3-touch px-3 py-1.5 rounded-full bg-blue-600 text-white text-xs font-bold">Live Timing SRO ↗</a>
-              <a href="https://www.tsl-timing.com/" target="_blank" rel="noopener noreferrer" class="m3-touch px-3 py-1.5 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark text-xs font-bold">TSL Timing ↗</a>
+          `;
+        } else if (tab === 'standings') {
+          content = `
+            <div class="space-y-3">
+              <div class="flex flex-wrap gap-2">
+                ${['Pro', 'Gold', 'Silver', 'Bronze'].map(cls => `
+                  <button onclick="state.gtwcClassFilter='${cls}'; renderAutoHub();" class="px-4 py-1.5 rounded-full text-xs font-extrabold ${state.gtwcClassFilter === cls ? 'bg-blue-600 text-white' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark'}">${cls} Cup</button>
+                `).join('')}
+              </div>
+              <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60 overflow-hidden">
+                ${gtwcRows.map(r => `
+                  <div class="px-4 py-3 flex items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <span class="font-black text-slate-400 w-5">#${r.pos}</span>
+                      <span class="px-2 py-0.5 rounded-lg text-white font-black text-[10px]" style="background:${r.color}">${r.car}</span>
+                      <div class="min-w-0">
+                        <p class="font-extrabold truncate">${escapeHtml(r.team)}</p>
+                        <p class="text-[11px] text-slate-500 truncate">${escapeHtml(r.crew)}</p>
+                      </div>
+                    </div>
+                    <span class="font-black text-sm tabular-nums">${r.pts} pts</span>
+                  </div>
+                `).join('')}
+              </div>
             </div>
-          </div>
-
-          <div class="flex items-center gap-1.5 overflow-x-auto m3-hscroll pb-1">
-            ${gtwcTabs.map(([id, lbl, ic]) => `
-              <button onclick="state.autoSubTab='${id}'; renderAutoHub();" class="m3-touch shrink-0 px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 ${
-                state.autoSubTab === id ? 'bg-blue-600 text-white' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark'
-              }"><span class="material-symbols-outlined text-[15px]">${ic}</span>${lbl}</button>
-            `).join('')}
-          </div>
-          ${subBody}
-        `;
+          `;
+        } else if (tab === 'calendar') {
+          content = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${GTWC_2026_DATA.calendar.map(c => `
+                <div class="p-4 rounded-2xl border ${c.highlight ? 'bg-amber-500/15 border-amber-500/50' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark'} space-y-1">
+                  <div class="flex items-center justify-between text-[10px] font-black"><span class="${c.type === 'Endurance' ? 'text-blue-500' : 'text-emerald-500'} uppercase">${c.type}</span><span class="text-slate-400">${c.flag} ${c.date}</span></div>
+                  <p class="font-extrabold text-sm">${escapeHtml(c.name)}</p>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else {
+          const base = GTWC_2026_DATA.standings.filter(r => r.cls === 'Pro').map(r => ({ id: r.car, label: `${r.car} ${r.team}`, pts: r.pts }));
+          content = renderChampionshipSimulator('gtwc', 'Simulateur GTWC Pro Cup (25 / 18 / 15 pts)', base, [25, 18, 15]);
+        }
       }
 
       container.innerHTML = `
         <div class="max-w-6xl mx-auto space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 class="text-xl sm:text-2xl font-black flex items-center gap-2">
-                <span class="material-symbols-outlined text-red-500">sports_motorsports</span>
-                Auto Hub — F1, FIA WEC &amp; GT World Challenge
-              </h1>
-              <p class="text-xs text-slate-500">OpenF1 &amp; Jolpica-F1 (100% sans clé) • OpenWEC / WEC API &amp; Dashboard • SRO GTWC Europe</p>
+              <h1 class="text-xl font-black flex items-center gap-2"><span class="material-symbols-outlined text-red-500">sports_motorsports</span>Auto Hub — F1 • FIA WEC • GT World Challenge</h1>
+              <p class="text-xs text-slate-500">Télémétrie OpenF1 &amp; Jolpica-F1 (sans clé), connecteurs OpenWEC/WEC API &amp; accès SRO GTWorld</p>
             </div>
-            <button onclick="loadAutoHubData(true)" class="m3-touch px-3.5 py-2 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-xs font-bold flex items-center gap-1">
-              <span class="material-symbols-outlined text-[15px]">refresh</span>Actualiser
-            </button>
+            <button onclick="loadAutoHubData(true)" class="m3-touch px-3.5 py-2 rounded-full bg-red-600 text-white text-xs font-bold">Actualiser</button>
           </div>
 
-          <div class="grid grid-cols-3 gap-2">
+          <div class="flex flex-wrap gap-2">
             ${[
-              ['f1',   'Formule 1',          'OpenF1 + Jolpica', '#EF4444'],
-              ['wec',  'FIA WEC',            'OpenWEC + Dashboard', '#F59E0B'],
-              ['gtwc', 'GT World Challenge', 'SRO + YouTube Live', '#2563EB'],
-            ].map(([id, lbl, sub, col]) => {
-              const active = state.autoSeries === id;
-              return `
-                <button onclick="setAutoSeries('${id}')" class="m3-touch p-3 rounded-2xl border text-left transition ${
-                  active ? 'text-white shadow-md' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark'
-                }" style="${active ? `background:${col};border-color:${col}` : ''}">
-                  <p class="font-black text-xs sm:text-sm leading-tight">${lbl}</p>
-                  <p class="text-[10px] ${active ? 'text-white/85' : 'text-slate-400'} mt-0.5 truncate">${sub}</p>
-                </button>
-              `;
-            }).join('')}
+              ['f1', 'Formule 1 (OpenF1 + Jolpica)', '#EF4444'],
+              ['wec', 'FIA WEC Dashboard', '#F59E0B'],
+              ['gtwc', 'GT World Challenge (SRO)', '#2563EB'],
+            ].map(([id, lbl, col]) => `
+              <button onclick="setAutoSeries('${id}')" class="m3-touch px-4 py-2 rounded-full text-xs font-extrabold ${
+                state.autoSeries === id ? 'text-white shadow-sm' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark'
+              }" style="${state.autoSeries === id ? `background:${col}` : ''}">${lbl}</button>
+            `).join('')}
           </div>
 
-          ${bodyHtml}
+          <div class="flex items-center gap-1 p-1 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark max-w-lg overflow-x-auto no-scrollbar">
+            ${[
+              ['live', 'Live & Timing', 'sensors'],
+              ['standings', 'Classements', 'leaderboard'],
+              ['calendar', 'Calendrier', 'calendar_month'],
+              ['simulator', 'Simulateur', 'calculate'],
+            ].map(([id, lbl, ic]) => `
+              <button onclick="setAutoSubTab('${id}')" class="m3-touch flex-1 py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap ${
+                state.autoSubTab === id ? 'bg-blue-600 text-white' : 'text-slate-500'
+              }"><span class="material-symbols-outlined text-[15px]">${ic}</span>${lbl}</button>
+            `).join('')}
+          </div>
+
+          <div>${content}</div>
+        </div>
+      `;
+    }
+
+    function renderChampionshipSimulator(series, title, entries, ptsArr) {
+      const sel = state.simSelections[series] || ['', '', ''];
+      const projected = entries.map(e => {
+        let bonus = 0;
+        if (sel[0] === e.id) bonus += ptsArr[0];
+        if (sel[1] === e.id) bonus += ptsArr[1];
+        if (sel[2] === e.id) bonus += ptsArr[2];
+        return { ...e, bonus, total: e.pts + bonus };
+      }).sort((a, b) => b.total - a.total);
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="p-5 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-black text-sm">${escapeHtml(title)}</h3>
+              <button onclick="resetSim('${series}')" class="text-xs font-bold text-blue-500 hover:underline">Réinitialiser</button>
+            </div>
+            ${['🥇 P1 (Vainqueur)', '🥈 P2', '🥉 P3'].map((lbl, idx) => `
+              <div class="space-y-1">
+                <label class="text-xs font-bold text-slate-500">${lbl} (+${ptsArr[idx]} pts)</label>
+                <select onchange="updateSimSelect('${series}', ${idx}, this.value)" class="w-full px-3 py-2 rounded-xl text-xs bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">
+                  <option value="">-- Choisir --</option>
+                  ${entries.map(e => `<option value="${escapeHtml(e.id)}" ${sel[idx] === e.id ? 'selected' : ''}>${escapeHtml(e.label)} (${e.pts} pts)</option>`).join('')}
+                </select>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden">
+            <div class="px-4 py-3 border-b border-m3-outlineLight dark:border-m3-outlineDark font-black text-xs uppercase text-slate-500">Classement Projeté</div>
+            <div class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
+              ${projected.map((p, i) => `
+                <div class="px-4 py-2.5 flex items-center justify-between text-xs ${p.bonus > 0 ? 'bg-emerald-500/10' : ''}">
+                  <span class="font-bold"><span class="text-slate-400 mr-2">#${i + 1}</span>${escapeHtml(p.label)}</span>
+                  <span class="font-black tabular-nums">${p.total} pts ${p.bonus > 0 ? `<span class="text-emerald-500 text-[10px]">(+${p.bonus})</span>` : ''}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
         </div>
       `;
     }
 
     // =========================================================================
-    // 10. VUE CALENDRIER MENSUEL (AVEC FILTRES DÉPLIABLES)
+    // 10. VUE CALENDRIER MENSUEL (AVEC PANNEAU DE FILTRES DÉPLIABLE)
     // =========================================================================
     async function loadCalendarMonth(force = false) {
-      const y = state.calYear;
-      const m = state.calMonth;
-      const ymKey = `${y}-${String(m + 1).padStart(2, '0')}`;
-
-      if (!force && state.calCache[ymKey]) {
+      const mKey = `${state.calYear}-${String(state.calMonth + 1).padStart(2, '0')}`;
+      if (!force && state.calCache[mKey]) {
         renderCalendar();
         return;
       }
@@ -2815,41 +2731,45 @@
       state.isLoadingCal = true;
       renderCalendar();
 
-      const firstDay = new Date(y, m, 1);
-      const midDay = new Date(y, m, 15);
-      const midPlusOne = new Date(y, m, 16);
-      const lastDay = new Date(y, m + 1, 0);
-
-      const range1 = `${isoToEspnDate(toIsoDate(firstDay))}-${isoToEspnDate(toIsoDate(midDay))}`;
-      const range2 = `${isoToEspnDate(toIsoDate(midPlusOne))}-${isoToEspnDate(toIsoDate(lastDay))}`;
+      const y = state.calYear;
+      const m = state.calMonth;
+      const lastDay = new Date(y, m + 1, 0).getDate();
+      const mm = String(m + 1).padStart(2, '0');
+      const half1 = `${y}${mm}01-${y}${mm}15`;
+      const half2 = `${y}${mm}16-${y}${mm}${String(lastDay).padStart(2, '0')}`;
 
       const tasks = [];
       SPORT_LIST.forEach(svc => {
         svc.leagues.forEach(lg => {
           if (lg.espn) {
-            tasks.push(fetchEspnFallback(svc.id, lg, range1));
-            tasks.push(fetchEspnFallback(svc.id, lg, range2));
+            tasks.push(fetchEspnFallback(svc.id, lg, half1));
+            tasks.push(fetchEspnFallback(svc.id, lg, half2));
           }
         });
       });
 
       const results = await Promise.allSettled(tasks);
-      const monthEvents = [];
+      const byDay = {};
       const seen = new Set();
 
-      results.forEach(r => {
-        if (r.status === 'fulfilled') {
-          r.value.forEach(ev => {
-            if (!ev.date || !ev.date.startsWith(ymKey)) return;
-            if (seen.has(ev.id)) return;
-            seen.add(ev.id);
-            state.eventsIndex.set(ev.id, ev);
-            monthEvents.push(ev);
-          });
-        }
+      const addEv = (ev) => {
+        if (!ev || !ev.date || !ev.date.startsWith(mKey)) return;
+        const k = `${ev.date}:${ev.sportId}:${ev.leagueId}:${normalizeText(ev.home.name).slice(0, 6)}`;
+        if (seen.has(k)) return;
+        seen.add(k);
+        state.eventsIndex.set(ev.id, ev);
+        if (!byDay[ev.date]) byDay[ev.date] = [];
+        byDay[ev.date].push(ev);
+      };
+
+      results.forEach(r => { if (r.status === 'fulfilled') r.value.forEach(addEv); });
+
+      // Fusion des matchs déjà chargés dans eventsByDate pour ce mois
+      Object.entries(state.eventsByDate).forEach(([dIso, arr]) => {
+        if (dIso.startsWith(mKey)) arr.forEach(addEv);
       });
 
-      state.calCache[ymKey] = monthEvents;
+      state.calCache[mKey] = byDay;
       state.isLoadingCal = false;
       renderCalendar();
     }
@@ -2867,121 +2787,101 @@
 
       const y = state.calYear;
       const m = state.calMonth;
-      const ymKey = `${y}-${String(m + 1).padStart(2, '0')}`;
-      const monthLabel = new Date(y, m, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+      const mKey = `${y}-${String(m + 1).padStart(2, '0')}`;
+      const rawByDay = state.calCache[mKey] || {};
 
-      const rawEvents = state.calCache[ymKey] || [];
-      const filtered = rawEvents.filter(ev => {
+      const filterEv = (ev) => {
         if (state.calSportFilter !== 'all' && ev.sportId !== state.calSportFilter) return false;
         if (state.calLeagueFilter !== 'all' && getLeagueKey(ev.sportId, ev.leagueId) !== state.calLeagueFilter) return false;
         if (state.calOnlyFavs && !isEventFavorite(ev)) return false;
         return true;
-      });
+      };
 
-      const byDay = {};
-      filtered.forEach(ev => {
-        if (!byDay[ev.date]) byDay[ev.date] = [];
-        byDay[ev.date].push(ev);
-      });
-
-      const activeFiltersCount = (state.calSportFilter !== 'all' ? 1 : 0) + (state.calLeagueFilter !== 'all' ? 1 : 0) + (state.calOnlyFavs ? 1 : 0);
-
-      // Construction de la grille mensuelle (Lundi -> Dimanche)
-      const firstOfMonth = new Date(y, m, 1);
+      const activeFilterCount = (state.calSportFilter !== 'all' ? 1 : 0) + (state.calLeagueFilter !== 'all' ? 1 : 0) + (state.calOnlyFavs ? 1 : 0);
+      const monthLabel = new Date(y, m, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+      const firstDow = (new Date(y, m, 1).getDay() + 6) % 7;
       const daysInMonth = new Date(y, m + 1, 0).getDate();
-      const startOffset = (firstOfMonth.getDay() + 6) % 7;
 
       const cells = [];
-      for (let i = 0; i < startOffset; i++) {
-        cells.push(`<div class="h-16 sm:h-20 rounded-2xl bg-m3-surfaceHighLight/30 dark:bg-m3-surfaceHighDark/20"></div>`);
-      }
-      for (let day = 1; day <= daysInMonth; day++) {
-        const iso = `${ymKey}-${String(day).padStart(2, '0')}`;
-        const dayEvs = byDay[iso] || [];
-        const isToday = iso === TODAY_ISO;
-        const isSelected = iso === state.calSelectedDay;
-        const sportDots = [...new Set(dayEvs.map(e => e.sportId))].slice(0, 5);
+      for (let i = 0; i < firstDow; i++) cells.push(`<div></div>`);
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dIso = `${mKey}-${String(d).padStart(2, '0')}`;
+        const evs = (rawByDay[dIso] || []).filter(filterEv);
+        const isSel = state.calSelectedDay === dIso;
+        const isToday = dIso === TODAY_ISO;
+        const sportDots = Array.from(new Set(evs.map(e => getService(e.sportId).color))).slice(0, 4);
 
         cells.push(`
-          <button onclick="state.calSelectedDay='${iso}'; renderCalendar();" class="m3-touch h-16 sm:h-20 p-2 rounded-2xl border text-left flex flex-col justify-between transition ${
-            isSelected
-              ? 'bg-blue-600 text-white border-blue-500 shadow-md'
-              : isToday
-                ? 'bg-blue-500/15 border-blue-500/60'
-                : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight/70 dark:border-m3-outlineDark/70 hover:border-blue-500/50'
+          <button onclick="state.calSelectedDay='${dIso}'; renderCalendar();" class="m3-touch min-h-[62px] sm:min-h-[76px] p-2 rounded-2xl border text-left flex flex-col justify-between transition ${
+            isSel
+              ? 'bg-blue-600/20 border-blue-500 ring-1 ring-blue-500'
+              : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight/70 dark:border-m3-outlineDark/70 hover:border-blue-500/50'
           }">
             <div class="flex items-center justify-between w-full">
-              <span class="text-xs font-black">${day}</span>
-              ${dayEvs.length ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full ${isSelected ? 'bg-white/20 text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-500'}">${dayEvs.length}</span>` : ''}
+              <span class="text-xs font-black ${isToday ? 'px-1.5 py-0.5 rounded-full bg-blue-600 text-white' : ''}">${d}</span>
+              ${evs.length ? `<span class="text-[10px] font-bold text-slate-400">${evs.length}</span>` : ''}
             </div>
-            <div class="flex items-center gap-1 flex-wrap">
-              ${sportDots.map(sid => `<span class="w-2 h-2 rounded-full" style="background:${isSelected ? '#FFFFFF' : getService(sid).color}"></span>`).join('')}
+            <div class="flex items-center gap-1 flex-wrap mt-1">
+              ${sportDots.map(col => `<span class="w-2 h-2 rounded-full" style="background:${col}"></span>`).join('')}
             </div>
           </button>
         `);
       }
 
-      const dayList = byDay[state.calSelectedDay] || [];
-      const availableLeagues = SPORT_LIST
-        .filter(s => state.calSportFilter === 'all' || s.id === state.calSportFilter)
-        .flatMap(s => s.leagues.map(l => ({ key: getLeagueKey(s.id, l.id), label: `${s.name} — ${l.name}` })));
+      const dayEvents = (rawByDay[state.calSelectedDay] || []).filter(filterEv);
+      const leaguesForSelect = state.calSportFilter === 'all'
+        ? SPORT_LIST.flatMap(s => s.leagues.map(l => ({ key: getLeagueKey(s.id, l.id), label: `${s.name} — ${l.name}` })))
+        : getService(state.calSportFilter).leagues.map(l => ({ key: getLeagueKey(state.calSportFilter, l.id), label: l.name }));
 
       container.innerHTML = `
-        <div class="max-w-6xl mx-auto space-y-5">
-          <!-- En-tête Calendrier + Contrôles mois + Bouton Filtres dépliable -->
+        <div class="max-w-6xl mx-auto space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2">
-              <button onclick="shiftCalMonth(-1)" class="m3-touch w-9 h-9 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-center">
-                <span class="material-symbols-outlined text-[20px]">chevron_left</span>
-              </button>
-              <h1 class="text-lg sm:text-xl font-black capitalize min-w-[175px] text-center">${escapeHtml(monthLabel)}</h1>
-              <button onclick="shiftCalMonth(1)" class="m3-touch w-9 h-9 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-center">
-                <span class="material-symbols-outlined text-[20px]">chevron_right</span>
-              </button>
+              <button onclick="shiftCalMonth(-1)" class="m3-touch w-9 h-9 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-center"><span class="material-symbols-outlined">chevron_left</span></button>
+              <h1 class="text-lg sm:text-xl font-black capitalize min-w-[170px] text-center">${escapeHtml(monthLabel)}</h1>
+              <button onclick="shiftCalMonth(1)" class="m3-touch w-9 h-9 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-center"><span class="material-symbols-outlined">chevron_right</span></button>
             </div>
-
             <div class="flex items-center gap-2">
-              <button onclick="state.calFiltersOpen=!state.calFiltersOpen; renderCalendar();" class="m3-touch px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 border ${
-                activeFiltersCount > 0
-                  ? 'bg-blue-600 text-white border-blue-500'
-                  : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark'
+              <button onclick="state.calFiltersOpen=!state.calFiltersOpen; renderCalendar();" class="m3-touch px-4 py-2 rounded-full text-xs font-extrabold flex items-center gap-1.5 border ${
+                state.calFiltersOpen || activeFilterCount > 0 ? 'bg-blue-600 text-white border-blue-600' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark'
               }">
                 <span class="material-symbols-outlined text-[16px]">tune</span>
-                Filtres${activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}
+                Filtres ${activeFilterCount > 0 ? `(${activeFilterCount})` : ''}
                 <span class="material-symbols-outlined text-[16px]">${state.calFiltersOpen ? 'expand_less' : 'expand_more'}</span>
               </button>
-              <button onclick="loadCalendarMonth(true)" class="m3-touch px-3.5 py-2 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-xs font-bold flex items-center gap-1">
-                <span class="material-symbols-outlined text-[15px]">refresh</span>Actualiser
-              </button>
+              <button onclick="loadCalendarMonth(true)" class="m3-touch px-3.5 py-2 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-xs font-bold">Actualiser</button>
             </div>
           </div>
 
-          <!-- Panneau de filtres dépliable -->
           ${state.calFiltersOpen ? `
-            <div class="p-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark flex flex-wrap items-center gap-3">
-              <select onchange="state.calSportFilter=this.value; state.calLeagueFilter='all'; renderCalendar();" class="px-3 py-2 rounded-2xl text-xs font-bold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">
-                <option value="all" ${state.calSportFilter === 'all' ? 'selected' : ''}>Tous les sports</option>
-                ${SPORT_LIST.map(s => `<option value="${s.id}" ${state.calSportFilter === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
-              </select>
-
-              <select onchange="state.calLeagueFilter=this.value; renderCalendar();" class="px-3 py-2 rounded-2xl text-xs font-bold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">
-                <option value="all" ${state.calLeagueFilter === 'all' ? 'selected' : ''}>Toutes les compétitions</option>
-                ${availableLeagues.map(l => `<option value="${l.key}" ${state.calLeagueFilter === l.key ? 'selected' : ''}>${escapeHtml(l.label)}</option>`).join('')}
-              </select>
-
-              <label class="flex items-center gap-2 text-xs font-bold cursor-pointer px-3 py-2 rounded-2xl bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark">
-                <input type="checkbox" ${state.calOnlyFavs ? 'checked' : ''} onchange="state.calOnlyFavs=this.checked; renderCalendar();" class="rounded" />
-                Mes favoris uniquement
-              </label>
-
-              ${activeFiltersCount > 0 ? `<button onclick="resetCalFilters()" class="px-3 py-2 rounded-full text-xs font-bold text-red-500 hover:bg-red-500/10">Réinitialiser</button>` : ''}
+            <div class="p-4 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div class="space-y-1">
+                <label class="text-[11px] font-bold text-slate-500">Sport</label>
+                <select onchange="state.calSportFilter=this.value; state.calLeagueFilter='all'; renderCalendar();" class="w-full px-3 py-2 rounded-xl text-xs bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">
+                  <option value="all">Tous les sports</option>
+                  ${SPORT_LIST.map(s => `<option value="${s.id}" ${state.calSportFilter === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="space-y-1">
+                <label class="text-[11px] font-bold text-slate-500">Compétition</label>
+                <select onchange="state.calLeagueFilter=this.value; renderCalendar();" class="w-full px-3 py-2 rounded-xl text-xs bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark">
+                  <option value="all">Toutes les compétitions</option>
+                  ${leaguesForSelect.map(l => `<option value="${l.key}" ${state.calLeagueFilter === l.key ? 'selected' : ''}>${escapeHtml(l.label)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                  <input type="checkbox" ${state.calOnlyFavs ? 'checked' : ''} onchange="state.calOnlyFavs=this.checked; renderCalendar();" />
+                  Favoris uniquement
+                </label>
+                <button onclick="resetCalFilters()" class="text-xs font-bold text-blue-500 hover:underline">Réinitialiser</button>
+              </div>
             </div>
           ` : ''}
 
-          <!-- Grille Calendrier + Programme du jour sélectionné -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <div class="lg:col-span-2 space-y-2">
-              <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] font-extrabold uppercase text-slate-400">
+              <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] font-black uppercase text-slate-400">
                 <span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span>
               </div>
               ${state.isLoadingCal ? `<div class="py-16 text-center text-xs text-slate-500 animate-pulse">Chargement du calendrier mensuel...</div>` : `
@@ -2989,32 +2889,22 @@
               `}
             </div>
 
-            <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark p-4 flex flex-col gap-3 h-fit">
-              <div class="flex items-center justify-between border-b border-m3-outlineLight dark:border-m3-outlineDark pb-2.5">
-                <div>
-                  <h2 class="font-black text-sm">${formatDateFr(state.calSelectedDay)}</h2>
-                  <p class="text-[11px] text-slate-500">${dayList.length} rencontre(s) trouvée(s)</p>
-                </div>
-                <button onclick="setExactDate('${state.calSelectedDay}'); setView('results');" class="px-3 py-1.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">Voir dans Matchs</button>
+            <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark p-4 space-y-3 h-fit">
+              <div class="flex items-center justify-between">
+                <h2 class="font-black text-sm">${formatDateFr(state.calSelectedDay)}</h2>
+                <span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 text-[10px] font-black">${dayEvents.length} match(s)</span>
               </div>
-
-              ${dayList.length === 0 ? `
-                <p class="py-8 text-center text-xs text-slate-500">Aucun événement filtré ce jour-là.</p>
-              ` : `
+              ${dayEvents.length === 0 ? `<p class="text-xs text-slate-500 py-6 text-center">Aucun événement ce jour avec les filtres actifs.</p>` : `
                 <div class="space-y-2 max-h-[460px] overflow-y-auto m3-scroll pr-1">
-                  ${dayList.map(ev => {
+                  ${dayEvents.map(ev => {
                     const svc = getService(ev.sportId);
                     return `
                       <div onclick="openEventInResults('${escapeJsStr(ev.id)}', '${ev.date}')" class="m3-touch cursor-pointer p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/70 border border-m3-outlineLight/70 dark:border-m3-outlineDark/70 hover:border-blue-500 space-y-1">
                         <div class="flex items-center justify-between text-[10px] font-extrabold">
                           <span style="color:${svc.color}">${escapeHtml(ev.leagueName)}</span>
-                          <span class="${ev.status === 'live' ? 'text-red-500' : 'text-slate-400'}">${escapeHtml(ev.clock)}</span>
+                          <span class="text-slate-400">${escapeHtml(ev.clock)}</span>
                         </div>
-                        ${ev.displayType === 'race' ? `
-                          <p class="font-bold text-xs">${escapeHtml(ev.title || ev.home.name)}</p>
-                        ` : `
-                          <p class="font-bold text-xs">${escapeHtml(ev.home.name)} <span class="font-black text-blue-500">${escapeHtml(ev.home.score)} - ${escapeHtml(ev.away.score)}</span> ${escapeHtml(ev.away.name)}</p>
-                        `}
+                        <p class="font-bold text-xs">${ev.displayType === 'race' ? escapeHtml(ev.title || ev.home.name) : `${escapeHtml(ev.home.name)} (${escapeHtml(ev.home.score)}) - (${escapeHtml(ev.away.score)}) ${escapeHtml(ev.away.name)}`}</p>
                       </div>
                     `;
                   }).join('')}
@@ -3022,6 +2912,341 @@
               `}
             </div>
           </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10B. VUE ACTUS FR (FLUX RSS REGROUPÉS + MULTI-FILTRES + MINIATURES)
+    // =========================================================================
+    const RSS_FEEDS = [
+      { id: 'lequipe-une',   name: "L'Équipe Une",       url: 'https://dwh.lequipe.fr/api/edito/rss?path=/',                color: '#EF4444', icon: 'newspaper' },
+      { id: 'lequipe-foot',  name: "L'Équipe Foot",      url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Football',        color: '#22C55E', icon: 'sports_soccer' },
+      { id: 'lequipe-auto',  name: "L'Équipe Auto",      url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Auto-moto',       color: '#F97316', icon: 'sports_motorsports' },
+      { id: 'endurance-mag', name: 'Endurance Mag FR',   url: 'https://endurancemag.fr/feed/',                              color: '#F59E0B', icon: 'directions_car' },
+      { id: 'motorsport-fr', name: 'Motorsport FR',      url: 'https://fr.motorsport.com/rss/all/news/',                    color: '#DC2626', icon: 'speed' },
+      { id: 'sportscar365',  name: 'Sportscar365',       url: 'https://sportscar365.com/feed/',                             color: '#2563EB', icon: 'emoji_flags' },
+      { id: 'lequipe-rugby', name: "L'Équipe Rugby",     url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Rugby',           color: '#10B981', icon: 'sports_rugby' },
+      { id: 'lequipe-bask',  name: "L'Équipe Basket",    url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Basket',          color: '#EA580C', icon: 'sports_basketball' },
+      { id: 'lequipe-tt',    name: "L'Équipe Ping-Pong", url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Tennis-de-table', color: '#06B6D4', icon: 'sports_tennis' },
+      { id: 'lequipe-nat',   name: "L'Équipe Natation",  url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Natation',        color: '#0EA5E9', icon: 'pool' },
+      { id: 'lequipe-vol',   name: "L'Équipe Volley",    url: 'https://dwh.lequipe.fr/api/edito/rss?path=/Volley-ball',     color: '#A855F7', icon: 'sports_volleyball' },
+    ];
+
+    function stripHtmlText(html) {
+      if (!html) return '';
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      return (tmp.textContent || tmp.innerText || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function extractImageUrl(rawObj, htmlStr) {
+      const candidates = [
+        rawObj?.thumbnail,
+        rawObj?.enclosure?.link,
+        rawObj?.enclosure?.url,
+      ].filter(u => typeof u === 'string' && u.startsWith('http'));
+
+      if (candidates.length > 0) return candidates[0];
+      if (htmlStr) {
+        const m = String(htmlStr).match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
+        if (m && m[1]) return m[1];
+      }
+      return '';
+    }
+
+    function formatRelativeTime(ts) {
+      if (!ts || isNaN(ts)) return '';
+      const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+      if (diffMin < 2) return "À l'instant";
+      if (diffMin < 60) return `Il y a ${diffMin} min`;
+      const diffH = Math.floor(diffMin / 60);
+      if (diffH < 24) return `Il y a ${diffH} h`;
+      const d = new Date(ts);
+      return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    }
+
+    async function fetchSingleRssFeed(feed) {
+      // 1. Lecteur principal rss2json
+      try {
+        const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
+            return data.items.slice(0, 14).map((it, idx) => {
+              const rawHtml = it.content || it.description || '';
+              const pubMs = it.pubDate ? new Date(String(it.pubDate).replace(' ', 'T')).getTime() : Date.now();
+              return {
+                id: `${feed.id}-${idx}-${(it.link || it.title || '').slice(-12)}`,
+                sourceId: feed.id,
+                sourceName: feed.name,
+                color: feed.color,
+                icon: feed.icon,
+                title: stripHtmlText(it.title || 'Article'),
+                excerpt: stripHtmlText(it.description || it.content || ''),
+                link: it.link || '',
+                image: extractImageUrl(it, rawHtml),
+                pubTime: isNaN(pubMs) ? Date.now() : pubMs,
+              };
+            });
+          }
+        }
+      } catch (e) {}
+
+      // 2. Secours XML direct via proxy CORS
+      try {
+        const res = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(feed.url)}`);
+        if (!res.ok) return [];
+        const xmlText = await res.text();
+        const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+        const nodes = Array.from(doc.querySelectorAll('item')).slice(0, 14);
+        return nodes.map((node, idx) => {
+          const title = stripHtmlText(node.querySelector('title')?.textContent || 'Article');
+          const link = (node.querySelector('link')?.textContent || '').trim();
+          const descRaw = node.querySelector('description')?.textContent || '';
+          const pubRaw = node.querySelector('pubDate')?.textContent || '';
+          const pubMs = pubRaw ? new Date(pubRaw).getTime() : Date.now();
+
+          let img = node.querySelector('enclosure')?.getAttribute('url') || '';
+          if (!img) {
+            const media = node.getElementsByTagName('media:content')[0] || node.getElementsByTagName('media:thumbnail')[0];
+            if (media) img = media.getAttribute('url') || '';
+          }
+          if (!img) img = extractImageUrl(null, descRaw);
+
+          return {
+            id: `${feed.id}-xml-${idx}-${link.slice(-10)}`,
+            sourceId: feed.id,
+            sourceName: feed.name,
+            color: feed.color,
+            icon: feed.icon,
+            title,
+            excerpt: stripHtmlText(descRaw),
+            link,
+            image: img,
+            pubTime: isNaN(pubMs) ? Date.now() : pubMs,
+          };
+        });
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function loadAllNews(force = false) {
+      if (!force && state.newsItems.length > 0 && (Date.now() - state.newsLoadedAt < 900000)) {
+        if (state.view === 'news') renderNews();
+        return;
+      }
+
+      state.isLoadingNews = true;
+      if (state.view === 'news') renderNews();
+
+      const results = await Promise.allSettled(RSS_FEEDS.map(fetchSingleRssFeed));
+      const merged = [];
+      const seenTitles = new Set();
+
+      results.forEach(r => {
+        if (r.status === 'fulfilled') {
+          r.value.forEach(art => {
+            const norm = normalizeText(art.title);
+            if (!norm || seenTitles.has(norm)) return;
+            seenTitles.add(norm);
+            merged.push(art);
+          });
+        }
+      });
+
+      merged.sort((a, b) => b.pubTime - a.pubTime);
+      state.newsItems = merged;
+      state.newsLoadedAt = Date.now();
+      state.isLoadingNews = false;
+
+      if (!state.newsSelectedId && merged.length > 0) {
+        state.newsSelectedId = merged[0].id;
+      }
+
+      if (state.view === 'news') renderNews();
+      if (state.view === 'hub') renderHub();
+    }
+
+    function toggleNewsSource(sourceId) {
+      if (sourceId === 'all') {
+        state.newsSelectedSources.clear();
+      } else if (state.newsSelectedSources.has(sourceId)) {
+        state.newsSelectedSources.delete(sourceId);
+      } else {
+        state.newsSelectedSources.add(sourceId);
+      }
+      renderNews();
+    }
+
+    function selectNewsItem(artId, openOnMobile = false) {
+      state.newsSelectedId = artId;
+      renderNews();
+      if (openOnMobile && window.innerWidth < 768) {
+        document.getElementById('news-list-pane')?.classList.add('hidden', 'md:block');
+        const rp = document.getElementById('news-reader-pane');
+        if (rp) { rp.classList.remove('hidden'); rp.classList.add('flex'); }
+      }
+    }
+
+    function closeMobileNewsReader() {
+      document.getElementById('news-list-pane')?.classList.remove('hidden');
+      document.getElementById('news-reader-pane')?.classList.add('hidden', 'md:flex');
+    }
+
+    function openNewsFromHub(artId) {
+      state.newsSelectedId = artId;
+      setView('news');
+      if (window.innerWidth < 768) {
+        setTimeout(() => selectNewsItem(artId, true), 40);
+      }
+    }
+
+    function renderNews() {
+      const container = document.getElementById('view-news');
+      if (!container) return;
+
+      const q = normalizeText(state.searchQuery);
+      const filtered = state.newsItems.filter(art => {
+        if (state.newsSelectedSources.size > 0 && !state.newsSelectedSources.has(art.sourceId)) return false;
+        if (q && !normalizeText(art.title).includes(q) && !normalizeText(art.excerpt).includes(q) && !normalizeText(art.sourceName).includes(q)) return false;
+        return true;
+      });
+
+      const activeArt = filtered.find(a => a.id === state.newsSelectedId) || filtered[0] || null;
+      if (activeArt && state.newsSelectedId !== activeArt.id) state.newsSelectedId = activeArt.id;
+
+      const countBySource = {};
+      state.newsItems.forEach(a => { countBySource[a.sourceId] = (countBySource[a.sourceId] || 0) + 1; });
+
+      container.innerHTML = `
+        <!-- Barre supérieure + Badges de filtres sur une seule ligne avec scrollbar -->
+        <div class="shrink-0 px-4 pt-4 pb-2.5 bg-m3-surfaceLight/90 dark:bg-m3-surfaceDark/90 border-b border-m3-outlineLight dark:border-m3-outlineDark space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h1 class="font-black text-base sm:text-lg flex items-center gap-2">
+                <span class="material-symbols-outlined text-blue-500">newspaper</span>
+                Actus Sport FR
+              </h1>
+              <p class="text-[11px] text-slate-500">${filtered.length} article(s) • Sélectionnez un ou plusieurs badges pour filtrer</p>
+            </div>
+            <button onclick="loadAllNews(true)" class="m3-touch px-3.5 py-1.5 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-xs font-bold flex items-center gap-1">
+              <span class="material-symbols-outlined text-[15px]">refresh</span>Actualiser
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto m3-hscroll pb-1.5">
+            <button onclick="toggleNewsSource('all')" class="m3-touch shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-extrabold transition ${
+              state.newsSelectedSources.size === 0
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300'
+            }">Toutes (${state.newsItems.length})</button>
+            ${RSS_FEEDS.map(f => {
+              const active = state.newsSelectedSources.has(f.id);
+              const cnt = countBySource[f.id] || 0;
+              return `
+                <button onclick="toggleNewsSource('${f.id}')" class="m3-touch shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 border transition ${
+                  active
+                    ? 'text-white shadow-sm'
+                    : 'bg-m3-surfaceLight dark:bg-m3-surfaceHighDark border-m3-outlineLight/80 dark:border-m3-outlineDark/80 text-slate-600 dark:text-slate-300'
+                }" style="${active ? `background:${f.color};border-color:${f.color}` : ''}">
+                  <span class="material-symbols-outlined text-[14px]" style="${active ? '' : `color:${f.color}`}">${f.icon}</span>
+                  <span>${escapeHtml(f.name)}</span>
+                  ${cnt > 0 ? `<span class="text-[10px] opacity-80">${cnt}</span>` : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Vue Tablette Split : Liste cartes avec miniatures à gauche + Lecteur à droite -->
+        <div class="flex-1 flex min-h-0 overflow-hidden relative">
+          <section id="news-list-pane" class="w-full md:w-[400px] lg:w-[440px] shrink-0 overflow-y-auto m3-scroll p-3 space-y-2.5 pb-24 md:pb-6 border-r border-m3-outlineLight dark:border-m3-outlineDark">
+            ${state.isLoadingNews && state.newsItems.length === 0 ? `
+              <div class="py-16 text-center text-xs text-slate-500 animate-pulse">Chargement de tous les flux d'actualités...</div>
+            ` : filtered.length === 0 ? `
+              <div class="p-8 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-center space-y-2">
+                <span class="material-symbols-outlined text-[36px] text-slate-400">feed</span>
+                <p class="font-bold text-sm">Aucun article trouvé</p>
+                <p class="text-xs text-slate-500">Essayez de réinitialiser les badges ou d'actualiser les flux.</p>
+                <button onclick="toggleNewsSource('all'); loadAllNews(true);" class="px-4 py-2 rounded-full bg-blue-600 text-white text-xs font-bold">Tout afficher</button>
+              </div>
+            ` : filtered.map(art => {
+              const selected = activeArt && activeArt.id === art.id;
+              return `
+                <article onclick="selectNewsItem('${escapeJsStr(art.id)}', true)" class="m3-touch cursor-pointer p-3 rounded-2xl border flex gap-3 transition ${
+                  selected
+                    ? 'bg-m3-primaryContainerLight/70 dark:bg-m3-primaryContainerDark/40 border-blue-500 ring-1 ring-blue-500/40'
+                    : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight/80 dark:border-m3-outlineDark/80 hover:border-blue-500/50'
+                }">
+                  <!-- Miniature -->
+                  <div class="w-20 h-20 sm:w-24 sm:h-20 rounded-xl shrink-0 overflow-hidden bg-slate-800/30 relative">
+                    ${art.image ? `<img src="${escapeHtml(art.image)}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="handleImgError(this)" />` : ''}
+                    <div style="${art.image ? 'display:none;' : 'display:flex;'}background:linear-gradient(135deg, ${art.color}40, ${art.color}15)" class="w-full h-full items-center justify-center">
+                      <span class="material-symbols-outlined text-[24px]" style="color:${art.color}">${art.icon}</span>
+                    </div>
+                  </div>
+
+                  <!-- Contenu carte -->
+                  <div class="min-w-0 flex-1 flex flex-col justify-between gap-1">
+                    <div class="flex items-center justify-between gap-2 text-[10px] font-extrabold">
+                      <span class="truncate" style="color:${art.color}">${escapeHtml(art.sourceName)}</span>
+                      <span class="text-slate-400 shrink-0">${formatRelativeTime(art.pubTime)}</span>
+                    </div>
+                    <h3 class="font-extrabold text-xs leading-snug line-clamp-2">${escapeHtml(art.title)}</h3>
+                    ${art.excerpt ? `<p class="text-[11px] text-slate-500 line-clamp-1">${escapeHtml(art.excerpt)}</p>` : ''}
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </section>
+
+          <!-- Lecteur d'article droite -->
+          <section id="news-reader-pane" class="hidden md:flex flex-1 flex-col min-w-0 min-h-0 overflow-y-auto m3-scroll bg-m3-surfaceLight dark:bg-m3-surfaceDark pb-24 md:pb-6">
+            ${!activeArt ? `
+              <div class="flex-1 flex flex-col items-center justify-center p-10 text-center text-slate-500 space-y-2">
+                <span class="material-symbols-outlined text-[48px] text-slate-400">article</span>
+                <p class="font-bold text-base">Sélectionnez un article</p>
+                <p class="text-xs max-w-xs">Cliquez sur une actualité à gauche pour lire son résumé et ouvrir l'article complet.</p>
+              </div>
+            ` : `
+              <div class="p-5 sm:p-7 max-w-3xl mx-auto w-full space-y-5">
+                <button onclick="closeMobileNewsReader()" class="md:hidden px-3 py-1.5 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-xs font-bold inline-flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[16px]">arrow_back</span>Retour aux actus
+                </button>
+
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold text-white" style="background:${activeArt.color}">
+                    <span class="material-symbols-outlined text-[14px]">${activeArt.icon}</span>
+                    ${escapeHtml(activeArt.sourceName)}
+                  </span>
+                  <span class="text-xs font-semibold text-slate-500">${new Date(activeArt.pubTime).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+                </div>
+
+                <h2 class="text-xl sm:text-2xl font-black leading-tight">${escapeHtml(activeArt.title)}</h2>
+
+                ${activeArt.image ? `
+                  <div class="rounded-3xl overflow-hidden border border-m3-outlineLight dark:border-m3-outlineDark bg-slate-900/20 max-h-[340px]">
+                    <img src="${escapeHtml(activeArt.image)}" alt="" class="w-full h-full max-h-[340px] object-cover" onerror="this.parentElement.style.display='none'" />
+                  </div>
+                ` : ''}
+
+                <div class="p-5 rounded-3xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border border-m3-outlineLight dark:border-m3-outlineDark text-sm leading-relaxed text-slate-700 dark:text-slate-200 space-y-3">
+                  <p>${escapeHtml(activeArt.excerpt || "Résumé non fourni par le flux RSS. Utilisez le bouton ci-dessous pour lire l'article complet.")}</p>
+                </div>
+
+                ${activeArt.link ? `
+                  <div class="flex flex-wrap gap-3">
+                    <a href="${escapeHtml(activeArt.link)}" target="_blank" rel="noopener noreferrer" class="m3-touch inline-flex items-center gap-2 px-5 py-3 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold shadow-md">
+                      <span>Lire l'article complet sur ${escapeHtml(activeArt.sourceName)}</span>
+                      <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+                    </a>
+                  </div>
+                ` : ''}
+              </div>
+            `}
+          </section>
         </div>
       `;
     }
@@ -3219,6 +3444,7 @@
       document.getElementById('view-explorer').classList.toggle('hidden', v !== 'explorer');
       document.getElementById('view-autohub').classList.toggle('hidden', v !== 'autohub');
       document.getElementById('view-calendar').classList.toggle('hidden', v !== 'calendar');
+      document.getElementById('view-news').classList.toggle('hidden', v !== 'news');
 
       const dateCtrl = document.getElementById('date-controls');
       dateCtrl.className = (isMD || v === 'hub')
@@ -3230,6 +3456,7 @@
       else if (v === 'explorer') loadExplorerData(false);
       else if (v === 'autohub') loadAutoHubData(false);
       else if (v === 'calendar') loadCalendarMonth(false);
+      else if (v === 'news') loadAllNews(false);
       else {
         renderMasterPane();
         renderDetailPane();
@@ -3343,6 +3570,10 @@
     function handleSearchInput(val) {
       state.searchQuery = val;
       document.getElementById('clear-search-btn').classList.toggle('hidden', !val);
+      if (state.view === 'news') {
+        renderNews();
+        return;
+      }
       if (val && state.view !== 'results' && state.view !== 'live' && state.view !== 'favorites') {
         setView('results');
       } else {
@@ -3356,7 +3587,8 @@
       const inp = document.getElementById('global-search');
       if (inp) inp.value = '';
       document.getElementById('clear-search-btn').classList.add('hidden');
-      renderMasterPane();
+      if (state.view === 'news') renderNews();
+      else renderMasterPane();
     }
 
     async function runApiTeamSearch() {
@@ -3425,6 +3657,7 @@
       if (state.view === 'explorer') loadExplorerData(true);
       else if (state.view === 'autohub') loadAutoHubData(true);
       else if (state.view === 'calendar') loadCalendarMonth(true);
+      else if (state.view === 'news') loadAllNews(true);
       else loadDailyMatches(true);
     }
 
@@ -3467,6 +3700,7 @@
       if (state.apiConfig.key) checkApiSportsStatus(true);
       setView('hub');
       loadDailyMatches(false);
+      loadAllNews(false);
     });
   </script>
 </body>
