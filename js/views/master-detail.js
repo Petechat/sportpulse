@@ -1,14 +1,142 @@
 import { SPORT_LIST, getService, getLeagueKey } from '../core/config.js';
 import { state } from '../core/state.js';
-import { escapeHtml, escapeJsStr, formatDateFr, normalizeText, renderFormBadges, renderTeamLogo } from '../core/utils.js';
+import { escapeHtml, escapeJsStr, formatDateFr, normalizeText, renderTeamLogo } from '../core/utils.js';
 import { getLiveEventsList } from '../providers/aggregator.js';
 import { isEventFavorite } from './hub.js';
 
 export function renderMatchCard(ev) {
   const selected = state.selectedEventId === ev.id;
   const svc = getService(ev.sportId);
-  const favHome = state.favs.teams.some((t) => normalizeText(t.name) === normalizeText(ev.home.name));
-  const favAway = state.favs.teams.some((t) => normalizeText(t.name) === normalizeText(ev.away.name));
+  const dtype = ev.displayType || 'match';
+
+  const statusBadge = `<span class="px-2 py-0.5 rounded-full shrink-0 ${
+    ev.status === 'live' ? 'bg-red-500/15 text-red-500 font-black' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-500'
+  }">${ev.status === 'live' ? `● ${escapeHtml(ev.clock)}` : escapeHtml(ev.clock)}</span>`;
+
+  let bodyHtml = '';
+
+  if (dtype === 'race') {
+    bodyHtml = `
+      <div class="space-y-1.5">
+        <div class="flex items-start justify-between gap-2">
+          <p class="font-extrabold text-xs leading-snug">${escapeHtml(ev.title || ev.home.name)}</p>
+          <span class="px-1.5 py-0.5 rounded bg-red-500/15 text-red-500 text-[9px] font-black uppercase shrink-0">Course</span>
+        </div>
+        ${ev.venue ? `<p class="text-[10px] text-slate-500 flex items-center gap-1 truncate"><span class="material-symbols-outlined text-[12px]">location_on</span>${escapeHtml(ev.venue)}</p>` : ''}
+        ${Array.isArray(ev.podium) && ev.podium.length > 0 ? `
+          <div class="pt-1 border-t border-m3-outlineLight/50 dark:border-m3-outlineDark/50 flex flex-wrap gap-1.5">
+            ${ev.podium.map((p) => `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark">P${p.pos} ${escapeHtml(p.name)}</span>`).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  } else if (dtype === 'tournament') {
+    bodyHtml = `
+      <div class="space-y-1.5">
+        <div class="flex items-start justify-between gap-2">
+          <p class="font-extrabold text-xs leading-snug">${escapeHtml(ev.title || ev.home.name)}</p>
+          <span class="px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-500 text-[9px] font-black uppercase shrink-0">${ev.sportId === 'winter' ? 'Étape' : 'Tournoi'}</span>
+        </div>
+        ${ev.venue ? `<p class="text-[10px] text-slate-500 flex items-center gap-1 truncate"><span class="material-symbols-outlined text-[12px]">location_on</span>${escapeHtml(ev.venue)}</p>` : ''}
+        ${ev.round && ev.round !== ev.title ? `<p class="text-[10px] text-slate-400 truncate">${escapeHtml(ev.round)}</p>` : ''}
+      </div>
+    `;
+  } else if (dtype === 'leaderboard') {
+    bodyHtml = `
+      <div class="space-y-1.5">
+        <div class="flex items-start justify-between gap-2">
+          <p class="font-extrabold text-xs leading-snug">${escapeHtml(ev.title || ev.leagueName)}</p>
+          <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 text-[9px] font-black uppercase shrink-0">Leaderboard</span>
+        </div>
+        ${ev.venue ? `<p class="text-[10px] text-slate-500 truncate">${escapeHtml(ev.venue)}</p>` : ''}
+        ${Array.isArray(ev.leaderboard) && ev.leaderboard.length > 0 ? `
+          <div class="pt-1 space-y-0.5 border-t border-m3-outlineLight/50 dark:border-m3-outlineDark/50">
+            ${ev.leaderboard.slice(0, 3).map((g) => `
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="truncate"><span class="font-black text-slate-400 mr-1">${escapeHtml(g.pos)}</span>${escapeHtml(g.name)}</span>
+                <span class="font-black tabular-nums text-emerald-500">${escapeHtml(g.score)}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  } else if (dtype === 'duel') {
+    const p1Sets = ev.sets?.p1 || [];
+    const p2Sets = ev.sets?.p2 || [];
+    bodyHtml = `
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            ${renderTeamLogo(ev.home, 'sm')}
+            <span class="font-bold truncate ${ev.home.winner ? 'text-emerald-600 dark:text-emerald-400' : ''}">
+              ${ev.home.rank ? `<span class="text-[10px] text-slate-400 mr-1">[${ev.home.rank}]</span>` : ''}${escapeHtml(ev.home.name)}
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 font-black text-xs tabular-nums shrink-0">
+            ${p1Sets.length > 0
+              ? p1Sets.map((s) => `<span class="w-4 text-center">${escapeHtml(s)}</span>`).join('')
+              : `<span>${escapeHtml(ev.home.score)}</span>`}
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            ${renderTeamLogo(ev.away, 'sm')}
+            <span class="font-bold truncate ${ev.away.winner ? 'text-emerald-600 dark:text-emerald-400' : ''}">
+              ${ev.away.rank ? `<span class="text-[10px] text-slate-400 mr-1">[${ev.away.rank}]</span>` : ''}${escapeHtml(ev.away.name)}
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 font-black text-xs tabular-nums shrink-0">
+            ${p2Sets.length > 0
+              ? p2Sets.map((s) => `<span class="w-4 text-center">${escapeHtml(s)}</span>`).join('')
+              : `<span>${escapeHtml(ev.away.score)}</span>`}
+          </div>
+        </div>
+      </div>
+    `;
+  } else if (dtype === 'fight') {
+    bodyHtml = `
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            ${renderTeamLogo(ev.home, 'sm')}
+            <span class="font-bold truncate ${ev.home.winner ? 'text-emerald-600 dark:text-emerald-400' : ''}">${escapeHtml(ev.home.name)}</span>
+          </div>
+          <span class="font-black text-xs px-1.5 py-0.5 rounded bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark">${escapeHtml(ev.home.score)}</span>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            ${renderTeamLogo(ev.away, 'sm')}
+            <span class="font-bold truncate ${ev.away.winner ? 'text-emerald-600 dark:text-emerald-400' : ''}">${escapeHtml(ev.away.name)}</span>
+          </div>
+          <span class="font-black text-xs px-1.5 py-0.5 rounded bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark">${escapeHtml(ev.away.score)}</span>
+        </div>
+      </div>
+    `;
+  } else {
+    const favHome = state.favs.teams.some((t) => normalizeText(t.name) === normalizeText(ev.home.name));
+    const favAway = state.favs.teams.some((t) => normalizeText(t.name) === normalizeText(ev.away.name));
+    bodyHtml = `
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            ${renderTeamLogo(ev.home, 'sm')}
+            <span class="font-bold truncate ${ev.home.winner ? 'text-emerald-600 dark:text-emerald-400' : ''}">${escapeHtml(ev.home.name)}</span>
+            ${favHome ? '<span class="text-amber-400 text-[11px]">★</span>' : ''}
+          </div>
+          <span class="font-black text-sm tabular-nums">${escapeHtml(ev.home.score)}</span>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            ${renderTeamLogo(ev.away, 'sm')}
+            <span class="font-bold truncate ${ev.away.winner ? 'text-emerald-600 dark:text-emerald-400' : ''}">${escapeHtml(ev.away.name)}</span>
+            ${favAway ? '<span class="text-amber-400 text-[11px]">★</span>' : ''}
+          </div>
+          <span class="font-black text-sm tabular-nums">${escapeHtml(ev.away.score)}</span>
+        </div>
+      </div>
+    `;
+  }
 
   return `
     <div onclick="selectEvent('${escapeJsStr(ev.id)}', true)" class="m3-touch cursor-pointer p-3 rounded-2xl border transition ${
@@ -16,36 +144,11 @@ export function renderMatchCard(ev) {
         ? 'bg-blue-600/10 border-blue-500 shadow-sm'
         : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500/60'
     }">
-      <div class="flex items-center justify-between text-[10px] font-bold mb-2">
-        <span class="truncate max-w-[160px]" style="color:${svc.color}">${escapeHtml(ev.round || ev.leagueName)}</span>
-        <span class="px-2 py-0.5 rounded-full ${
-          ev.status === 'live' ? 'bg-red-500/15 text-red-500 font-black' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-500'
-        }">${ev.status === 'live' ? `● ${escapeHtml(ev.clock)}` : escapeHtml(ev.clock)}</span>
+      <div class="flex items-center justify-between gap-2 text-[10px] font-bold mb-2">
+        <span class="truncate" style="color:${svc.color}">${escapeHtml(ev.round || ev.leagueName)}</span>
+        ${statusBadge}
       </div>
-
-      ${ev.displayType === 'race' ? `
-        <p class="font-extrabold text-xs">${escapeHtml(ev.title || ev.home.name)}</p>
-        <p class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(ev.venue || '')}</p>
-      ` : `
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2 min-w-0">
-              ${renderTeamLogo(ev.home, 'sm')}
-              <span class="font-bold truncate ${ev.home.winner ? 'text-emerald-600 dark:text-emerald-400' : ''}">${escapeHtml(ev.home.name)}</span>
-              ${favHome ? '<span class="text-amber-400 text-[11px]">★</span>' : ''}
-            </div>
-            <span class="font-black text-sm tabular-nums">${escapeHtml(ev.home.score)}</span>
-          </div>
-          <div class="flex items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2 min-w-0">
-              ${renderTeamLogo(ev.away, 'sm')}
-              <span class="font-bold truncate ${ev.away.winner ? 'text-emerald-600 dark:text-emerald-400' : ''}">${escapeHtml(ev.away.name)}</span>
-              ${favAway ? '<span class="text-amber-400 text-[11px]">★</span>' : ''}
-            </div>
-            <span class="font-black text-sm tabular-nums">${escapeHtml(ev.away.score)}</span>
-          </div>
-        </div>
-      `}
+      ${bodyHtml}
     </div>
   `;
 }
@@ -137,7 +240,7 @@ export function renderMasterPane() {
     list.innerHTML = `
       <div class="p-8 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-center space-y-2">
         <span class="material-symbols-outlined text-[36px] text-slate-400">event_busy</span>
-        <p class="font-bold text-sm">${state.isLoadingDaily || state.isLoadingLive ? 'Chargement en cours...' : 'Aucun match trouvé'}</p>
+        <p class="font-bold text-sm">${state.isLoadingDaily || state.isLoadingLive ? 'Chargement en cours...' : 'Aucun événement trouvé'}</p>
         <p class="text-xs text-slate-500">Changez de date ou consultez l'onglet Compétitions.</p>
       </div>
     `;
@@ -176,8 +279,8 @@ export function renderStandingsTable(standings, ev = null) {
   if (!standings || standings.length === 0) {
     return `<p class="text-xs text-slate-500 p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50">Classement non disponible pour cette compétition.</p>`;
   }
-  const hName = ev ? normalizeText(ev.home.name) : '';
-  const aName = ev ? normalizeText(ev.away.name) : '';
+  const hName = ev ? normalizeText(ev.home?.name || '') : '';
+  const aName = ev ? normalizeText(ev.away?.name || '') : '';
   return `
     <div class="overflow-x-auto rounded-2xl border border-m3-outlineLight dark:border-m3-outlineDark">
       <table class="w-full text-xs">
@@ -230,43 +333,158 @@ export function renderDetailPane() {
     container.innerHTML = `
       <div class="flex-1 flex flex-col items-center justify-center text-center p-8 text-slate-500">
         <span class="material-symbols-outlined text-[48px] text-slate-400 mb-2">sports</span>
-        <p class="font-bold text-sm">Sélectionnez une rencontre</p>
-        <p class="text-xs mt-1">Consultez les compositions, statistiques, face-à-face et classements.</p>
+        <p class="font-bold text-sm">Sélectionnez un événement</p>
+        <p class="text-xs mt-1">Consultez les détails, scores, statistiques et classements selon la discipline.</p>
       </div>
     `;
     return;
   }
 
   const svc = getService(ev.sportId);
-  const detail = state.detailCache[ev.id] || { stats: [], lineups: [], events: [], h2h: [], standings: [] };
-  const tabs = [
-    { id: 'summary',   label: 'Résumé' },
-    { id: 'lineups',   label: `Compos (${detail.lineups.length})` },
-    { id: 'stats',     label: `Stats (${detail.stats.length})` },
-    { id: 'h2h',       label: `H2H (${detail.h2h.length})` },
-    { id: 'standings', label: 'Classement' },
-  ];
+  const dtype = ev.displayType || 'match';
+  const isIndividualOrTour = dtype === 'race' || dtype === 'tournament' || dtype === 'leaderboard';
+  const isDuelOrFight = dtype === 'duel' || dtype === 'fight' || ev.sportId === 'tennis' || ev.sportId === 'mma' || ev.sportId === 'chess' || ev.sportId === 'darts';
 
-  const favH = state.favs.teams.some((t) => normalizeText(t.name) === normalizeText(ev.home.name));
-  const favA = state.favs.teams.some((t) => normalizeText(t.name) === normalizeText(ev.away.name));
+  const detail = state.detailCache[ev.id] || { stats: [], lineups: [], events: [], h2h: [], standings: [] };
+
+  let tabs = [];
+  if (isIndividualOrTour) {
+    tabs = [{ id: 'summary', label: dtype === 'leaderboard' ? 'Leaderboard' : 'Détails & Programme' }];
+  } else if (isDuelOrFight) {
+    tabs = [
+      { id: 'summary', label: dtype === 'fight' ? 'Carte des combats' : 'Résumé' },
+      { id: 'stats',   label: `Stats (${detail.stats.length})` },
+      { id: 'h2h',     label: `H2H (${detail.h2h.length})` },
+    ];
+  } else {
+    tabs = [
+      { id: 'summary',   label: 'Résumé' },
+      { id: 'lineups',   label: `Compos (${detail.lineups.length})` },
+      { id: 'stats',     label: `Stats (${detail.stats.length})` },
+      { id: 'h2h',       label: `H2H (${detail.h2h.length})` },
+      { id: 'standings', label: 'Classement' },
+    ];
+  }
+
+  const activeTab = tabs.some((t) => t.id === state.detailTab) ? state.detailTab : tabs[0].id;
+
+  let headerCardHtml = '';
+  if (isIndividualOrTour) {
+    headerCardHtml = `
+      <div class="p-5 rounded-3xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border border-m3-outlineLight dark:border-m3-outlineDark space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <div class="space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase text-white" style="background:${svc.color}">${escapeHtml(svc.name)}</span>
+            <h2 class="text-lg sm:text-xl font-black">${escapeHtml(ev.title || ev.leagueName)}</h2>
+            ${ev.round && ev.round !== ev.title ? `<p class="text-xs font-semibold text-slate-500">${escapeHtml(ev.round)}</p>` : ''}
+          </div>
+          ${ev.sportId === 'formula1' ? `<button onclick="setView('autohub')" class="m3-touch px-3.5 py-2 rounded-full bg-red-600 text-white text-xs font-bold shrink-0">Ouvrir Auto / Moto →</button>` : ''}
+          ${ev.sportId === 'winter' ? `<button onclick="setView('winter')" class="m3-touch px-3.5 py-2 rounded-full bg-sky-600 text-white text-xs font-bold shrink-0">Ouvrir Sports d'Hiver →</button>` : ''}
+        </div>
+        <div class="flex flex-wrap gap-3 text-xs text-slate-500">
+          ${ev.date ? `<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">calendar_today</span>${escapeHtml(formatDateFr(ev.date))}</span>` : ''}
+          ${ev.venue ? `<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">location_on</span>${escapeHtml(ev.venue)}</span>` : ''}
+        </div>
+      </div>
+    `;
+  } else {
+    const favH = state.favs.teams.some((t) => normalizeText(t.name) === normalizeText(ev.home.name));
+    const favA = state.favs.teams.some((t) => normalizeText(t.name) === normalizeText(ev.away.name));
+    headerCardHtml = `
+      <div class="p-5 rounded-3xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border border-m3-outlineLight dark:border-m3-outlineDark">
+        <div class="grid grid-cols-3 items-center gap-3 text-center">
+          <div class="flex flex-col items-center gap-2">
+            ${renderTeamLogo(ev.home, 'lg')}
+            <p class="font-black text-xs sm:text-sm">${escapeHtml(ev.home.name)}</p>
+            <button onclick="toggleFavTeam('${escapeJsStr(ev.home.name)}', '${escapeJsStr(ev.home.logo || '')}', '${ev.sportId}', event)" class="text-[11px] font-bold ${favH ? 'text-amber-400' : 'text-slate-400'}">
+              ${favH ? '★ Favori' : '☆ Suivre'}
+            </button>
+          </div>
+          <div>
+            ${dtype === 'duel' && (ev.sets?.p1?.length || ev.sets?.p2?.length) ? `
+              <div class="space-y-1">
+                <p class="text-lg sm:text-2xl font-black tabular-nums">${escapeHtml(ev.sets.p1.join(' • '))}</p>
+                <p class="text-[10px] font-bold text-slate-400 uppercase">vs</p>
+                <p class="text-lg sm:text-2xl font-black tabular-nums">${escapeHtml(ev.sets.p2.join(' • '))}</p>
+              </div>
+            ` : `
+              <p class="text-2xl sm:text-3xl font-black tabular-nums">${escapeHtml(ev.home.score)} <span class="text-slate-400">-</span> ${escapeHtml(ev.away.score)}</p>
+            `}
+            ${ev.round ? `<p class="text-[10px] font-bold text-slate-400 mt-1">${escapeHtml(ev.round)}</p>` : ''}
+            ${ev.venue ? `<p class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(ev.venue)}</p>` : ''}
+          </div>
+          <div class="flex flex-col items-center gap-2">
+            ${renderTeamLogo(ev.away, 'lg')}
+            <p class="font-black text-xs sm:text-sm">${escapeHtml(ev.away.name)}</p>
+            <button onclick="toggleFavTeam('${escapeJsStr(ev.away.name)}', '${escapeJsStr(ev.away.logo || '')}', '${ev.sportId}', event)" class="text-[11px] font-bold ${favA ? 'text-amber-400' : 'text-slate-400'}">
+              ${favA ? '★ Favori' : '☆ Suivre'}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
 
   let tabBody = '';
-  if (state.detailTab === 'summary') {
-    tabBody = detail.events.length === 0
-      ? `<p class="text-xs text-slate-500 p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50">Aucun temps fort enregistré pour le moment.</p>`
-      : `<div class="space-y-2">${detail.events.map((e) => `
-          <div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50 border border-m3-outlineLight/70 dark:border-m3-outlineDark/70 flex items-center justify-between text-xs">
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 font-black tabular-nums">${escapeHtml(e.time)}</span>
-              <div class="min-w-0">
-                <p class="font-bold truncate">${escapeHtml(e.player || e.type)}</p>
-                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(e.detail || e.team || '')}</p>
+  if (activeTab === 'summary') {
+    if (dtype === 'leaderboard' && Array.isArray(ev.leaderboard) && ev.leaderboard.length > 0) {
+      tabBody = `
+        <div class="rounded-2xl border border-m3-outlineLight dark:border-m3-outlineDark divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
+          ${ev.leaderboard.map((g) => `
+            <div class="px-4 py-3 flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2.5">
+                <span class="font-black text-slate-400 w-6">${escapeHtml(g.pos)}</span>
+                ${g.flag ? `<img src="${escapeHtml(g.flag)}" alt="" class="w-4 h-3 object-cover rounded-sm" onerror="this.style.display='none'" />` : ''}
+                <span class="font-bold">${escapeHtml(g.name)}</span>
               </div>
+              <span class="font-black tabular-nums text-emerald-500">${escapeHtml(g.score)}</span>
             </div>
-            <span class="text-[10px] font-extrabold uppercase text-slate-400 shrink-0">${escapeHtml(e.type)}</span>
-          </div>
-        `).join('')}</div>`;
-  } else if (state.detailTab === 'lineups') {
+          `).join('')}
+        </div>
+      `;
+    } else if (dtype === 'fight' && Array.isArray(ev.bouts) && ev.bouts.length > 0) {
+      tabBody = `
+        <div class="space-y-2">
+          ${ev.bouts.map((b) => `
+            <div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50 border border-m3-outlineLight/70 dark:border-m3-outlineDark/70 flex items-center justify-between gap-3 text-xs">
+              <div class="flex-1 min-w-0">
+                <span class="${b.w1 ? 'font-black text-emerald-500' : 'font-bold'}">${escapeHtml(b.f1)}</span>
+                <span class="text-slate-400 mx-1.5">vs</span>
+                <span class="${b.w2 ? 'font-black text-emerald-500' : 'font-bold'}">${escapeHtml(b.f2)}</span>
+              </div>
+              <span class="text-[10px] font-bold text-slate-400 shrink-0">${escapeHtml(b.status)}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } else if (dtype === 'race' && Array.isArray(ev.podium) && ev.podium.length > 0) {
+      tabBody = `
+        <div class="space-y-2">
+          ${ev.podium.map((p) => `
+            <div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50 border border-m3-outlineLight/70 dark:border-m3-outlineDark/70 flex items-center justify-between text-xs">
+              <span class="font-black">P${p.pos} — ${escapeHtml(p.name)}</span>
+              <span class="text-slate-400">${escapeHtml(p.team)}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } else {
+      tabBody = detail.events.length === 0
+        ? `<p class="text-xs text-slate-500 p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50">Aucun détail supplémentaire enregistré pour cet événement.</p>`
+        : `<div class="space-y-2">${detail.events.map((e) => `
+            <div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50 border border-m3-outlineLight/70 dark:border-m3-outlineDark/70 flex items-center justify-between text-xs">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 font-black tabular-nums">${escapeHtml(e.time)}</span>
+                <div class="min-w-0">
+                  <p class="font-bold truncate">${escapeHtml(e.player || e.type)}</p>
+                  <p class="text-[11px] text-slate-500 truncate">${escapeHtml(e.detail || e.team || '')}</p>
+                </div>
+              </div>
+              <span class="text-[10px] font-extrabold uppercase text-slate-400 shrink-0">${escapeHtml(e.type)}</span>
+            </div>
+          `).join('')}</div>`;
+    }
+  } else if (activeTab === 'lineups') {
     tabBody = detail.lineups.length === 0
       ? `<p class="text-xs text-slate-500 p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50">Compositions non disponibles pour ce match.</p>`
       : `<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${detail.lineups.map((l) => `
@@ -277,9 +495,9 @@ export function renderDetailPane() {
             </div>
           </div>
         `).join('')}</div>`;
-  } else if (state.detailTab === 'stats') {
+  } else if (activeTab === 'stats') {
     tabBody = detail.stats.length === 0
-      ? `<p class="text-xs text-slate-500 p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50">Statistiques détaillées non disponibles pour ce match.</p>`
+      ? `<p class="text-xs text-slate-500 p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50">Statistiques détaillées non disponibles pour cet événement.</p>`
       : `<div class="space-y-3">${detail.stats.map((s) => {
           const hVal = parseFloat(String(s.home).replace('%', '')) || 0;
           const aVal = parseFloat(String(s.away).replace('%', '')) || 0;
@@ -298,7 +516,7 @@ export function renderDetailPane() {
             </div>
           `;
         }).join('')}</div>`;
-  } else if (state.detailTab === 'h2h') {
+  } else if (activeTab === 'h2h') {
     tabBody = detail.h2h.length === 0
       ? `<p class="text-xs text-slate-500 p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50">Historique des confrontations indisponible.</p>`
       : `<div class="space-y-2">${detail.h2h.map((m) => `
@@ -326,33 +544,12 @@ export function renderDetailPane() {
         </span>
       </div>
 
-      <div class="p-5 rounded-3xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border border-m3-outlineLight dark:border-m3-outlineDark">
-        <div class="grid grid-cols-3 items-center gap-3 text-center">
-          <div class="flex flex-col items-center gap-2">
-            ${renderTeamLogo(ev.home, 'lg')}
-            <p class="font-black text-xs sm:text-sm">${escapeHtml(ev.home.name)}</p>
-            <button onclick="toggleFavTeam('${escapeJsStr(ev.home.name)}', '${escapeJsStr(ev.home.logo || '')}', '${ev.sportId}', event)" class="text-[11px] font-bold ${favH ? 'text-amber-400' : 'text-slate-400'}">
-              ${favH ? '★ Favori' : '☆ Suivre'}
-            </button>
-          </div>
-          <div>
-            <p class="text-2xl sm:text-3xl font-black tabular-nums">${escapeHtml(ev.home.score)} <span class="text-slate-400">-</span> ${escapeHtml(ev.away.score)}</p>
-            ${ev.venue ? `<p class="text-[10px] text-slate-500 mt-1">${escapeHtml(ev.venue)}</p>` : ''}
-          </div>
-          <div class="flex flex-col items-center gap-2">
-            ${renderTeamLogo(ev.away, 'lg')}
-            <p class="font-black text-xs sm:text-sm">${escapeHtml(ev.away.name)}</p>
-            <button onclick="toggleFavTeam('${escapeJsStr(ev.away.name)}', '${escapeJsStr(ev.away.logo || '')}', '${ev.sportId}', event)" class="text-[11px] font-bold ${favA ? 'text-amber-400' : 'text-slate-400'}">
-              ${favA ? '★ Favori' : '☆ Suivre'}
-            </button>
-          </div>
-        </div>
-      </div>
+      ${headerCardHtml}
 
       <div class="flex items-center gap-1.5 overflow-x-auto m3-hscroll pb-1">
         ${tabs.map((t) => `
           <button onclick="setDetailTab('${t.id}')" class="m3-touch shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold ${
-            state.detailTab === t.id ? 'bg-blue-600 text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300'
+            activeTab === t.id ? 'bg-blue-600 text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300'
           }">${t.label}</button>
         `).join('')}
       </div>

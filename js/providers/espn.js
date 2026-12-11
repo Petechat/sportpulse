@@ -1,6 +1,102 @@
 import { getCache, setCache } from '../core/cache.js';
 import { formatTimeLocal } from '../core/utils.js';
 
+function parseTennisCompetition(comp, rawTournament, sportId, leagueMeta, groupingName = '') {
+  const competitors = comp.competitors || [];
+  const p1 = competitors[0];
+  const p2 = competitors[1];
+  const stType = comp.status?.type || rawTournament.status?.type || {};
+  const stateStr = stType.state || 'pre';
+  const status = stateStr === 'in' ? 'live' : stateStr === 'post' ? 'finished' : 'scheduled';
+  const dt = comp.date || comp.startDate || rawTournament.date || '';
+  const clock = status === 'live'
+    ? (comp.status?.displayClock || stType.shortDetail || 'En cours')
+    : status === 'finished' ? (stType.shortDetail || 'Terminé') : formatTimeLocal(dt);
+
+  if (!p1 || !p2) {
+    return {
+      id: `espn:${sportId}:${comp.id || rawTournament.id}`,
+      rawId: rawTournament.id,
+      sportId,
+      leagueId: leagueMeta.id,
+      leagueName: leagueMeta.name,
+      date: (dt || '').slice(0, 10),
+      dateTime: dt,
+      status,
+      clock,
+      venue: comp.venue?.fullName || rawTournament.venue?.fullName || '',
+      round: groupingName || rawTournament.shortName || 'Tournoi',
+      displayType: 'tournament',
+      title: rawTournament.name || leagueMeta.name,
+      home: { name: rawTournament.shortName || rawTournament.name || leagueMeta.name, score: '' },
+      away: { name: comp.venue?.fullName || '', score: '' },
+      detailRef: { type: 'espn', sportId, espnPath: leagueMeta.espn, eventId: rawTournament.id },
+    };
+  }
+
+  const p1Sets = (p1.linescores || []).map((s) => s.value).filter((v) => v !== undefined && v !== null);
+  const p2Sets = (p2.linescores || []).map((s) => s.value).filter((v) => v !== undefined && v !== null);
+  const p1Name = p1.athlete?.displayName || p1.team?.displayName || 'Joueur 1';
+  const p2Name = p2.athlete?.displayName || p2.team?.displayName || 'Joueur 2';
+
+  return {
+    id: `espn:${sportId}:${comp.id || `${rawTournament.id}-${p1.id || 1}`}`,
+    rawId: rawTournament.id,
+    sportId,
+    leagueId: leagueMeta.id,
+    leagueName: leagueMeta.name,
+    date: (dt || '').slice(0, 10),
+    dateTime: dt,
+    status,
+    clock,
+    venue: comp.venue?.fullName || rawTournament.name || '',
+    round: [rawTournament.shortName || rawTournament.name, groupingName || comp.round?.displayName].filter(Boolean).join(' • '),
+    displayType: 'duel',
+    sets: { p1: p1Sets, p2: p2Sets },
+    home: {
+      id: p1.id,
+      name: p1Name,
+      short: p1.athlete?.shortName || p1Name.slice(0, 3).toUpperCase(),
+      logo: p1.athlete?.flag?.href || '',
+      rank: p1.curatedRank?.current || null,
+      color: '#2563EB',
+      score: status === 'scheduled' ? '-' : (p1Sets.length ? p1Sets.join(' ') : (p1.score ?? '-')),
+      winner: Boolean(p1.winner),
+    },
+    away: {
+      id: p2.id,
+      name: p2Name,
+      short: p2.athlete?.shortName || p2Name.slice(0, 3).toUpperCase(),
+      logo: p2.athlete?.flag?.href || '',
+      rank: p2.curatedRank?.current || null,
+      color: '#EF4444',
+      score: status === 'scheduled' ? '-' : (p2Sets.length ? p2Sets.join(' ') : (p2.score ?? '-')),
+      winner: Boolean(p2.winner),
+    },
+    detailRef: { type: 'espn', sportId, espnPath: leagueMeta.espn, eventId: rawTournament.id },
+  };
+}
+
+export function parseEspnEvents(raw, sportId, leagueMeta) {
+  // Cas particulier Tennis : ESPN imbrique souvent les matchs dans raw.groupings[]
+  if (sportId === 'tennis') {
+    const out = [];
+    if (Array.isArray(raw.groupings) && raw.groupings.length > 0) {
+      raw.groupings.forEach((grp) => {
+        const gName = grp.grouping?.displayName || '';
+        (grp.competitions || []).slice(0, 20).forEach((comp) => {
+          out.push(parseTennisCompetition(comp, raw, sportId, leagueMeta, gName));
+        });
+      });
+    }
+    if (out.length > 0) return out;
+    const comp0 = raw.competitions?.[0] || {};
+    return [parseTennisCompetition(comp0, raw, sportId, leagueMeta, comp0.round?.displayName || '')];
+  }
+
+  return [parseEspnEvent(raw, sportId, leagueMeta)];
+}
+
 export function parseEspnEvent(raw, sportId, leagueMeta) {
   const comp = raw.competitions?.[0] || {};
   const competitors = comp.competitors || [];
@@ -13,8 +109,89 @@ export function parseEspnEvent(raw, sportId, leagueMeta) {
     ? (raw.status?.displayClock || stType.shortDetail || 'Direct')
     : status === 'finished' ? (stType.shortDetail || 'Terminé') : formatTimeLocal(raw.date);
 
-  if (sportId === 'formula1' || sportId === 'golf' || sportId === 'mma' || sportId === 'tennis') {
-    if (sportId === 'formula1' || sportId === 'golf') {
+  // Courses Auto/Moto
+  if (sportId === 'formula1') {
+    const podium = competitors
+      .slice()
+      .sort((a, b) => (a.order || 99) - (b.order || 99))
+      .slice(0, 3)
+      .map((c, idx) => ({
+        pos: idx + 1,
+        name: c.athlete?.displayName || c.team?.displayName || '',
+        team: c.team?.shortDisplayName || '',
+      }))
+      .filter((x) => x.name);
+
+    return {
+      id: `espn:${sportId}:${raw.id}`,
+      rawId: raw.id,
+      sportId,
+      leagueId: leagueMeta.id,
+      leagueName: leagueMeta.name,
+      date: (raw.date || '').slice(0, 10),
+      dateTime: raw.date,
+      status,
+      clock,
+      venue: comp.venue?.fullName || raw.circuit?.fullName || '',
+      displayType: 'race',
+      podium,
+      title: raw.name || leagueMeta.name,
+      home: { name: raw.shortName || raw.name || leagueMeta.name, score: '' },
+      away: { name: comp.venue?.fullName || '', score: '' },
+      detailRef: { type: 'espn', sportId, espnPath: leagueMeta.espn, eventId: raw.id },
+    };
+  }
+
+  // Golf : Tournoi + Leaderboard Top 5
+  if (sportId === 'golf') {
+    const leaderboard = competitors
+      .slice()
+      .sort((a, b) => (a.sortOrder || a.order || 999) - (b.sortOrder || b.order || 999))
+      .slice(0, 5)
+      .map((c, idx) => ({
+        pos: c.status?.position?.displayName || `${idx + 1}`,
+        name: c.athlete?.displayName || c.athlete?.shortName || '',
+        score: c.score?.displayValue || c.score || '-',
+        flag: c.athlete?.flag?.href || '',
+      }))
+      .filter((x) => x.name);
+
+    return {
+      id: `espn:${sportId}:${raw.id}`,
+      rawId: raw.id,
+      sportId,
+      leagueId: leagueMeta.id,
+      leagueName: leagueMeta.name,
+      date: (raw.date || '').slice(0, 10),
+      dateTime: raw.date,
+      status,
+      clock,
+      venue: comp.venue?.fullName || '',
+      displayType: leaderboard.length > 0 ? 'leaderboard' : 'tournament',
+      leaderboard,
+      title: raw.name || leagueMeta.name,
+      home: { name: raw.shortName || raw.name || leagueMeta.name, score: '' },
+      away: { name: comp.venue?.fullName || '', score: '' },
+      detailRef: { type: 'espn', sportId, espnPath: leagueMeta.espn, eventId: raw.id },
+    };
+  }
+
+  // MMA / UFC : Carte des combats
+  if (sportId === 'mma') {
+    const comps = Array.isArray(raw.competitions) ? raw.competitions : [];
+    const mainFight = comps[comps.length - 1] || comp;
+    const f1 = mainFight.competitors?.[0];
+    const f2 = mainFight.competitors?.[1];
+    const bouts = comps.slice().reverse().slice(0, 8).map((c) => ({
+      f1: c.competitors?.[0]?.athlete?.displayName || 'Combattant 1',
+      f2: c.competitors?.[1]?.athlete?.displayName || 'Combattant 2',
+      w1: Boolean(c.competitors?.[0]?.winner),
+      w2: Boolean(c.competitors?.[1]?.winner),
+      weight: c.type?.abbreviation || c.format?.regulation?.periods ? `${c.format?.regulation?.periods || 3}x5 min` : '',
+      status: c.status?.type?.shortDetail || '',
+    }));
+
+    if (!f1 || !f2) {
       return {
         id: `espn:${sportId}:${raw.id}`,
         rawId: raw.id,
@@ -25,14 +202,72 @@ export function parseEspnEvent(raw, sportId, leagueMeta) {
         dateTime: raw.date,
         status,
         clock,
-        venue: comp.venue?.fullName || raw.circuit?.fullName || '',
-        displayType: 'race',
+        venue: comp.venue?.fullName || '',
+        displayType: 'tournament',
         title: raw.name || leagueMeta.name,
         home: { name: raw.shortName || raw.name || leagueMeta.name, score: '' },
         away: { name: comp.venue?.fullName || '', score: '' },
         detailRef: { type: 'espn', sportId, espnPath: leagueMeta.espn, eventId: raw.id },
       };
     }
+
+    return {
+      id: `espn:${sportId}:${raw.id}`,
+      rawId: raw.id,
+      sportId,
+      leagueId: leagueMeta.id,
+      leagueName: leagueMeta.name,
+      date: (raw.date || '').slice(0, 10),
+      dateTime: raw.date,
+      status,
+      clock,
+      venue: comp.venue?.fullName || '',
+      round: raw.shortName || raw.name || 'UFC Fight Night',
+      displayType: 'fight',
+      bouts,
+      title: raw.name || leagueMeta.name,
+      home: {
+        id: f1.id,
+        name: f1.athlete?.displayName || 'Combattant 1',
+        short: f1.athlete?.shortName,
+        logo: f1.athlete?.flag?.href || '',
+        color: '#2563EB',
+        score: f1.winner ? 'V' : (status === 'finished' ? 'D' : '-'),
+        winner: Boolean(f1.winner),
+      },
+      away: {
+        id: f2.id,
+        name: f2.athlete?.displayName || 'Combattant 2',
+        short: f2.athlete?.shortName,
+        logo: f2.athlete?.flag?.href || '',
+        color: '#EF4444',
+        score: f2.winner ? 'V' : (status === 'finished' ? 'D' : '-'),
+        winner: Boolean(f2.winner),
+      },
+      detailRef: { type: 'espn', sportId, espnPath: leagueMeta.espn, eventId: raw.id },
+    };
+  }
+
+  // Fallback si pas de home/away (événement générique / tournoi)
+  if (!homeRaw || !awayRaw) {
+    return {
+      id: `espn:${sportId}:${raw.id}`,
+      rawId: raw.id,
+      sportId,
+      leagueId: leagueMeta.id,
+      leagueName: leagueMeta.name,
+      date: (raw.date || '').slice(0, 10),
+      dateTime: raw.date,
+      status,
+      clock,
+      venue: comp.venue?.fullName || '',
+      round: comp.notes?.[0]?.headline || '',
+      displayType: 'tournament',
+      title: raw.name || raw.shortName || leagueMeta.name,
+      home: { name: raw.shortName || raw.name || leagueMeta.name, score: '' },
+      away: { name: comp.venue?.fullName || '', score: '' },
+      detailRef: { type: 'espn', sportId, espnPath: leagueMeta.espn, eventId: raw.id },
+    };
   }
 
   return {
@@ -49,7 +284,7 @@ export function parseEspnEvent(raw, sportId, leagueMeta) {
     round: comp.notes?.[0]?.headline || '',
     home: {
       id: homeRaw?.id,
-      name: homeRaw?.team?.displayName || homeRaw?.athlete?.displayName || homeRaw?.team?.name || 'Domicile',
+      name: homeRaw?.team?.displayName || homeRaw?.athlete?.displayName || homeRaw?.team?.name || 'Équipe 1',
       short: homeRaw?.team?.abbreviation || homeRaw?.athlete?.shortName,
       logo: homeRaw?.team?.logo || homeRaw?.athlete?.flag?.href,
       color: homeRaw?.team?.color ? `#${homeRaw.team.color}` : '#2563EB',
@@ -58,7 +293,7 @@ export function parseEspnEvent(raw, sportId, leagueMeta) {
     },
     away: {
       id: awayRaw?.id,
-      name: awayRaw?.team?.displayName || awayRaw?.athlete?.displayName || awayRaw?.team?.name || 'Extérieur',
+      name: awayRaw?.team?.displayName || awayRaw?.athlete?.displayName || awayRaw?.team?.name || 'Équipe 2',
       short: awayRaw?.team?.abbreviation || awayRaw?.athlete?.shortName,
       logo: awayRaw?.team?.logo || awayRaw?.athlete?.flag?.href,
       color: awayRaw?.team?.color ? `#${awayRaw.team.color}` : '#EF4444',
@@ -72,7 +307,7 @@ export function parseEspnEvent(raw, sportId, leagueMeta) {
 export async function fetchEspnScoreboard(sportId, leagueMeta, espnDateRange) {
   if (!leagueMeta.espn) return [];
   const [esSp, esLg] = leagueMeta.espn;
-  const cacheId = `espn:sb:${esSp}:${esLg}:${espnDateRange}`;
+  const cacheId = `espn:sb:v2:${esSp}:${esLg}:${espnDateRange}`;
   const cached = await getCache(cacheId);
   if (cached) return cached;
 
@@ -80,7 +315,10 @@ export async function fetchEspnScoreboard(sportId, leagueMeta, espnDateRange) {
     const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/${esSp}/${esLg}/scoreboard?dates=${espnDateRange}&limit=150`);
     if (!res.ok) return [];
     const data = await res.json();
-    const parsed = (data.events || []).map((ev) => parseEspnEvent(ev, sportId, leagueMeta));
+    const parsed = [];
+    (data.events || []).forEach((ev) => {
+      parsed.push(...parseEspnEvents(ev, sportId, leagueMeta));
+    });
     await setCache(cacheId, parsed, 180000);
     return parsed;
   } catch {

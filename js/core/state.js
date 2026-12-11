@@ -139,6 +139,7 @@ export const state = {
   calSportFilter: 'all',
   calLeagueFilter: 'all',
   calOnlyFavs: false,
+  calStatusFilter: 'all',
   calCache: {},
   isLoadingCal: false,
 

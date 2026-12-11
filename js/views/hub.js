@@ -123,9 +123,9 @@ export function renderHub() {
                     <span class="truncate max-w-[140px]" style="color:${svc.color}">${escapeHtml(ev.leagueName)}</span>
                     <span class="${ev.status === 'live' ? 'text-red-500' : 'text-slate-400'}">${ev.status === 'live' ? `● ${escapeHtml(ev.clock)}` : escapeHtml(ev.clock)}</span>
                   </div>
-                  ${ev.displayType === 'race' ? `
+                  ${(ev.displayType === 'race' || ev.displayType === 'tournament' || ev.displayType === 'leaderboard') ? `
                     <p class="font-extrabold text-xs leading-snug">${escapeHtml(ev.title || ev.home.name)}</p>
-                    <p class="text-[10px] text-slate-500 truncate">${escapeHtml(ev.venue || '')}</p>
+                    <p class="text-[10px] text-slate-500 truncate">${escapeHtml(ev.venue || ev.round || '')}</p>
                   ` : `
                     <div class="space-y-1.5">
                       <div class="flex items-center justify-between gap-2 text-xs">
