@@ -4,6 +4,7 @@ import { showToast } from './core/utils.js';
 import { checkApiSportsStatus } from './providers/api-sports.js';
 import { loadDailyMatches, loadLiveMatches, loadMatchDetails, runTeamSearch } from './providers/aggregator.js';
 import { loadAutoHubData } from './providers/motorsport.js';
+import { ensureF1DriversAndSeason } from './providers/motorsport-cal.js';
 import { loadWinterData } from './providers/winter.js';
 import { loadAllNews, translateArticleEnToFr, translateAllEnglishNews } from './providers/rss.js';
 import { renderNavigation } from './views/nav.js';
@@ -15,7 +16,7 @@ import { renderWinter, refreshWinter } from './views/winter.js';
 import { loadCalendarMonth, renderCalendar } from './views/calendar.js';
 import { renderNews } from './views/news.js';
 import { renderSettings, saveSettingsForm, clearAppCache } from './views/settings.js';
-import { closeModal, openFavModal, openInstallModal, openMotorsportEventModal } from './views/modals.js';
+import { closeModal, openAthleteModal, openCircuitModal, openCrewModal, openFavModal, openInstallModal, openTeamModal } from './views/modals.js';
 
 function renderAll() {
   renderNavigation();
@@ -47,7 +48,7 @@ function setView(v) {
     loadExplorerData(false);
   } else if (v === 'autohub') {
     document.getElementById('view-autohub')?.classList.remove('hidden');
-    loadAutoHubData(false).then(renderAutoHub);
+    Promise.all([loadAutoHubData(false), ensureF1DriversAndSeason(false)]).then(renderAutoHub);
   } else if (v === 'winter') {
     document.getElementById('view-winter')?.classList.remove('hidden');
     loadWinterData(false).then(renderWinter);
@@ -153,11 +154,16 @@ Object.assign(window, {
     document.getElementById('detail-pane')?.classList.remove('flex');
     document.getElementById('master-pane')?.classList.remove('hidden');
   },
-  setAutoSeries: (s) => { state.autoSeries = s; state.autoSubTab = s === 'f1' ? 'live' : 'standings'; loadAutoHubData(false).then(renderAutoHub); },
+  setAutoSeries: (s) => { state.autoSeries = s; state.autoSubTab = s === 'f1' ? 'live' : 'standings'; Promise.all([loadAutoHubData(false), ensureF1DriversAndSeason(false)]).then(renderAutoHub); },
   setAutoSubTab: (t) => { state.autoSubTab = t; renderAutoHub(); },
   setWecClass: (c) => { state.wecClassFilter = c; renderAutoHub(); },
   setImsaClass: (c) => { state.imsaClassFilter = c; renderAutoHub(); },
-  openMotorsportEventModal,
+  openCircuitModal,
+  openCircuitFromCard: (ev) => openCircuitModal(ev),
+  openMotorsportEventModal: (ev) => openCircuitModal(ev),
+  openCrewFromCard: (entry) => openCrewModal(entry),
+  openTeamModal,
+  openAthleteModal,
   setGtwcClass: (c) => { state.gtwcClassFilter = c; renderAutoHub(); },
   updateSimSelect: (series, idx, val) => { state.simSelections[series][idx] = val; renderAutoHub(); },
   resetSim: (series) => { state.simSelections[series] = ['', '', '']; renderAutoHub(); },

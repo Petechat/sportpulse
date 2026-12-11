@@ -1,7 +1,9 @@
-import { SPORT_LIST, getLeagueKey } from '../core/config.js';
+import { SPORT_LIST, getLeagueKey, getService } from '../core/config.js';
 import { state } from '../core/state.js';
 import { escapeHtml, escapeJsStr } from '../core/utils.js';
-import { findCircuitInfo } from '../providers/circuits.js';
+import { loadRealCircuitTrack, resolveCircuitInfo } from '../providers/circuits.js';
+import { findOpenF1DriverMeta, getConstructorMeta } from '../providers/entities.js';
+import { fetchCrewPortraits, fetchTeamProfileAndRoster, lookupPlayerPortrait } from '../providers/thesportsdb.js';
 
 export function openModal(html) {
   const modal = document.getElementById('universal-modal');
@@ -16,57 +18,45 @@ export function closeModal() {
   if (modal) modal.classList.add('hidden');
 }
 
-export function openMotorsportEventModal(ev = {}) {
-  const title = ev.title || ev.name || 'Épreuve';
-  const series = ev.series || ev.leagueName || 'Sport Mécanique';
-  const circuitLabel = ev.circuit || ev.venue || '';
-  const dateLabel = ev.date || ev.clock || '';
-  const roundLabel = ev.round || '';
-  const classesLabel = ev.classes || '';
-  const color = ev.color || '#EF4444';
-  const info = findCircuitInfo(circuitLabel, title);
-
-  const [sx, sy] = info.startPoint || [120, 32];
+export function openCircuitModal(ev) {
+  if (!ev) return;
+  const info = resolveCircuitInfo(ev.venue || ev.away?.name || '', ev.title || ev.home?.name || '');
+  const title = ev.title || ev.home?.name || info.name;
+  const series = ev.leagueName || 'Sport Mécanique';
+  const classesLabel = ev.classes || ev.round || '';
+  const modalId = `circuit-svg-${Date.now()}`;
 
   openModal(`
     <div class="space-y-4">
       <div class="flex items-start justify-between gap-3">
-        <div>
-          <div class="flex flex-wrap items-center gap-2 mb-1">
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black text-white" style="background:${color}">${escapeHtml(series)}</span>
-            ${roundLabel ? `<span class="text-[10px] font-black uppercase text-slate-400">${escapeHtml(roundLabel)}</span>` : ''}
-            ${dateLabel ? `<span class="text-[11px] font-bold text-slate-500">• ${escapeHtml(dateLabel)}</span>` : ''}
-          </div>
+        <div class="space-y-1">
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-500 text-[10px] font-black uppercase">${escapeHtml(series)}</span>
           <h3 class="font-black text-lg leading-tight">${escapeHtml(title)}</h3>
-          <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(info.name)} — ${escapeHtml(info.location)}</p>
+          <p class="text-xs text-slate-500">${escapeHtml(info.name)}${info.location ? ` • ${escapeHtml(info.location)}` : ''}</p>
         </div>
-        <button onclick="closeModal()" class="w-8 h-8 rounded-full hover:bg-slate-500/20 flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined">close</span>
-        </button>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-full hover:bg-slate-500/20 flex items-center justify-center shrink-0"><span class="material-symbols-outlined">close</span></button>
       </div>
 
-      <!-- Tracé SVG du circuit -->
-      <div class="p-4 rounded-3xl bg-slate-950/90 border border-slate-800 flex flex-col items-center justify-center relative overflow-hidden">
-        <span class="absolute top-3 left-4 text-[10px] font-black uppercase tracking-wider text-slate-400">Tracé du circuit</span>
-        <span class="absolute top-3 right-4 inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>Départ / Arrivée
-        </span>
-        <svg viewBox="0 0 240 140" class="w-full max-w-[360px] h-40 mt-3">
-          <path d="${info.svgPath}" fill="none" stroke="${color}" stroke-opacity="0.22" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="${info.svgPath}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-          <circle cx="${sx}" cy="${sy}" r="5.5" fill="#10B981" stroke="#0F172A" stroke-width="2" />
+      <div class="p-4 rounded-3xl bg-slate-950/95 border border-slate-800 flex flex-col items-center justify-center relative overflow-hidden">
+        <svg id="${modalId}" viewBox="0 0 240 140" class="w-full max-w-[340px] h-40">
+          <path d="${info.svgPath}" fill="none" stroke="rgba(59,130,246,0.22)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="${info.svgPath}" fill="none" stroke="#EF4444" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="${info.startPoint[0]}" cy="${info.startPoint[1]}" r="5" fill="#22C55E" stroke="#FFFFFF" stroke-width="1.5" />
         </svg>
+        <div class="flex items-center justify-between w-full px-2 mt-1">
+          <span class="text-[10px] text-slate-400 font-semibold">Point vert : Départ / Arrivée</span>
+          <span id="${modalId}-badge" class="text-[10px] text-slate-500 font-bold">Tracé schéma</span>
+        </div>
       </div>
 
-      <!-- Fiche technique -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
         <div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight/70 dark:border-m3-outlineDark/70">
           <p class="text-[10px] font-bold text-slate-400 uppercase">Longueur</p>
           <p class="font-black text-sm mt-0.5">${escapeHtml(info.length)}</p>
         </div>
         <div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight/70 dark:border-m3-outlineDark/70">
           <p class="text-[10px] font-bold text-slate-400 uppercase">Virages</p>
-          <p class="font-black text-sm mt-0.5">${escapeHtml(String(info.turns))}</p>
+          <p class="font-black text-sm mt-0.5">${escapeHtml(info.turns)}</p>
         </div>
         <div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight/70 dark:border-m3-outlineDark/70">
           <p class="text-[10px] font-bold text-slate-400 uppercase">Sens</p>
@@ -92,6 +82,185 @@ export function openMotorsportEventModal(ev = {}) {
       ` : ''}
     </div>
   `);
+
+  loadRealCircuitTrack(info).then((real) => {
+    const svg = document.getElementById(modalId);
+    const badge = document.getElementById(`${modalId}-badge`);
+    if (!svg || !real) return;
+    svg.innerHTML = `
+      <path d="${real.svgPath}" fill="none" stroke="rgba(59,130,246,0.22)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="${real.svgPath}" fill="none" stroke="#EF4444" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="${real.startPoint[0]}" cy="${real.startPoint[1]}" r="5" fill="#22C55E" stroke="#FFFFFF" stroke-width="1.5" />
+    `;
+    if (badge) {
+      badge.textContent = 'Tracé officiel GPS';
+      badge.className = 'text-[10px] text-emerald-400 font-bold';
+    }
+  });
+}
+
+export function openCrewModal(entry) {
+  if (!entry) return;
+  const meta = getConstructorMeta(`${entry.team || ''} ${entry.chassis || ''}`);
+  const boxId = `crew-list-${Date.now()}`;
+
+  openModal(`
+    <div class="space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-sm shadow shrink-0" style="background:${entry.color || meta.bg}">${escapeHtml(meta.abbr)}</span>
+          <div>
+            <span class="text-[10px] font-black uppercase text-emerald-500">${escapeHtml(entry.seriesName || 'Endurance')} ${entry.car ? `• Voiture ${escapeHtml(entry.car)}` : ''}</span>
+            <h3 class="font-black text-lg leading-tight">${escapeHtml(entry.team || meta.label)}</h3>
+            <p class="text-xs text-slate-500">${escapeHtml(entry.chassis || '')}${entry.pts !== undefined ? ` • ${entry.pts} pts` : ''}</p>
+          </div>
+        </div>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-full hover:bg-slate-500/20 flex items-center justify-center shrink-0"><span class="material-symbols-outlined">close</span></button>
+      </div>
+
+      <div id="${boxId}" class="space-y-2.5">
+        <p class="text-xs text-slate-500 py-4 text-center">Chargement des portraits de l'équipage...</p>
+      </div>
+    </div>
+  `);
+
+  fetchCrewPortraits(entry.crew || '').then((drivers) => {
+    const el = document.getElementById(boxId);
+    if (!el) return;
+    if (!drivers || drivers.length === 0) {
+      el.innerHTML = `<p class="text-xs text-slate-500">Aucun pilote renseigné.</p>`;
+      return;
+    }
+    el.innerHTML = `
+      <p class="text-[11px] font-black uppercase text-slate-400">Équipage (${drivers.length} pilotes)</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        ${drivers.map((d) => {
+          const initials = d.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+          return `
+            <div onclick="openAthleteModal('${escapeJsStr(d.name)}', '${escapeJsStr(entry.team || '')}')" class="m3-touch cursor-pointer p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight/70 dark:border-m3-outlineDark/70 hover:border-blue-500 flex items-center gap-3">
+              ${d.photo
+                ? `<img src="${escapeHtml(d.photo)}" alt="" class="w-12 h-12 rounded-full object-cover bg-slate-800 shrink-0" onerror="this.style.display='none'" />`
+                : `<span class="w-12 h-12 rounded-full bg-slate-700 text-white font-black text-xs flex items-center justify-center shrink-0">${escapeHtml(initials)}</span>`}
+              <div class="min-w-0">
+                <p class="font-extrabold text-xs truncate">${escapeHtml(d.name)}</p>
+                <p class="text-[10px] text-slate-500 truncate">${escapeHtml(d.nationality || 'Pilote')}</p>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  });
+}
+
+export function openTeamModal(teamName, sportId = 'football', leagueId = null, existingLogo = '') {
+  const svc = getService(sportId);
+  const boxId = `team-profile-${Date.now()}`;
+
+  openModal(`
+    <div class="space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          ${existingLogo
+            ? `<img src="${escapeHtml(existingLogo)}" alt="" class="w-12 h-12 rounded-2xl object-contain bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark p-1 shrink-0" onerror="this.style.display='none'" />`
+            : `<span class="w-12 h-12 rounded-2xl flex items-center justify-center text-white shrink-0" style="background:${svc.color}"><span class="material-symbols-outlined">${svc.icon}</span></span>`}
+          <div>
+            <span class="text-[10px] font-black uppercase" style="color:${svc.color}">${escapeHtml(svc.name)}</span>
+            <h3 class="font-black text-lg leading-tight">${escapeHtml(teamName)}</h3>
+            <p id="${boxId}-meta" class="text-xs text-slate-500">Chargement de la fiche club...</p>
+          </div>
+        </div>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-full hover:bg-slate-500/20 flex items-center justify-center shrink-0"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div id="${boxId}" class="space-y-3 max-h-[60vh] overflow-y-auto m3-scroll pr-1">
+        <p class="text-xs text-slate-500 py-6 text-center">Récupération de l'effectif et des portraits...</p>
+      </div>
+    </div>
+  `);
+
+  fetchTeamProfileAndRoster(teamName, sportId, leagueId, existingLogo).then((prof) => {
+    const metaEl = document.getElementById(`${boxId}-meta`);
+    const bodyEl = document.getElementById(boxId);
+    if (!bodyEl || !prof) return;
+    if (metaEl) {
+      const parts = [prof.stadium, prof.country, prof.founded ? `Fondé en ${prof.founded}` : ''].filter(Boolean);
+      metaEl.textContent = parts.join(' • ') || svc.name;
+    }
+    const rosterHtml = prof.roster.length === 0
+      ? `<p class="text-xs text-slate-500 p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark">Effectif détaillé non disponible pour cette équipe.</p>`
+      : `
+        <p class="text-[11px] font-black uppercase text-slate-400">Effectif (${prof.roster.length})</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${prof.roster.map((p) => {
+            const init = p.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+            return `
+              <div onclick="openAthleteModal('${escapeJsStr(p.name)}', '${escapeJsStr(teamName)}')" class="m3-touch cursor-pointer p-2.5 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight/70 dark:border-m3-outlineDark/70 hover:border-blue-500 flex items-center gap-2.5">
+                ${p.photo
+                  ? `<img src="${escapeHtml(p.photo)}" alt="" class="w-10 h-10 rounded-full object-cover bg-slate-800 shrink-0" onerror="this.style.display='none'" />`
+                  : `<span class="w-10 h-10 rounded-full bg-slate-700 text-white font-black text-[10px] flex items-center justify-center shrink-0">${escapeHtml(init)}</span>`}
+                <div class="min-w-0 flex-1">
+                  <p class="font-bold text-xs truncate">${p.number ? `#${escapeHtml(p.number)} ` : ''}${escapeHtml(p.name)}</p>
+                  <p class="text-[10px] text-slate-500 truncate">${[p.position, p.nationality].filter(Boolean).map(escapeHtml).join(' • ') || 'Joueur'}</p>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    bodyEl.innerHTML = `
+      ${prof.description ? `<p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(prof.description)}</p>` : ''}
+      ${rosterHtml}
+    `;
+  });
+}
+
+export function openAthleteModal(name, subInfo = '') {
+  const f1Meta = findOpenF1DriverMeta(name);
+  const f1Key = f1Meta ? Object.keys(f1Meta).find((k) => k.endsWith('_url') && k.startsWith('h')) : '';
+  const f1Photo = (f1Key && f1Meta[f1Key]) || '';
+  const boxId = `athlete-prof-${Date.now()}`;
+
+  openModal(`
+    <div class="space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          ${f1Photo
+            ? `<img src="${escapeHtml(f1Photo)}" alt="" class="w-16 h-16 rounded-2xl object-cover bg-slate-800 shrink-0" />`
+            : `<span id="${boxId}-avatar" class="w-16 h-16 rounded-2xl bg-blue-600/20 text-blue-500 font-black text-lg flex items-center justify-center shrink-0">${escapeHtml(name.slice(0, 2).toUpperCase())}</span>`}
+          <div>
+            <span class="text-[10px] font-black uppercase text-blue-500">Fiche Athlète / Pilote</span>
+            <h3 class="font-black text-lg leading-tight">${escapeHtml(name)}</h3>
+            <p class="text-xs text-slate-500">${escapeHtml(f1Meta?.team_name || subInfo || '')}</p>
+          </div>
+        </div>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-full hover:bg-slate-500/20 flex items-center justify-center shrink-0"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div id="${boxId}" class="text-xs text-slate-600 dark:text-slate-300 space-y-2">
+        <p class="text-slate-500">Recherche des informations complémentaires...</p>
+      </div>
+    </div>
+  `);
+
+  lookupPlayerPortrait(name).then((info) => {
+    const body = document.getElementById(boxId);
+    const av = document.getElementById(`${boxId}-avatar`);
+    if (av && info?.photo) {
+      av.outerHTML = `<img src="${escapeHtml(info.photo)}" alt="" class="w-16 h-16 rounded-2xl object-cover bg-slate-800 shrink-0" />`;
+    }
+    if (!body) return;
+    if (!info || (!info.bio && !info.nationality && !info.position)) {
+      body.innerHTML = `<p class="text-slate-500">Aucune biographie complémentaire trouvée.</p>`;
+      return;
+    }
+    body.innerHTML = `
+      <div class="flex flex-wrap gap-2">
+        ${info.nationality ? `<span class="px-2.5 py-1 rounded-full bg-m3-bgLight dark:bg-m3-surfaceHighDark font-bold">${escapeHtml(info.nationality)}</span>` : ''}
+        ${info.position ? `<span class="px-2.5 py-1 rounded-full bg-m3-bgLight dark:bg-m3-surfaceHighDark font-bold">${escapeHtml(info.position)}</span>` : ''}
+        ${info.birthDate ? `<span class="px-2.5 py-1 rounded-full bg-m3-bgLight dark:bg-m3-surfaceHighDark font-bold">Né le ${escapeHtml(info.birthDate)}</span>` : ''}
+      </div>
+      ${info.bio ? `<p class="leading-relaxed pt-1">${escapeHtml(info.bio)}</p>` : ''}
+    `;
+  });
 }
 
 export function openFavModal() {

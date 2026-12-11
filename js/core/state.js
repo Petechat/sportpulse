@@ -115,6 +115,9 @@ export const state = {
   isLoadingExp: false,
 
   autoSeries: 'f1',
+  autoSeason: '2026',
+  f1DriversList: [],
+  openwecSeriesData: {},
   autoSubTab: 'live',
   f1Live: null,
   f1Jolpica: null,

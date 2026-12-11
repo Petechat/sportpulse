@@ -276,10 +276,12 @@ export function renderMasterPane() {
   }).join('');
 }
 
-export function renderStandingsTable(standings, ev = null) {
+export function renderStandingsTable(standings, ev = null, sportId = null, leagueId = null) {
   if (!standings || standings.length === 0) {
     return `<p class="text-xs text-slate-500 p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50">Classement non disponible pour cette compétition.</p>`;
   }
+  const sp = ev?.sportId || sportId || state.expSport || 'football';
+  const lid = ev?.leagueId || leagueId || state.expLeagueId || null;
   const hName = ev ? normalizeText(ev.home?.name || '') : '';
   const aName = ev ? normalizeText(ev.away?.name || '') : '';
   return `
@@ -302,7 +304,7 @@ export function renderStandingsTable(standings, ev = null) {
             const rn = normalizeText(r.team);
             const hl = (hName && rn.includes(hName.slice(0, 5))) || (aName && rn.includes(aName.slice(0, 5)));
             return `
-              <tr class="${hl ? 'bg-blue-500/10 font-bold' : ''}">
+              <tr onclick="openTeamModal('${escapeJsStr(r.team)}', '${escapeJsStr(sp)}', ${lid ? Number(lid) : 'null'}, '${escapeJsStr(r.logo || '')}')" class="cursor-pointer hover:bg-blue-500/10 transition ${hl ? 'bg-blue-500/10 font-bold' : ''}">
                 <td class="py-2 px-3 font-black text-slate-400 tabular-nums">${escapeHtml(r.rank)}</td>
                 <td class="py-2 px-3">
                   <div class="flex items-center gap-2">
@@ -395,8 +397,10 @@ export function renderDetailPane() {
       <div class="p-5 rounded-3xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border border-m3-outlineLight dark:border-m3-outlineDark">
         <div class="grid grid-cols-3 items-center gap-3 text-center">
           <div class="flex flex-col items-center gap-2">
-            ${renderTeamLogo(ev.home, 'lg')}
-            <p class="font-black text-xs sm:text-sm">${escapeHtml(ev.home.name)}</p>
+            <div onclick="${isDuelOrFight ? `openAthleteModal('${escapeJsStr(ev.home.name)}', '${escapeJsStr(ev.leagueName)}')` : `openTeamModal('${escapeJsStr(ev.home.name)}', '${escapeJsStr(ev.sportId)}', ${ev.leagueId || 'null'}, '${escapeJsStr(ev.home.logo || '')}')`}" class="cursor-pointer flex flex-col items-center gap-2 hover:opacity-80">
+              ${renderTeamLogo(ev.home, 'lg')}
+              <p class="font-black text-xs sm:text-sm underline decoration-dotted underline-offset-4">${escapeHtml(ev.home.name)}</p>
+            </div>
             <button onclick="toggleFavTeam('${escapeJsStr(ev.home.name)}', '${escapeJsStr(ev.home.logo || '')}', '${ev.sportId}', event)" class="text-[11px] font-bold ${favH ? 'text-amber-400' : 'text-slate-400'}">
               ${favH ? '★ Favori' : '☆ Suivre'}
             </button>
@@ -415,8 +419,10 @@ export function renderDetailPane() {
             ${ev.venue ? `<p class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(ev.venue)}</p>` : ''}
           </div>
           <div class="flex flex-col items-center gap-2">
-            ${renderTeamLogo(ev.away, 'lg')}
-            <p class="font-black text-xs sm:text-sm">${escapeHtml(ev.away.name)}</p>
+            <div onclick="${isDuelOrFight ? `openAthleteModal('${escapeJsStr(ev.away.name)}', '${escapeJsStr(ev.leagueName)}')` : `openTeamModal('${escapeJsStr(ev.away.name)}', '${escapeJsStr(ev.sportId)}', ${ev.leagueId || 'null'}, '${escapeJsStr(ev.away.logo || '')}')`}" class="cursor-pointer flex flex-col items-center gap-2 hover:opacity-80">
+              ${renderTeamLogo(ev.away, 'lg')}
+              <p class="font-black text-xs sm:text-sm underline decoration-dotted underline-offset-4">${escapeHtml(ev.away.name)}</p>
+            </div>
             <button onclick="toggleFavTeam('${escapeJsStr(ev.away.name)}', '${escapeJsStr(ev.away.logo || '')}', '${ev.sportId}', event)" class="text-[11px] font-bold ${favA ? 'text-amber-400' : 'text-slate-400'}">
               ${favA ? '★ Favori' : '☆ Suivre'}
             </button>
@@ -432,7 +438,7 @@ export function renderDetailPane() {
       tabBody = `
         <div class="rounded-2xl border border-m3-outlineLight dark:border-m3-outlineDark divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
           ${ev.leaderboard.map((g) => `
-            <div class="px-4 py-3 flex items-center justify-between text-xs">
+            <div onclick="openAthleteModal('${escapeJsStr(g.name)}', '${escapeJsStr(ev.leagueName)}')" class="cursor-pointer hover:bg-blue-500/5 px-4 py-3 flex items-center justify-between text-xs">
               <div class="flex items-center gap-2.5">
                 <span class="font-black text-slate-400 w-6">${escapeHtml(g.pos)}</span>
                 ${g.flag ? `<img src="${escapeHtml(g.flag)}" alt="" class="w-4 h-3 object-cover rounded-sm" onerror="this.style.display='none'" />` : ''}
@@ -519,7 +525,7 @@ export function renderDetailPane() {
           <div class="p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50 border border-m3-outlineLight/70 dark:border-m3-outlineDark/70 space-y-2">
             <div class="flex items-center justify-between"><h4 class="font-black text-xs">${escapeHtml(l.team)}</h4><span class="text-[10px] font-bold text-blue-500">${escapeHtml(l.formation || '')}</span></div>
             <div class="space-y-1 text-xs">
-              ${(l.startXI || []).map((p) => `<div class="flex justify-between"><span>${escapeHtml(p.name)}</span><span class="text-slate-400">${escapeHtml(p.num)} ${escapeHtml(p.pos)}</span></div>`).join('')}
+              ${(l.startXI || []).map((p) => `<div onclick="openAthleteModal('${escapeJsStr(p.name)}', '${escapeJsStr(l.team)}')" class="cursor-pointer hover:text-blue-500 flex justify-between py-0.5"><span>${escapeHtml(p.name)}</span><span class="text-slate-400">${escapeHtml(p.num)} ${escapeHtml(p.pos)}</span></div>`).join('')}
             </div>
           </div>
         `).join('')}</div>`;
