@@ -1,4 +1,4 @@
-import { SPORT_LIST, getService, getLeagueMeta, getLeagueKey } from '../core/config.js';
+import { SPORT_LIST, getService, findLeagueMeta, getLeagueKey } from '../core/config.js';
 import { getCache, setCache } from '../core/cache.js';
 import { state, TODAY_ISO } from '../core/state.js';
 import { isoToEspnDate, normalizeText } from '../core/utils.js';
@@ -149,7 +149,7 @@ export async function loadLiveMatches(force = false, includeOtherApiSports = fal
 
 export async function fetchStandings(sportId, leagueId, season = null) {
   const svc = getService(sportId);
-  const lgMeta = getLeagueMeta(sportId, leagueId);
+  const lgMeta = findLeagueMeta(sportId, leagueId);
   const yr = season || svc.defaultSeason || '2026';
   const cacheKey = `${sportId}:${leagueId}:${yr}`;
   if (state.standingsCache[cacheKey]) return state.standingsCache[cacheKey];
@@ -169,7 +169,7 @@ export async function fetchStandings(sportId, leagueId, season = null) {
     }
   }
 
-  if (lgMeta.openLiga) {
+  if (lgMeta?.openLiga) {
     const olRows = await fetchOpenLigaStandings(lgMeta.openLiga, yr);
     if (olRows.length) {
       state.standingsCache[cacheKey] = olRows;
@@ -221,7 +221,7 @@ export async function fetchStandings(sportId, leagueId, season = null) {
     }
   }
 
-  if (lgMeta.fdCode && state.apiConfig.footballDataKey) {
+  if (lgMeta?.fdCode && state.apiConfig.footballDataKey) {
     const fdRows = await fetchFootballDataStandings(lgMeta.fdCode);
     if (fdRows.length) {
       state.standingsCache[cacheKey] = fdRows;
@@ -230,7 +230,7 @@ export async function fetchStandings(sportId, leagueId, season = null) {
     }
   }
 
-  if (lgMeta.espn) {
+  if (lgMeta?.espn) {
     const espnRows = await fetchEspnStandings(lgMeta.espn[0], lgMeta.espn[1]);
     if (espnRows.length) {
       state.standingsCache[cacheKey] = espnRows;

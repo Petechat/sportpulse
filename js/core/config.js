@@ -196,9 +196,14 @@ export const SPORTS_CATALOG = {
     defaultSeason: '2026',
     apiSportsSupported: true,
     leagues: [
-      { id: 1,    name: 'Formule 1',         country: 'Monde', espn: ['racing', 'f1'] },
-      { id: 1801, name: 'NASCAR Cup Series', country: 'USA',   espn: ['racing', 'nascar-premier'] },
-      { id: 1802, name: 'IndyCar Series',    country: 'USA',   espn: ['racing', 'irl'] },
+      { id: 1,    name: 'Formule 1',         country: 'Monde',  espn: ['racing', 'f1'] },
+      { id: 1803, name: 'FIA WEC',           country: 'Monde',  espn: null },
+      { id: 1804, name: 'IMSA WeatherTech',  country: 'USA',    espn: null },
+      { id: 1805, name: 'ELMS',              country: 'Europe', espn: null },
+      { id: 1806, name: 'ALMS',              country: 'Asie',   espn: null },
+      { id: 1807, name: 'GT World Challenge', country: 'Europe', espn: null },
+      { id: 1801, name: 'NASCAR Cup Series', country: 'USA',    espn: ['racing', 'nascar-premier'] },
+      { id: 1802, name: 'IndyCar Series',    country: 'USA',    espn: ['racing', 'irl'] },
     ],
   },
   winter: {
@@ -221,9 +226,14 @@ export function getService(sportId) {
   return SPORTS_CATALOG[sportId] || SPORTS_CATALOG.football;
 }
 
+export function findLeagueMeta(sportId, leagueId) {
+  const svc = getService(sportId);
+  return svc.leagues.find((l) => Number(l.id) === Number(leagueId)) || null;
+}
+
 export function getLeagueMeta(sportId, leagueId) {
   const svc = getService(sportId);
-  return svc.leagues.find((l) => Number(l.id) === Number(leagueId)) || svc.leagues[0];
+  return findLeagueMeta(sportId, leagueId) || svc.leagues[0];
 }
 
 export function getLeagueKey(sportId, leagueId) {

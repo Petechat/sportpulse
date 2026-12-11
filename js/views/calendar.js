@@ -192,7 +192,22 @@ export function renderCalendar() {
         </div>
         ${selectedDayEvents.length === 0 ? `<p class="text-xs text-slate-500">Aucun événement sélectionné pour ce jour.</p>` : `
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            ${selectedDayEvents.map((ev) => `<div onclick="openEventInResults('${escapeJsStr(ev.id)}', '${ev.date}')" class="cursor-pointer">${renderMatchCard(ev)}</div>`).join('')}
+            ${selectedDayEvents.map((ev) => {
+              if (ev.displayType === 'race') {
+                const payload = JSON.stringify({
+                  title: ev.title || ev.leagueName,
+                  series: ev.leagueName,
+                  circuit: ev.venue || '',
+                  date: ev.date || '',
+                  round: ev.round || '',
+                  classes: ev.classes || '',
+                  seriesId: ev.seriesId || 'f1',
+                  color: '#EF4444',
+                }).replace(/"/g, '&quot;');
+                return `<div onclick="event.stopPropagation(); openMotorsportEventModal(${payload})" class="cursor-pointer">${renderMatchCard(ev)}</div>`;
+              }
+              return `<div onclick="openEventInResults('${escapeJsStr(ev.id)}', '${ev.date}')" class="cursor-pointer">${renderMatchCard(ev)}</div>`;
+            }).join('')}
           </div>
         `}
       </div>

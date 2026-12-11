@@ -20,24 +20,83 @@ export const WEC_2026_DATA = {
     { pos: 5, car: '#46', crew: 'Al Harthy / Rossi / Martin',   team: 'Team WRT', chassis: 'BMW M4 GT3', pts: 94, color: '#38BDF8' },
   ],
   calendar: [
-    { rd: 1, name: '1812 km du Qatar',       circuit: 'Lusail International Circuit', date: '28 Fév 2026', isoDate: '2026-02-28', flag: 'QA' },
-    { rd: 2, name: '6 Heures d\'Imola',      circuit: 'Autodromo Enzo e Dino Ferrari', date: '19 Avr 2026', isoDate: '2026-04-19', flag: 'IT' },
-    { rd: 3, name: '6 Heures de Spa',        circuit: 'Spa-Francorchamps', date: '09 Mai 2026', isoDate: '2026-05-09', flag: 'BE' },
-    { rd: 4, name: '24 Heures du Mans',      circuit: 'Circuit de la Sarthe (Points x2)', date: '13-14 Juin 2026', isoDate: '2026-06-13', flag: 'FR', highlight: true },
-    { rd: 5, name: '6 Heures de São Paulo',  circuit: 'Interlagos', date: '12 Juil 2026', isoDate: '2026-07-12', flag: 'BR' },
-    { rd: 6, name: 'Lone Star Le Mans',      circuit: 'Circuit of the Americas', date: '06 Sep 2026', isoDate: '2026-09-06', flag: 'US' },
-    { rd: 7, name: '6 Heures de Fuji',       circuit: 'Fuji Speedway', date: '27 Sep 2026', isoDate: '2026-09-27', flag: 'JP' },
-    { rd: 8, name: '8 Heures de Bahreïn',    circuit: 'Bahrain International Circuit', date: '07 Nov 2026', isoDate: '2026-11-07', flag: 'BH' },
+    { rd: 1, name: '1812 km du Qatar',       circuit: 'Lusail International Circuit', date: '28 Fév 2026', isoDate: '2026-02-28', flag: 'QA', classes: 'Hypercar • LMGT3' },
+    { rd: 2, name: '6 Heures d\'Imola',      circuit: 'Autodromo Enzo e Dino Ferrari', date: '19 Avr 2026', isoDate: '2026-04-19', flag: 'IT', classes: 'Hypercar • LMGT3' },
+    { rd: 3, name: '6 Heures de Spa',        circuit: 'Spa-Francorchamps', date: '09 Mai 2026', isoDate: '2026-05-09', flag: 'BE', classes: 'Hypercar • LMGT3' },
+    { rd: 4, name: '24 Heures du Mans',      circuit: 'Circuit de la Sarthe (Points x2)', date: '13-14 Juin 2026', isoDate: '2026-06-13', flag: 'FR', highlight: true, classes: 'Hypercar • LMP2 • LMGT3' },
+    { rd: 5, name: '6 Heures de São Paulo',  circuit: 'Interlagos', date: '12 Juil 2026', isoDate: '2026-07-12', flag: 'BR', classes: 'Hypercar • LMGT3' },
+    { rd: 6, name: 'Lone Star Le Mans',      circuit: 'Circuit of the Americas', date: '06 Sep 2026', isoDate: '2026-09-06', flag: 'US', classes: 'Hypercar • LMGT3' },
+    { rd: 7, name: '6 Heures de Fuji',       circuit: 'Fuji Speedway', date: '27 Sep 2026', isoDate: '2026-09-27', flag: 'JP', classes: 'Hypercar • LMGT3' },
+    { rd: 8, name: '8 Heures de Bahreïn',    circuit: 'Bahrain International Circuit', date: '07 Nov 2026', isoDate: '2026-11-07', flag: 'BH', classes: 'Hypercar • LMGT3' },
   ],
   calendar2027: [
-    { rd: 1, name: '1812 km du Qatar (WEC 2027)',     circuit: 'Lusail International Circuit', date: 'Mar 2027', isoDate: '2027-03-28', flag: 'QA' },
-    { rd: 2, name: '6 Heures d\'Imola (WEC 2027)',    circuit: 'Autodromo Enzo e Dino Ferrari', date: 'Avr 2027', isoDate: '2027-04-18', flag: 'IT' },
-    { rd: 3, name: '6 Heures de Spa (WEC 2027)',      circuit: 'Spa-Francorchamps', date: 'Mai 2027', isoDate: '2027-05-08', flag: 'BE' },
-    { rd: 4, name: '24 Heures du Mans (WEC 2027)',    circuit: 'Circuit de la Sarthe', date: '12-13 Juin 2027', isoDate: '2027-06-12', flag: 'FR', highlight: true },
-    { rd: 5, name: '6 Heures de São Paulo (WEC 2027)', circuit: 'Interlagos', date: 'Juil 2027', isoDate: '2027-07-18', flag: 'BR' },
-    { rd: 6, name: 'Lone Star Le Mans (WEC 2027)',    circuit: 'Circuit of the Americas', date: 'Sep 2027', isoDate: '2027-09-05', flag: 'US' },
-    { rd: 7, name: '6 Heures de Fuji (WEC 2027)',     circuit: 'Fuji Speedway', date: 'Sep 2027', isoDate: '2027-09-26', flag: 'JP' },
-    { rd: 8, name: '8 Heures de Bahreïn (WEC 2027)',  circuit: 'Bahrain International Circuit', date: 'Nov 2027', isoDate: '2027-11-06', flag: 'BH' },
+    { rd: 1, name: '1812 km du Qatar (WEC 2027)',     circuit: 'Lusail International Circuit', date: 'Mar 2027', isoDate: '2027-03-28', flag: 'QA', classes: 'Hypercar • LMGT3' },
+    { rd: 2, name: '6 Heures d\'Imola (WEC 2027)',    circuit: 'Autodromo Enzo e Dino Ferrari', date: 'Avr 2027', isoDate: '2027-04-18', flag: 'IT', classes: 'Hypercar • LMGT3' },
+    { rd: 3, name: '6 Heures de Spa (WEC 2027)',      circuit: 'Spa-Francorchamps', date: 'Mai 2027', isoDate: '2027-05-08', flag: 'BE', classes: 'Hypercar • LMGT3' },
+    { rd: 4, name: '24 Heures du Mans (WEC 2027)',    circuit: 'Circuit de la Sarthe', date: '12-13 Juin 2027', isoDate: '2027-06-12', flag: 'FR', highlight: true, classes: 'Hypercar • LMP2 • LMGT3' },
+    { rd: 5, name: '6 Heures de São Paulo (WEC 2027)', circuit: 'Interlagos', date: 'Juil 2027', isoDate: '2027-07-18', flag: 'BR', classes: 'Hypercar • LMGT3' },
+    { rd: 6, name: 'Lone Star Le Mans (WEC 2027)',    circuit: 'Circuit of the Americas', date: 'Sep 2027', isoDate: '2027-09-05', flag: 'US', classes: 'Hypercar • LMGT3' },
+    { rd: 7, name: '6 Heures de Fuji (WEC 2027)',     circuit: 'Fuji Speedway', date: 'Sep 2027', isoDate: '2027-09-26', flag: 'JP', classes: 'Hypercar • LMGT3' },
+    { rd: 8, name: '8 Heures de Bahreïn (WEC 2027)',  circuit: 'Bahrain International Circuit', date: 'Nov 2027', isoDate: '2027-11-06', flag: 'BH', classes: 'Hypercar • LMGT3' },
+  ],
+};
+
+export const IMSA_2026_DATA = {
+  standings: [
+    { cls: 'GTP',     pos: 1, car: '#7',   crew: 'Nasr / Cameron / Campbell',       team: 'Porsche Penske Motorsport', chassis: 'Porsche 963', pts: 2980, color: '#EAB308' },
+    { cls: 'GTP',     pos: 2, car: '#01',  crew: 'Bourdais / van der Zande',        team: 'Cadillac Racing',           chassis: 'Cadillac V-Series.R', pts: 2860, color: '#F59E0B' },
+    { cls: 'GTP',     pos: 3, car: '#10',  crew: 'Taylor / Albuquerque',            team: 'Wayne Taylor Racing',       chassis: 'Cadillac / Acura ARX-06', pts: 2790, color: '#2563EB' },
+    { cls: 'GTP',     pos: 4, car: '#24',  crew: 'Eng / Krohn / Farfus',            team: 'BMW M Team RLL',            chassis: 'BMW M Hybrid V8', pts: 2640, color: '#3B82F6' },
+    { cls: 'GTD Pro', pos: 1, car: '#77',  crew: 'Heinrich / Christensen',          team: 'AO Racing (Rexy)',          chassis: 'Porsche 911 GT3 R', pts: 3120, color: '#22C55E' },
+    { cls: 'GTD Pro', pos: 2, car: '#3',   crew: 'Garcia / Sims / Juncadella',      team: 'Corvette Racing by Pratt Miller', chassis: 'Corvette Z06 GT3.R', pts: 2990, color: '#EAB308' },
+    { cls: 'GTD Pro', pos: 3, car: '#64',  crew: 'Rockenfeller / Tincknell',        team: 'Ford Multimatic Motorsports', chassis: 'Ford Mustang GT3', pts: 2840, color: '#38BDF8' },
+  ],
+  calendar: [
+    { rd: 1,  name: 'Rolex 24 at Daytona',            circuit: 'Daytona International Speedway', date: '24-25 Jan 2026', isoDate: '2026-01-24', flag: 'US', highlight: true, classes: 'GTP • LMP2 • GTD Pro • GTD' },
+    { rd: 2,  name: '12 Hours of Sebring',            circuit: 'Sebring International Raceway',  date: '21 Mar 2026',    isoDate: '2026-03-21', flag: 'US', highlight: true, classes: 'GTP • LMP2 • GTD Pro • GTD' },
+    { rd: 3,  name: 'Acura GP of Long Beach',         circuit: 'Long Beach Street Circuit',      date: '18 Avr 2026',    isoDate: '2026-04-18', flag: 'US', classes: 'GTP • GTD' },
+    { rd: 4,  name: 'Monterey SportsCar Championship', circuit: 'WeatherTech Raceway Laguna Seca', date: '10 Mai 2026',  isoDate: '2026-05-10', flag: 'US', classes: 'GTP • GTD Pro • GTD' },
+    { rd: 5,  name: 'Sahlen\'s Six Hours of The Glen', circuit: 'Watkins Glen International',    date: '28 Juin 2026',   isoDate: '2026-06-28', flag: 'US', classes: 'GTP • LMP2 • GTD Pro • GTD' },
+    { rd: 6,  name: 'Road America SportsCar Weekend', circuit: 'Road America (Elkhart Lake)',    date: '02 Août 2026',   isoDate: '2026-08-02', flag: 'US', classes: 'GTP • LMP2 • GTD Pro • GTD' },
+    { rd: 7,  name: 'Battle on the Bricks',           circuit: 'Indianapolis Motor Speedway',    date: '20 Sep 2026',    isoDate: '2026-09-20', flag: 'US', classes: 'GTP • LMP2 • GTD Pro • GTD' },
+    { rd: 8,  name: 'Motul Petit Le Mans (10h)',      circuit: 'Michelin Raceway Road Atlanta',  date: '10 Oct 2026',    isoDate: '2026-10-10', flag: 'US', highlight: true, classes: 'GTP • LMP2 • GTD Pro • GTD' },
+    { rd: 1,  name: 'Rolex 24 at Daytona (IMSA 2027)', circuit: 'Daytona International Speedway', date: '23-24 Jan 2027', isoDate: '2027-01-23', flag: 'US', highlight: true, classes: 'GTP • LMP2 • GTD Pro • GTD' },
+    { rd: 2,  name: '12 Hours of Sebring (IMSA 2027)', circuit: 'Sebring International Raceway',  date: '20 Mar 2027',    isoDate: '2027-03-20', flag: 'US', highlight: true, classes: 'GTP • LMP2 • GTD Pro • GTD' },
+  ],
+};
+
+export const ELMS_2026_DATA = {
+  standings: [
+    { pos: 1, car: '#14', crew: 'Deletraz / Kubica / Edgar',      team: 'AO by TF',              chassis: 'Oreca 07 - Gibson (LMP2)', pts: 93, color: '#2563EB' },
+    { pos: 2, car: '#43', crew: 'Smiechowski / Dillmann / Ghiotto', team: 'Inter Europol Competition', chassis: 'Oreca 07 - Gibson (LMP2)', pts: 81, color: '#EAB308' },
+    { pos: 3, car: '#28', crew: 'Lafargue / Chatin / van Uitert', team: 'IDEC Sport',            chassis: 'Oreca 07 - Gibson (LMP2)', pts: 74, color: '#EF4444' },
+    { pos: 4, car: '#25', crew: 'Lomko / Kaiser / Chovet',        team: 'Algarve Pro Racing',    chassis: 'Oreca 07 - Gibson (LMP2)', pts: 68, color: '#10B981' },
+    { pos: 5, car: '#65', crew: 'Gommendy / Rojas / Binder',      team: 'Panis Racing',          chassis: 'Oreca 07 - Gibson (LMP2)', pts: 61, color: '#F97316' },
+  ],
+  calendar: [
+    { rd: 1, name: '4 Heures de Barcelone',   circuit: 'Circuit de Barcelona-Catalunya', date: '12 Avr 2026',  isoDate: '2026-04-12', flag: 'ES', classes: 'LMP2 • LMP2 Pro/Am • LMP3 • LMGT3' },
+    { rd: 2, name: '4 Heures du Castellet',   circuit: 'Circuit Paul Ricard',            date: '03 Mai 2026',  isoDate: '2026-05-03', flag: 'FR', highlight: true, classes: 'LMP2 • LMP2 Pro/Am • LMP3 • LMGT3' },
+    { rd: 3, name: '4 Heures d\'Imola',       circuit: 'Autodromo Enzo e Dino Ferrari',  date: '05 Juil 2026', isoDate: '2026-07-05', flag: 'IT', classes: 'LMP2 • LMP2 Pro/Am • LMP3 • LMGT3' },
+    { rd: 4, name: '4 Heures de Spa',         circuit: 'Spa-Francorchamps',              date: '23 Août 2026', isoDate: '2026-08-23', flag: 'BE', classes: 'LMP2 • LMP2 Pro/Am • LMP3 • LMGT3' },
+    { rd: 5, name: '4 Heures du Mugello',     circuit: 'Autodromo del Mugello',          date: '27 Sep 2026',  isoDate: '2026-09-27', flag: 'IT', classes: 'LMP2 • LMP2 Pro/Am • LMP3 • LMGT3' },
+    { rd: 6, name: '4 Heures de Portimão',    circuit: 'Autódromo do Algarve',           date: '17 Oct 2026',  isoDate: '2026-10-17', flag: 'PT', classes: 'LMP2 • LMP2 Pro/Am • LMP3 • LMGT3' },
+  ],
+};
+
+export const ALMS_2026_DATA = {
+  standings: [
+    { pos: 1, car: '#25', crew: 'Kaiser / Rao / Caldwell',     team: 'Algarve Pro Racing',       chassis: 'Oreca 07 - Gibson (LMP2)', pts: 109, color: '#10B981' },
+    { pos: 2, car: '#83', crew: 'Perrodo / Vaxivière / Rovera', team: 'AF Corse',                 chassis: 'Oreca 07 - Gibson (LMP2)', pts: 98, color: '#DC2626' },
+    { pos: 3, car: '#91', crew: 'Beche / Malykhin / Sturm',    team: 'Pure Rxcing',              chassis: 'Oreca 07 - Gibson (LMP2)', pts: 86, color: '#EAB308' },
+    { pos: 4, car: '#3',  crew: 'res / Dries / Laurent',       team: 'DKR Engineering',          chassis: 'Oreca 07 - Gibson (LMP2)', pts: 72, color: '#3B82F6' },
+  ],
+  calendar: [
+    { rd: 1, name: '4 Heures de Sepang (Course 1)',     circuit: 'Sepang International Circuit', date: '05 Déc 2026', isoDate: '2026-12-05', flag: 'MY', classes: 'LMP2 • LMP3 • GT' },
+    { rd: 2, name: '4 Heures de Sepang (Course 2)',     circuit: 'Sepang International Circuit', date: '06 Déc 2026', isoDate: '2026-12-06', flag: 'MY', classes: 'LMP2 • LMP3 • GT' },
+    { rd: 3, name: '4 Heures de Dubaï (Course 1)',      circuit: 'Dubai Autodrome',              date: '06 Fév 2027', isoDate: '2027-02-06', flag: 'AE', classes: 'LMP2 • LMP3 • GT' },
+    { rd: 4, name: '4 Heures de Dubaï (Course 2)',      circuit: 'Dubai Autodrome',              date: '07 Fév 2027', isoDate: '2027-02-07', flag: 'AE', classes: 'LMP2 • LMP3 • GT' },
+    { rd: 5, name: '4 Heures d\'Abu Dhabi (Course 1)',  circuit: 'Yas Marina Circuit',           date: '13 Fév 2027', isoDate: '2027-02-13', flag: 'AE', highlight: true, classes: 'LMP2 • LMP3 • GT' },
+    { rd: 6, name: '4 Heures d\'Abu Dhabi (Course 2)',  circuit: 'Yas Marina Circuit',           date: '14 Fév 2027', isoDate: '2027-02-14', flag: 'AE', highlight: true, classes: 'LMP2 • LMP3 • GT' },
   ],
 };
 
@@ -53,32 +112,32 @@ export const GTWC_2026_DATA = {
     { cls: 'Bronze', pos: 1, car: '#93',  crew: 'Froggatt / Hui / Cheever',          team: 'Sky Tempesta Racing (Ferrari)', pts: 88, color: '#B45309' },
   ],
   calendar: [
-    { type: 'Endurance', name: 'Paul Ricard 1000 km',    date: '11-12 Avr 2026', isoDate: '2026-04-11', flag: 'FR' },
-    { type: 'Sprint',    name: 'Brands Hatch Sprint',    date: '02-03 Mai 2026', isoDate: '2026-05-02', flag: 'GB' },
-    { type: 'Sprint',    name: 'Zandvoort Sprint',       date: '16-17 Mai 2026', isoDate: '2026-05-16', flag: 'NL' },
-    { type: 'Endurance', name: 'Monza 3 Heures',         date: '30-31 Mai 2026', isoDate: '2026-05-30', flag: 'IT' },
-    { type: 'Endurance', name: '24 Heures de Spa (SRO)', date: '27-28 Juin 2026', isoDate: '2026-06-27', flag: 'BE', highlight: true },
-    { type: 'Sprint',    name: 'Misano Sprint',          date: '18-19 Juil 2026', isoDate: '2026-07-18', flag: 'IT' },
-    { type: 'Sprint',    name: 'Magny-Cours Sprint',     date: '01-02 Août 2026', isoDate: '2026-08-01', flag: 'FR' },
-    { type: 'Endurance', name: 'Nürburgring 3 Heures',   date: '29-30 Août 2026', isoDate: '2026-08-29', flag: 'DE' },
-    { type: 'Endurance', name: 'Barcelone Finale',       date: '03-04 Oct 2026', isoDate: '2026-10-03', flag: 'ES' },
+    { type: 'Endurance', name: 'Paul Ricard 1000 km',    circuit: 'Circuit Paul Ricard', date: '11-12 Avr 2026', isoDate: '2026-04-11', flag: 'FR', classes: 'GT3 (Pro / Gold / Silver / Bronze)' },
+    { type: 'Sprint',    name: 'Brands Hatch Sprint',    circuit: 'Brands Hatch GP',     date: '02-03 Mai 2026', isoDate: '2026-05-02', flag: 'GB', classes: 'GT3 Sprint' },
+    { type: 'Sprint',    name: 'Zandvoort Sprint',       circuit: 'Circuit Zandvoort',   date: '16-17 Mai 2026', isoDate: '2026-05-16', flag: 'NL', classes: 'GT3 Sprint' },
+    { type: 'Endurance', name: 'Monza 3 Heures',         circuit: 'Autodromo di Monza',  date: '30-31 Mai 2026', isoDate: '2026-05-30', flag: 'IT', classes: 'GT3 Endurance' },
+    { type: 'Endurance', name: '24 Heures de Spa (SRO)', circuit: 'Spa-Francorchamps',   date: '27-28 Juin 2026', isoDate: '2026-06-27', flag: 'BE', highlight: true, classes: 'GT3 Endurance (24h)' },
+    { type: 'Sprint',    name: 'Misano Sprint',          circuit: 'Misano World Circuit', date: '18-19 Juil 2026', isoDate: '2026-07-18', flag: 'IT', classes: 'GT3 Sprint' },
+    { type: 'Sprint',    name: 'Magny-Cours Sprint',     circuit: 'Circuit de Magny-Cours', date: '01-02 Août 2026', isoDate: '2026-08-01', flag: 'FR', classes: 'GT3 Sprint' },
+    { type: 'Endurance', name: 'Nürburgring 3 Heures',   circuit: 'Nürburgring GP',      date: '29-30 Août 2026', isoDate: '2026-08-29', flag: 'DE', classes: 'GT3 Endurance' },
+    { type: 'Endurance', name: 'Barcelone Finale',       circuit: 'Circuit de Barcelona-Catalunya', date: '03-04 Oct 2026', isoDate: '2026-10-03', flag: 'ES', classes: 'GT3 Endurance' },
   ],
 };
 
 export const EXTRA_MOTORSPORT_CALENDARS = {
   motogp: [
-    { rd: 1,  name: 'GP de Thaïlande',        circuit: 'Buriram',         date: '01 Mar 2026', isoDate: '2026-03-01', flag: 'TH' },
-    { rd: 5,  name: 'GP d\'Espagne',          circuit: 'Jerez',           date: '26 Avr 2026', isoDate: '2026-04-26', flag: 'ES' },
-    { rd: 6,  name: 'GP de France',           circuit: 'Le Mans Bugatti', date: '10 Mai 2026', isoDate: '2026-05-10', flag: 'FR', highlight: true },
-    { rd: 8,  name: 'GP d\'Italie',           circuit: 'Mugello',         date: '31 Mai 2026', isoDate: '2026-05-31', flag: 'IT' },
-    { rd: 10, name: 'TT Assen',               circuit: 'Assen',           date: '28 Juin 2026', isoDate: '2026-06-28', flag: 'NL' },
-    { rd: 22, name: 'GP de Valence (Finale)', circuit: 'Ricardo Tormo',   date: '22 Nov 2026', isoDate: '2026-11-22', flag: 'ES' },
+    { rd: 1,  name: 'GP de Thaïlande',        circuit: 'Buriram',         date: '01 Mar 2026', isoDate: '2026-03-01', flag: 'TH', classes: 'MotoGP • Moto2 • Moto3' },
+    { rd: 5,  name: 'GP d\'Espagne',          circuit: 'Jerez',           date: '26 Avr 2026', isoDate: '2026-04-26', flag: 'ES', classes: 'MotoGP • Moto2 • Moto3' },
+    { rd: 6,  name: 'GP de France',           circuit: 'Le Mans Bugatti', date: '10 Mai 2026', isoDate: '2026-05-10', flag: 'FR', highlight: true, classes: 'MotoGP • Moto2 • Moto3' },
+    { rd: 8,  name: 'GP d\'Italie',           circuit: 'Mugello',         date: '31 Mai 2026', isoDate: '2026-05-31', flag: 'IT', classes: 'MotoGP • Moto2 • Moto3' },
+    { rd: 10, name: 'TT Assen',               circuit: 'Assen',           date: '28 Juin 2026', isoDate: '2026-06-28', flag: 'NL', classes: 'MotoGP • Moto2 • Moto3' },
+    { rd: 22, name: 'GP de Valence (Finale)', circuit: 'Ricardo Tormo',   date: '22 Nov 2026', isoDate: '2026-11-22', flag: 'ES', classes: 'MotoGP • Moto2 • Moto3' },
   ],
   formulae: [
-    { rd: 1,  name: 'E-Prix de São Paulo', circuit: 'Sambadrome',        date: '05 Déc 2026', isoDate: '2026-12-05', flag: 'BR' },
-    { rd: 4,  name: 'E-Prix de Monaco',    circuit: 'Circuit de Monaco', date: '16 Mai 2026', isoDate: '2026-05-16', flag: 'MC', highlight: true },
-    { rd: 8,  name: 'E-Prix de Berlin',    circuit: 'Tempelhof',         date: '23 Mai 2026', isoDate: '2026-05-23', flag: 'DE' },
-    { rd: 14, name: 'E-Prix de Londres',   circuit: 'ExCeL London',      date: '25 Juil 2026', isoDate: '2026-07-25', flag: 'GB' },
+    { rd: 1,  name: 'E-Prix de São Paulo', circuit: 'Sambadrome',        date: '05 Déc 2026', isoDate: '2026-12-05', flag: 'BR', classes: 'Formula E Gen3 Evo' },
+    { rd: 4,  name: 'E-Prix de Monaco',    circuit: 'Circuit de Monaco', date: '16 Mai 2026', isoDate: '2026-05-16', flag: 'MC', highlight: true, classes: 'Formula E Gen3 Evo' },
+    { rd: 8,  name: 'E-Prix de Berlin',    circuit: 'Tempelhof',         date: '23 Mai 2026', isoDate: '2026-05-23', flag: 'DE', classes: 'Formula E Gen3 Evo' },
+    { rd: 14, name: 'E-Prix de Londres',   circuit: 'ExCeL London',      date: '25 Juil 2026', isoDate: '2026-07-25', flag: 'GB', classes: 'Formula E Gen3 Evo' },
   ],
 };
 
@@ -127,7 +186,7 @@ export async function fetchF1CalendarForMonth(ym) {
 
 export function getStaticMotorsportCalendarEvents(ym) {
   const out = [];
-  const pushRace = (prefix, leagueName, colorLabel, r) => {
+  const pushRace = (prefix, leagueName, colorLabel, r, seriesId) => {
     if (!r.isoDate || !r.isoDate.startsWith(ym)) return;
     const status = r.isoDate < TODAY_ISO ? 'finished' : r.isoDate === TODAY_ISO ? 'live' : 'scheduled';
     out.push({
@@ -135,12 +194,14 @@ export function getStaticMotorsportCalendarEvents(ym) {
       sportId: 'formula1',
       leagueId: 1,
       leagueName,
+      seriesId,
       date: r.isoDate,
       dateTime: `${r.isoDate}T12:00:00Z`,
       status,
       clock: status === 'finished' ? 'Terminé' : (r.date || colorLabel),
       venue: r.circuit || '',
       round: r.rd ? `Manche ${r.rd}` : (r.type || leagueName),
+      classes: r.classes || '',
       displayType: 'race',
       title: r.name,
       home: { name: r.name, score: '' },
@@ -148,12 +209,14 @@ export function getStaticMotorsportCalendarEvents(ym) {
     });
   };
 
-  WEC_2026_DATA.calendar.forEach((r) => pushRace('wec26', 'FIA WEC', 'WEC', r));
-  WEC_2026_DATA.calendar2027.forEach((r) => pushRace('wec27', 'FIA WEC 2027', 'WEC 2027', r));
-  GTWC_2026_DATA.calendar.forEach((r) => pushRace('gtwc', 'GT World Challenge', 'GTWC', r));
-  EXTRA_MOTORSPORT_CALENDARS.motogp.forEach((r) => pushRace('motogp', 'MotoGP', 'MotoGP', r));
-  EXTRA_MOTORSPORT_CALENDARS.formulae.forEach((r) => pushRace('fe', 'Formula E', 'Formula E', r));
-
+  WEC_2026_DATA.calendar.forEach((r) => pushRace('wec26', 'FIA WEC', 'WEC', r, 'wec'));
+  WEC_2026_DATA.calendar2027.forEach((r) => pushRace('wec27', 'FIA WEC 2027', 'WEC 2027', r, 'wec'));
+  IMSA_2026_DATA.calendar.forEach((r) => pushRace('imsa', 'IMSA WeatherTech', 'IMSA', r, 'imsa'));
+  ELMS_2026_DATA.calendar.forEach((r) => pushRace('elms', 'ELMS', 'ELMS', r, 'elms'));
+  ALMS_2026_DATA.calendar.forEach((r) => pushRace('alms', 'ALMS', 'ALMS', r, 'alms'));
+  GTWC_2026_DATA.calendar.forEach((r) => pushRace('gtwc', 'GT World Challenge', 'GTWC', r, 'gtwc'));
+  EXTRA_MOTORSPORT_CALENDARS.motogp.forEach((r) => pushRace('motogp', 'MotoGP', 'MotoGP', r, 'motogp'));
+  EXTRA_MOTORSPORT_CALENDARS.formulae.forEach((r) => pushRace('fe', 'Formula E', 'Formula E', r, 'formulae'));
   return out;
 }
 

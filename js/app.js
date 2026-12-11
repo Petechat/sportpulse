@@ -15,7 +15,7 @@ import { renderWinter, refreshWinter } from './views/winter.js';
 import { loadCalendarMonth, renderCalendar } from './views/calendar.js';
 import { renderNews } from './views/news.js';
 import { renderSettings, saveSettingsForm, clearAppCache } from './views/settings.js';
-import { closeModal, openFavModal, openInstallModal } from './views/modals.js';
+import { closeModal, openFavModal, openInstallModal, openMotorsportEventModal } from './views/modals.js';
 
 function renderAll() {
   renderNavigation();
@@ -156,6 +156,8 @@ Object.assign(window, {
   setAutoSeries: (s) => { state.autoSeries = s; state.autoSubTab = s === 'f1' ? 'live' : 'standings'; loadAutoHubData(false).then(renderAutoHub); },
   setAutoSubTab: (t) => { state.autoSubTab = t; renderAutoHub(); },
   setWecClass: (c) => { state.wecClassFilter = c; renderAutoHub(); },
+  setImsaClass: (c) => { state.imsaClassFilter = c; renderAutoHub(); },
+  openMotorsportEventModal,
   setGtwcClass: (c) => { state.gtwcClassFilter = c; renderAutoHub(); },
   updateSimSelect: (series, idx, val) => { state.simSelections[series][idx] = val; renderAutoHub(); },
   resetSim: (series) => { state.simSelections[series] = ['', '', '']; renderAutoHub(); },

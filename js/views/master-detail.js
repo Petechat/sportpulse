@@ -2,6 +2,7 @@ import { SPORT_LIST, getService, getLeagueKey } from '../core/config.js';
 import { state } from '../core/state.js';
 import { escapeHtml, escapeJsStr, formatDateFr, normalizeText, renderTeamLogo } from '../core/utils.js';
 import { getLiveEventsList } from '../providers/aggregator.js';
+import { findCircuitInfo } from '../providers/circuits.js';
 import { isEventFavorite } from './hub.js';
 
 export function renderMatchCard(ev) {
@@ -457,15 +458,42 @@ export function renderDetailPane() {
           `).join('')}
         </div>
       `;
-    } else if (dtype === 'race' && Array.isArray(ev.podium) && ev.podium.length > 0) {
-      tabBody = `
-        <div class="space-y-2">
-          ${ev.podium.map((p) => `
+    } else if (dtype === 'race') {
+      const cInfo = findCircuitInfo(ev.venue || '', ev.title || '');
+      const [sx, sy] = cInfo.startPoint || [120, 32];
+      const podiumHtml = Array.isArray(ev.podium) && ev.podium.length > 0
+        ? `<div class="space-y-2">${ev.podium.map((p) => `
             <div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50 border border-m3-outlineLight/70 dark:border-m3-outlineDark/70 flex items-center justify-between text-xs">
               <span class="font-black">P${p.pos} — ${escapeHtml(p.name)}</span>
               <span class="text-slate-400">${escapeHtml(p.team)}</span>
+            </div>`).join('')}</div>`
+        : '';
+      tabBody = `
+        <div class="space-y-4">
+          <div class="p-4 rounded-3xl bg-slate-950/90 border border-slate-800 flex flex-col items-center justify-center relative">
+            <span class="absolute top-3 left-4 text-[10px] font-black uppercase tracking-wider text-slate-400">${escapeHtml(cInfo.name)}</span>
+            <svg viewBox="0 0 240 140" class="w-full max-w-[340px] h-36 mt-4">
+              <path d="${cInfo.svgPath}" fill="none" stroke="${svc.color}" stroke-opacity="0.22" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="${cInfo.svgPath}" fill="none" stroke="${svc.color}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="${sx}" cy="${sy}" r="5" fill="#10B981" stroke="#0F172A" stroke-width="2" />
+            </svg>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50 border border-m3-outlineLight/70 dark:border-m3-outlineDark/70">
+              <p class="text-[10px] text-slate-400 uppercase font-bold">Longueur</p>
+              <p class="font-black">${escapeHtml(cInfo.length)}</p>
             </div>
-          `).join('')}
+            <div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50 border border-m3-outlineLight/70 dark:border-m3-outlineDark/70">
+              <p class="text-[10px] text-slate-400 uppercase font-bold">Virages</p>
+              <p class="font-black">${escapeHtml(String(cInfo.turns))}</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50 border border-m3-outlineLight/70 dark:border-m3-outlineDark/70">
+              <p class="text-[10px] text-slate-400 uppercase font-bold">Sens</p>
+              <p class="font-black">${escapeHtml(cInfo.direction)}</p>
+            </div>
+          </div>
+          <p class="text-xs text-slate-500 p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50">${escapeHtml(cInfo.description)}</p>
+          ${podiumHtml}
         </div>
       `;
     } else {

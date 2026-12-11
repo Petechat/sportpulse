@@ -1,6 +1,14 @@
 import { state } from '../core/state.js';
-import { escapeHtml } from '../core/utils.js';
-import { WEC_2026_DATA, GTWC_2026_DATA, EXTRA_MOTORSPORT_CALENDARS, loadAutoHubData } from '../providers/motorsport.js';
+import { escapeHtml, escapeJsStr } from '../core/utils.js';
+import {
+  WEC_2026_DATA,
+  IMSA_2026_DATA,
+  ELMS_2026_DATA,
+  ALMS_2026_DATA,
+  GTWC_2026_DATA,
+  EXTRA_MOTORSPORT_CALENDARS,
+  loadAutoHubData,
+} from '../providers/motorsport.js';
 
 function renderTyreBadge(compound) {
   const c = String(compound || '').toUpperCase();
@@ -58,6 +66,29 @@ function renderChampionshipSimulator(series, title, entries, ptsArr) {
   `;
 }
 
+function renderRaceCardHtml({ title, series, circuit, date, round, flag, classes, color, highlight, seriesId }) {
+  const payload = JSON.stringify({ title, series, circuit, date, round, classes, color, seriesId })
+    .replace(/"/g, '&quot;');
+  return `
+    <div onclick="openMotorsportEventModal(${payload})" class="m3-touch cursor-pointer p-4 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border ${highlight ? 'border-emerald-500/60' : 'border-m3-outlineLight dark:border-m3-outlineDark'} hover:border-blue-500 transition space-y-1.5 flex flex-col justify-between">
+      <div>
+        <div class="flex justify-between text-[10px] font-black" style="color:${color}">
+          <span>${escapeHtml(round || series)}</span>
+          <span>${escapeHtml(flag || '')}</span>
+        </div>
+        <p class="font-black text-sm mt-1 leading-snug">${escapeHtml(title)}</p>
+        ${circuit ? `<p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(circuit)}</p>` : ''}
+      </div>
+      <div class="flex items-center justify-between pt-1.5">
+        <span class="text-[11px] font-bold text-slate-400">${escapeHtml(date)}</span>
+        <span class="text-[10px] font-bold text-blue-500 flex items-center gap-0.5">
+          Tracé <span class="material-symbols-outlined text-[13px]">route</span>
+        </span>
+      </div>
+    </div>
+  `;
+}
+
 export function renderAutoHub() {
   const container = document.getElementById('view-autohub');
   if (!container) return;
@@ -65,6 +96,9 @@ export function renderAutoHub() {
   const seriesTabs = [
     { id: 'f1',       label: 'Formule 1',         color: '#EF4444' },
     { id: 'wec',      label: 'FIA WEC',           color: '#10B981' },
+    { id: 'imsa',     label: 'IMSA',              color: '#F59E0B' },
+    { id: 'elms',     label: 'ELMS',              color: '#2563EB' },
+    { id: 'alms',     label: 'ALMS',              color: '#8B5CF6' },
     { id: 'gtwc',     label: 'GT World Challenge', color: '#3B82F6' },
     { id: 'motogp',   label: 'MotoGP',            color: '#F97316' },
     { id: 'formulae', label: 'Formula E',         color: '#06B6D4' },
@@ -98,7 +132,20 @@ export function renderAutoHub() {
                 <h3 class="font-black text-base">${escapeHtml(sess.meeting_name || sess.circuit_short_name || 'Grand Prix F1')}</h3>
                 <p class="text-xs text-slate-500">${escapeHtml(sess.country_name || '')} • ${escapeHtml(sess.session_name || '')}</p>
               </div>
-              ${f1.weather ? `<div class="text-xs font-bold text-slate-500">Piste ${f1.weather.track_temperature ?? '-'}°C • Air ${f1.weather.air_temperature ?? '-'}°C</div>` : ''}
+              <div class="flex items-center gap-3">
+                ${f1.weather ? `<div class="text-xs font-bold text-slate-500">Piste ${f1.weather.track_temperature ?? '-'}°C • Air ${f1.weather.air_temperature ?? '-'}°C</div>` : ''}
+                <button onclick="openMotorsportEventModal(${JSON.stringify({
+                  title: sess.meeting_name || 'Grand Prix F1',
+                  series: 'Formule 1',
+                  circuit: sess.circuit_short_name || sess.location || '',
+                  date: sess.date_start ? sess.date_start.slice(0, 10) : '',
+                  round: sess.session_name || 'Session F1',
+                  classes: 'F1',
+                  color: '#EF4444',
+                }).replace(/"/g, '&quot;')})" class="px-3 py-1.5 rounded-full bg-red-600/15 text-red-500 text-xs font-bold flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]">route</span>Voir le circuit
+                </button>
+              </div>
             </div>
           ` : ''}
           <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden">
@@ -156,14 +203,15 @@ export function renderAutoHub() {
       const races = jol?.races || [];
       f1Content = `
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          ${races.map((r) => `
-            <div class="p-4 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark space-y-1">
-              <span class="text-[10px] font-black text-red-500 uppercase">Manche ${escapeHtml(r.round)}</span>
-              <p class="font-black text-sm">${escapeHtml(r.raceName)}</p>
-              <p class="text-xs text-slate-500">${escapeHtml(r.Circuit?.circuitName || '')}</p>
-              <p class="text-[11px] font-bold text-slate-400 pt-1">${escapeHtml(r.date)}</p>
-            </div>
-          `).join('') || '<p class="text-xs text-slate-500">Calendrier indisponible.</p>'}
+          ${races.map((r) => renderRaceCardHtml({
+            title: r.raceName,
+            series: 'Formule 1',
+            circuit: r.Circuit?.circuitName || '',
+            date: r.date || '',
+            round: `MANCHE ${r.round}`,
+            classes: 'F1 World Championship',
+            color: '#EF4444',
+          })).join('') || '<p class="text-xs text-slate-500">Calendrier indisponible.</p>'}
         </div>
       `;
     } else {
@@ -188,19 +236,43 @@ export function renderAutoHub() {
   } else if (state.autoSeries === 'wec') {
     const subTabs = [
       { id: 'standings', label: 'Classements Hypercar & LMGT3' },
-      { id: 'calendar',  label: 'Calendrier WEC 2026' },
+      { id: 'calendar',  label: 'Calendrier WEC 2026 & 2027' },
       { id: 'sim',       label: 'Simulateur Titre' },
     ];
     let wecHtml = '';
     if (state.autoSubTab === 'calendar') {
-      wecHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">${WEC_2026_DATA.calendar.map((c) => `
-        <div class="p-4 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border ${c.highlight ? 'border-emerald-500/60' : 'border-m3-outlineLight dark:border-m3-outlineDark'} space-y-1">
-          <div class="flex justify-between text-[10px] font-black text-emerald-500"><span>MANCHE ${c.rd}</span><span>${c.flag}</span></div>
-          <p class="font-black text-sm">${escapeHtml(c.name)}</p>
-          <p class="text-[11px] text-slate-500">${escapeHtml(c.circuit)}</p>
-          <p class="text-[11px] font-bold text-slate-400 pt-1">${escapeHtml(c.date)}</p>
+      wecHtml = `
+        <div class="space-y-4">
+          <h3 class="font-black text-xs uppercase text-slate-500">Saison 2026</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            ${WEC_2026_DATA.calendar.map((c) => renderRaceCardHtml({
+              title: c.name,
+              series: 'FIA WEC',
+              circuit: c.circuit,
+              date: c.date,
+              round: `MANCHE ${c.rd}`,
+              flag: c.flag,
+              classes: c.classes,
+              color: '#10B981',
+              highlight: c.highlight,
+            })).join('')}
+          </div>
+          <h3 class="font-black text-xs uppercase text-slate-500 pt-2">Prochaine Saison 2027</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            ${WEC_2026_DATA.calendar2027.map((c) => renderRaceCardHtml({
+              title: c.name,
+              series: 'FIA WEC 2027',
+              circuit: c.circuit,
+              date: c.date,
+              round: `MANCHE ${c.rd}`,
+              flag: c.flag,
+              classes: c.classes,
+              color: '#10B981',
+              highlight: c.highlight,
+            })).join('')}
+          </div>
         </div>
-      `).join('')}</div>`;
+      `;
     } else if (state.autoSubTab === 'sim') {
       const entries = WEC_2026_DATA.hypercarDrivers.map((d) => ({ id: d.car, label: `${d.car} ${d.team}`, pts: d.pts }));
       wecHtml = renderChampionshipSimulator('wec', 'Simulateur Championnat WEC Hypercar', entries, state.wecSimLeMans ? [50, 36, 30] : [25, 18, 15]);
@@ -234,6 +306,94 @@ export function renderAutoHub() {
       </div>
       ${wecHtml}
     `;
+  } else if (state.autoSeries === 'imsa') {
+    const subTabs = [
+      { id: 'standings', label: 'Classements GTP & GTD Pro' },
+      { id: 'calendar',  label: 'Calendrier IMSA 2026-2027' },
+    ];
+    let imsaHtml = '';
+    if (state.autoSubTab === 'calendar') {
+      imsaHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">${IMSA_2026_DATA.calendar.map((c) => renderRaceCardHtml({
+        title: c.name,
+        series: 'IMSA WeatherTech',
+        circuit: c.circuit,
+        date: c.date,
+        round: `MANCHE ${c.rd}`,
+        flag: c.flag,
+        classes: c.classes,
+        color: '#F59E0B',
+        highlight: c.highlight,
+      })).join('')}</div>`;
+    } else {
+      const cls = state.imsaClassFilter || 'GTP';
+      const filtered = IMSA_2026_DATA.standings.filter((s) => s.cls === cls);
+      imsaHtml = `
+        <div class="flex gap-2 mb-3">
+          ${['GTP', 'GTD Pro'].map((c) => `<button onclick="setImsaClass('${c}')" class="px-3 py-1 rounded-full text-xs font-bold ${cls === c ? 'bg-amber-500 text-slate-950' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">${c}</button>`).join('')}
+        </div>
+        <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
+          ${filtered.map((d) => `
+            <div class="px-4 py-3 flex items-center justify-between text-xs">
+              <div class="flex items-center gap-3">
+                <span class="font-black text-slate-400">#${d.pos}</span>
+                <span class="w-1.5 h-6 rounded-full" style="background:${d.color}"></span>
+                <div>
+                  <p class="font-extrabold">${escapeHtml(d.car)} • ${escapeHtml(d.team)}</p>
+                  <p class="text-[10px] text-slate-500">${escapeHtml(d.crew)} (${escapeHtml(d.chassis)})</p>
+                </div>
+              </div>
+              <span class="font-black tabular-nums">${d.pts} pts</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+    bodyHtml = `
+      <div class="flex items-center gap-1.5 overflow-x-auto m3-hscroll pb-1">
+        ${subTabs.map((t) => `<button onclick="setAutoSubTab('${t.id}')" class="m3-touch shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold ${state.autoSubTab === t.id ? 'bg-amber-500 text-slate-950' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300'}">${t.label}</button>`).join('')}
+      </div>
+      ${imsaHtml}
+    `;
+  } else if (state.autoSeries === 'elms' || state.autoSeries === 'alms') {
+    const isElms = state.autoSeries === 'elms';
+    const data = isElms ? ELMS_2026_DATA : ALMS_2026_DATA;
+    const label = isElms ? 'European Le Mans Series (ELMS)' : 'Asian Le Mans Series (ALMS)';
+    const color = isElms ? '#2563EB' : '#8B5CF6';
+    bodyHtml = `
+      <div class="space-y-4">
+        <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden">
+          <div class="px-4 py-3 border-b border-m3-outlineLight dark:border-m3-outlineDark font-black text-xs uppercase text-slate-500">${label} — Classement LMP2</div>
+          <div class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
+            ${data.standings.map((d) => `
+              <div class="px-4 py-3 flex items-center justify-between text-xs">
+                <div class="flex items-center gap-3">
+                  <span class="font-black text-slate-400">#${d.pos}</span>
+                  <span class="w-1.5 h-6 rounded-full" style="background:${d.color}"></span>
+                  <div>
+                    <p class="font-extrabold">${escapeHtml(d.car)} • ${escapeHtml(d.team)}</p>
+                    <p class="text-[10px] text-slate-500">${escapeHtml(d.crew)} (${escapeHtml(d.chassis)})</p>
+                  </div>
+                </div>
+                <span class="font-black tabular-nums">${d.pts} pts</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${data.calendar.map((c) => renderRaceCardHtml({
+            title: c.name,
+            series: isElms ? 'ELMS' : 'ALMS',
+            circuit: c.circuit,
+            date: c.date,
+            round: `MANCHE ${c.rd}`,
+            flag: c.flag,
+            classes: c.classes,
+            color,
+            highlight: c.highlight,
+          })).join('')}
+        </div>
+      </div>
+    `;
   } else if (state.autoSeries === 'gtwc') {
     const filtered = GTWC_2026_DATA.standings.filter((s) => s.cls === state.gtwcClassFilter);
     bodyHtml = `
@@ -256,40 +416,51 @@ export function renderAutoHub() {
         `).join('')}
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        ${GTWC_2026_DATA.calendar.map((c) => `
-          <div class="p-4 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border ${c.highlight ? 'border-blue-500/60' : 'border-m3-outlineLight dark:border-m3-outlineDark'} space-y-1">
-            <div class="flex justify-between text-[10px] font-black text-blue-500"><span>${escapeHtml(c.type)}</span><span>${c.flag}</span></div>
-            <p class="font-black text-sm">${escapeHtml(c.name)}</p>
-            <p class="text-[11px] font-bold text-slate-400">${escapeHtml(c.date)}</p>
-          </div>
-        `).join('')}
+        ${GTWC_2026_DATA.calendar.map((c) => renderRaceCardHtml({
+          title: c.name,
+          series: 'GT World Challenge',
+          circuit: c.circuit || c.name,
+          date: c.date,
+          round: c.type,
+          flag: c.flag,
+          classes: c.classes,
+          color: '#3B82F6',
+          highlight: c.highlight,
+        })).join('')}
       </div>
     `;
   } else if (state.autoSeries === 'motogp' || state.autoSeries === 'formulae') {
     const cal = EXTRA_MOTORSPORT_CALENDARS[state.autoSeries] || [];
+    const color = state.autoSeries === 'motogp' ? '#F97316' : '#06B6D4';
+    const sLabel = state.autoSeries === 'motogp' ? 'MotoGP' : 'Formula E';
     bodyHtml = `
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        ${cal.map((c) => `
-          <div class="p-4 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border ${c.highlight ? 'border-orange-500/60' : 'border-m3-outlineLight dark:border-m3-outlineDark'} space-y-1">
-            <div class="flex justify-between text-[10px] font-black text-orange-500"><span>MANCHE ${c.rd}</span><span>${c.flag}</span></div>
-            <p class="font-black text-sm">${escapeHtml(c.name)}</p>
-            <p class="text-xs text-slate-500">${escapeHtml(c.circuit)}</p>
-            <p class="text-[11px] font-bold text-slate-400 pt-1">${escapeHtml(c.date)}</p>
-          </div>
-        `).join('')}
+        ${cal.map((c) => renderRaceCardHtml({
+          title: c.name,
+          series: sLabel,
+          circuit: c.circuit,
+          date: c.date,
+          round: `MANCHE ${c.rd}`,
+          flag: c.flag,
+          classes: c.classes,
+          color,
+          highlight: c.highlight,
+        })).join('')}
       </div>
     `;
   } else if (state.autoSeries === 'nascar') {
     const events = state.nascarLive?.events || [];
     bodyHtml = events.length === 0
       ? `<div class="p-8 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-center text-xs text-slate-500">Aucune course NASCAR programmée sur la fenêtre actuelle.</div>`
-      : `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${events.map((ev) => `
-          <div class="p-4 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark space-y-1">
-            <p class="text-[10px] font-black text-amber-500 uppercase">NASCAR Cup Series</p>
-            <p class="font-black text-sm">${escapeHtml(ev.name)}</p>
-            <p class="text-xs text-slate-500">${escapeHtml(ev.competitions?.[0]?.venue?.fullName || '')}</p>
-          </div>
-        `).join('')}</div>`;
+      : `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${events.map((ev) => renderRaceCardHtml({
+          title: ev.name,
+          series: 'NASCAR Cup Series',
+          circuit: ev.competitions?.[0]?.venue?.fullName || '',
+          date: (ev.date || '').slice(0, 10),
+          round: 'NASCAR',
+          classes: 'NASCAR Cup',
+          color: '#EAB308',
+        })).join('')}</div>`;
   }
 
   container.innerHTML = `
@@ -297,7 +468,7 @@ export function renderAutoHub() {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 class="text-xl font-black">Sports Mécaniques</h1>
-          <p class="text-xs text-slate-500">Télémétrie, classements, calendriers et simulateur de championnat</p>
+          <p class="text-xs text-slate-500">F1, WEC, IMSA, ELMS, ALMS, GTWC, MotoGP, Formula E &amp; NASCAR — cliquez sur une manche pour voir le tracé</p>
         </div>
         <button onclick="refreshAutoHub()" class="m3-touch px-3.5 py-2 rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-xs font-bold flex items-center gap-1.5">
           <span class="material-symbols-outlined text-[16px]">refresh</span>Actualiser
