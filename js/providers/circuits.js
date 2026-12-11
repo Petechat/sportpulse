@@ -532,3 +532,5 @@ export async function loadRealCircuitTrack(circuitInfo) {
 
   return null;
 }
+
+export const findCircuitInfo = resolveCircuitInfo;
