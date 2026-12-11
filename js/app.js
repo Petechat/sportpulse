@@ -5,7 +5,7 @@ import { checkApiSportsStatus } from './providers/api-sports.js';
 import { loadDailyMatches, loadLiveMatches, loadMatchDetails, runTeamSearch } from './providers/aggregator.js';
 import { loadAutoHubData } from './providers/motorsport.js';
 import { loadWinterData } from './providers/winter.js';
-import { loadAllNews } from './providers/rss.js';
+import { loadAllNews, translateArticleEnToFr, translateAllEnglishNews } from './providers/rss.js';
 import { renderNavigation } from './views/nav.js';
 import { renderHub } from './views/hub.js';
 import { renderMasterPane, renderDetailPane } from './views/master-detail.js';
@@ -171,7 +171,9 @@ Object.assign(window, {
   setCalSportFilter: (v) => { state.calSportFilter = v; renderCalendar(); },
   setCalOnlyFavs: (v) => { state.calOnlyFavs = v; renderCalendar(); },
   resetCalFilters: () => { state.calSportFilter = 'all'; state.calLeagueFilter = 'all'; state.calOnlyFavs = false; renderCalendar(); },
-  refreshNews: () => loadAllNews(true).then(renderNews),
+  refreshNews: () => loadAllNews(true).then(() => { renderNews(); if (state.view === 'hub') renderHub(); }),
+  translateNewsItem: (artId) => { renderNews(); translateArticleEnToFr(artId).then((ok) => { renderNews(); if (!ok) showToast('Traduction indisponible pour cet article'); }); },
+  translateAllNews: () => translateAllEnglishNews(renderNews).then((n) => { renderNews(); if (n > 0) showToast(`${n} article(s) traduit(s) en français`); }),
   clearNewsFilter: () => { state.newsSelectedSources.clear(); renderNews(); },
   toggleNewsSource: (id) => {
     if (state.newsSelectedSources.has(id)) state.newsSelectedSources.delete(id);

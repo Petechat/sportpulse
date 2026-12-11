@@ -146,6 +146,10 @@ export const state = {
   newsSelectedId: null,
   isLoadingNews: false,
   newsLoadedAt: 0,
+  newsTranslations: {},
+  newsTranslatingIds: new Set(),
+  newsBatchTranslating: false,
+  newsTranslationsLoaded: false,
 
   favs: loadFavorites(),
 };
