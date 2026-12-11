@@ -18,6 +18,73 @@ export function formatTimeLocal(dateStr) {
   return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 }
 
+export function translateLabelFr(str) {
+  if (!str) return '';
+  let s = String(str).trim();
+
+  // Journées allemandes (ex: "17. Spieltag" -> "Journée 17")
+  s = s.replace(/^(\d+)\.\s*Spieltag$/i, 'Journée $1');
+  s = s.replace(/(\d+)\.\s*Spieltag/gi, 'Journée $1');
+
+  // Journées / Tours anglais
+  s = s.replace(/\bMatchday\s*(\d+)/gi, 'Journée $1');
+  s = s.replace(/\bGameweek\s*(\d+)/gi, 'Journée $1');
+  s = s.replace(/\bWeek\s*(\d+)/gi, 'Semaine $1');
+  s = s.replace(/\bRound\s*(\d+)/gi, 'Tour $1');
+  s = s.replace(/\bStage\s*(\d+)/gi, 'Étape $1');
+  s = s.replace(/\bLeg\s*(\d+)/gi, 'Manche $1');
+
+  // Phases finales et compétitions
+  const replacements = [
+    [/\bQuarter-?finals?\b/gi, 'Quarts de finale'],
+    [/\bSemi-?finals?\b/gi, 'Demi-finales'],
+    [/\bRound of 16\b/gi, '8es de finale'],
+    [/\bRound of 32\b/gi, '16es de finale'],
+    [/\bRound of 64\b/gi, '32es de finale'],
+    [/\b3rd Place\b/gi, '3e place'],
+    [/\bThird Place\b/gi, '3e place'],
+    [/\bGroup Stage\b/gi, 'Phase de groupes'],
+    [/\bKnockout Stage\b/gi, 'Phase finale'],
+    [/\bRegular Season\b/gi, 'Saison régulière'],
+    [/\bConference Finals\b/gi, 'Finales de conférence'],
+    [/\bPlay-?offs?\b/gi, 'Playoffs'],
+    [/\bGrand Final\b/gi, 'Grande Finale'],
+    [/\bFinal\b/gi, 'Finale'],
+
+    // Statuts de match
+    [/\bFull Time\b/gi, 'Terminé'],
+    [/\bHalftime\b/gi, 'Mi-temps'],
+    [/\bHalf Time\b/gi, 'Mi-temps'],
+    [/\bAfter Extra Time\b/gi, 'Après prolongations'],
+    [/\bExtra Time\b/gi, 'Prolongations'],
+    [/\bPenalties\b/gi, 'Tirs au but'],
+    [/\bPostponed\b/gi, 'Reporté'],
+    [/\bCanceled\b/gi, 'Annulé'],
+    [/\bCancelled\b/gi, 'Annulé'],
+    [/\bScheduled\b/gi, 'À venir'],
+    [/\bIn Progress\b/gi, 'En cours'],
+
+    // Séances sports mécaniques & hiver
+    [/\bFree Practice\s*(\d+)/gi, 'Essais Libres $1'],
+    [/\bPractice\s*(\d+)/gi, 'Essais Libres $1'],
+    [/\bSprint Qualifying\b/gi, 'Qualifs Sprint'],
+    [/\bSprint Shootout\b/gi, 'Qualifs Sprint'],
+    [/\bQualifying\b/gi, 'Qualifications'],
+    [/\bWarm Up\b/gi, 'Warm-up'],
+    [/\bRace\b/gi, 'Course'],
+    [/\bHeat\s*(\d+)/gi, 'Série $1'],
+    [/\bRun\s*(\d+)/gi, 'Manche $1'],
+  ];
+
+  for (const [rx, rep] of replacements) {
+    s = s.replace(rx, rep);
+  }
+  if (/^FT$/i.test(s)) return 'Terminé';
+  if (/^HT$/i.test(s)) return 'Mi-temps';
+  if (/^AET$/i.test(s)) return 'Après prol.';
+  return s;
+}
+
 export function escapeHtml(str) {
   if (str === null || str === undefined) return '';
   return String(str)

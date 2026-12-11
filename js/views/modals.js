@@ -1,6 +1,7 @@
 import { SPORT_LIST, getLeagueKey, getService } from '../core/config.js';
 import { state } from '../core/state.js';
-import { escapeHtml, escapeJsStr } from '../core/utils.js';
+import { escapeHtml, escapeJsStr, translateLabelFr } from '../core/utils.js';
+import { fetchF1DriverSeasonHistory } from '../providers/f1-history.js';
 import { loadRealCircuitTrack, resolveCircuitInfo } from '../providers/circuits.js';
 import { findOpenF1DriverMeta, getConstructorMeta } from '../providers/entities.js';
 import { fetchCrewPortraits, fetchTeamProfileAndRoster, lookupPlayerPortrait } from '../providers/thesportsdb.js';
@@ -128,6 +129,14 @@ export function openCrewModal(entry) {
       <div id="${boxId}" class="space-y-2.5">
         <p class="text-xs text-slate-500 py-4 text-center">Chargement des portraits de l'équipage...</p>
       </div>
+      <div class="pt-2 border-t border-m3-outlineLight/70 dark:border-m3-outlineDark/70 space-y-1.5">
+        <p class="text-[10px] font-black uppercase text-slate-400">Parcours saison</p>
+        <div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark flex items-center justify-between text-xs">
+          <span class="font-bold">Classement actuel : <span class="text-amber-400 font-black">P${entry.pos || '-'}</span></span>
+          <span class="font-black tabular-nums">${entry.pts !== undefined ? `${entry.pts} pts` : '-'}</span>
+        </div>
+        <p class="text-[10px] text-slate-500">Les résultats détaillés manche par manche s'affichent automatiquement lorsqu'ils sont exposés par la série.</p>
+      </div>
     </div>
   `);
 
@@ -221,7 +230,7 @@ export function openTeamModal(teamName, sportId = 'football', leagueId = null, e
   });
 }
 
-export function openAthleteModal(name, subInfo = '') {
+export function openAthleteModal(name, subInfo = '', ctx = null) {
   const f1Meta = findOpenF1DriverMeta(name);
   const f1Key = f1Meta ? Object.keys(f1Meta).find((k) => k.endsWith('_url') && k.startsWith('h')) : '';
   const f1Photo = (f1Key && f1Meta[f1Key]) || '';
@@ -245,8 +254,50 @@ export function openAthleteModal(name, subInfo = '') {
       <div id="${boxId}" class="text-xs text-slate-600 dark:text-slate-300 space-y-2">
         <p class="text-slate-500">Recherche des informations complémentaires...</p>
       </div>
+      <div id="${boxId}-history" class="pt-2 border-t border-m3-outlineLight/70 dark:border-m3-outlineDark/70 space-y-2"></div>
     </div>
   `);
+
+  const histBox = document.getElementById(`${boxId}-history`);
+  const isF1Ctx = (ctx && ctx.series === 'f1') || Boolean(f1Meta) || state.autoSeries === 'f1';
+  if (isF1Ctx && histBox) {
+    const season = ctx?.season || state.autoSeason || '2026';
+    const maxRd = ctx?.maxRound || null;
+    histBox.innerHTML = '<p class="text-[10px] text-slate-500">Chargement des places d'arrivée de la saison...</p>';
+    fetchF1DriverSeasonHistory(name, season, maxRd).then((rows) => {
+      const el = document.getElementById(`${boxId}-history`);
+      if (!el) return;
+      if (!rows || rows.length === 0) {
+        el.innerHTML = '';
+        return;
+      }
+      const badgeCls = (r) => {
+        if (r.isDnf) return 'bg-red-500/20 text-red-400 border-red-500/40';
+        if (r.posNum === 1) return 'bg-amber-400 text-slate-950 border-amber-300';
+        if (r.posNum === 2) return 'bg-slate-300 text-slate-950 border-slate-200';
+        if (r.posNum === 3) return 'bg-amber-700 text-white border-amber-600';
+        if (Number(r.pts) > 0) return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
+        return 'bg-slate-800 text-slate-300 border-slate-700';
+      };
+      el.innerHTML = `
+        <p class="text-[10px] font-black uppercase text-slate-400">Places d'arrivée — Saison ${escapeHtml(season)}${maxRd ? ` (jusqu'à M${maxRd})` : ''}</p>
+        <div class="max-h-52 overflow-y-auto m3-scroll space-y-1.5 pr-1">
+          ${rows.map((r) => `
+            <div class="px-3 py-2 rounded-xl bg-m3-bgLight dark:bg-m3-surfaceHighDark flex items-center justify-between text-xs gap-2">
+              <div class="min-w-0">
+                <p class="font-bold truncate"><span class="text-slate-400 mr-1.5">M${r.round}</span>${escapeHtml(r.raceName)}</p>
+                <p class="text-[10px] text-slate-500 truncate">${escapeHtml(translateLabelFr(r.status))}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2 py-0.5 rounded-lg border font-black text-[11px] ${badgeCls(r)}">${r.isDnf ? 'ABD' : `P${escapeHtml(r.pos)}`}</span>
+                <span class="text-[11px] font-bold tabular-nums text-slate-400 w-10 text-right">+${escapeHtml(r.pts)}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    });
+  }
 
   lookupPlayerPortrait(name).then((info) => {
     const body = document.getElementById(boxId);

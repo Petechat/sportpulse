@@ -1,0 +1,650 @@
+import { state } from '../core/state.js';
+import { escapeHtml, escapeJsStr, formatDateFr, translateLabelFr } from '../core/utils.js';
+import { findCircuitInfo } from '../providers/circuits.js';
+import { COMPETITION_LOGOS, findOpenF1DriverMeta, getConstructorMeta } from '../providers/entities.js';
+
+export function renderTyreCircle(compound) {
+  const c = String(compound || '').toUpperCase();
+  const map = {
+    SOFT: { bg: '#EF4444', fg: '#FFFFFF', ch: 'S' },
+    MEDIUM: { bg: '#FACC15', fg: '#0F172A', ch: 'M' },
+    HARD: { bg: '#F1F5F9', fg: '#0F172A', ch: 'H' },
+    INTERMEDIATE: { bg: '#22C55E', fg: '#FFFFFF', ch: 'I' },
+    WET: { bg: '#3B82F6', fg: '#FFFFFF', ch: 'W' },
+  };
+  const m = map[c] || { bg: '#334155', fg: '#E2E8F0', ch: c ? c[0] : '-' };
+  return `<span class="w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px] font-black shrink-0 border border-black/20" style="background:${m.bg};color:${m.fg}">${escapeHtml(m.ch)}</span>`;
+}
+
+export function renderConstructorMini(teamOrChassis, colorOverride = '') {
+  const m = getConstructorMeta(teamOrChassis);
+  const bg = colorOverride || m.bg;
+  if (m.logo) {
+    return `
+      <span class="w-6 h-6 rounded bg-white p-0.5 inline-flex items-center justify-center shrink-0 shadow-sm">
+        <img src="${escapeHtml(m.logo)}" alt="${escapeHtml(m.abbr)}" class="w-full h-full object-contain"
+          onerror="this.parentElement.outerHTML='<span class=\\'w-6 h-6 rounded inline-flex items-center justify-center text-[8px] font-black text-white shrink-0\\' style=\\'background:${bg}\\'>${escapeHtml(m.abbr)}</span>'" />
+      </span>
+    `;
+  }
+  return `<span class="w-6 h-6 rounded inline-flex items-center justify-center text-[8px] font-black text-white shrink-0" style="background:${bg}">${escapeHtml(m.abbr)}</span>`;
+}
+
+export function renderDriverPortrait(name, code = '', color = '#475569', size = 'w-8 h-8') {
+  const f1Meta = findOpenF1DriverMeta(name, code);
+  const pKey = f1Meta ? Object.keys(f1Meta).find((k) => k.endsWith('_url') && k.startsWith('h')) : '';
+  const photo = (pKey && f1Meta[pKey]) || '';
+  const init = String(name || code || '?').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  if (photo) {
+    return `<img src="${escapeHtml(photo)}" alt="" class="${size} rounded-full object-cover bg-slate-800 border border-white/20 shrink-0" onerror="this.style.display='none'" />`;
+  }
+  return `<span class="${size} rounded-full inline-flex items-center justify-center text-[10px] font-black text-white shrink-0 border border-white/20" style="background:${color}">${escapeHtml(init)}</span>`;
+}
+
+export function renderF1StartingGrid(gridRows = [], season = '2026', maxRound = null) {
+  if (!gridRows || gridRows.length === 0) {
+    return `<p class="text-xs text-slate-400 p-4">Grille de départ non disponible pour cette manche.</p>`;
+  }
+  return `
+    <div class="rounded-3xl bg-[#111319] border border-slate-800 p-4 space-y-3 text-white">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <div class="flex items-center gap-2">
+          <img src="${COMPETITION_LOGOS.f1}" alt="F1" class="h-4 w-auto object-contain" />
+          <span class="text-xs font-black uppercase tracking-wider text-slate-200">Grille de départ</span>
+        </div>
+        <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-[#E10600] text-white">TOP ${gridRows.length}</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+        ${gridRows.map((r, idx) => {
+          const isRight = idx % 2 === 1;
+          const fullName = r.Driver ? `${r.Driver.givenName} ${r.Driver.familyName}` : (r.name || '');
+          const lastName = r.Driver?.familyName || fullName.split(' ').slice(-1)[0] || '';
+          const code = r.Driver?.code || r.code || lastName.slice(0, 3).toUpperCase();
+          const team = r.Constructor?.name || r.team || '';
+          const meta = getConstructorMeta(team);
+          const pos = r.grid || (idx + 1);
+          return `
+            <div onclick="openAthleteModal('${escapeJsStr(fullName)}', '${escapeJsStr(team)}', { series: 'f1', season: '${escapeJsStr(season)}', maxRound: ${maxRound ? Number(maxRound) : 'null'} })"
+                 class="cursor-pointer flex items-center gap-2 rounded-xl overflow-hidden bg-slate-900/90 border border-slate-800 hover:border-white/40 transition ${isRight ? 'sm:mt-4' : ''}">
+              <span class="w-8 h-11 bg-white text-slate-950 font-black text-sm flex items-center justify-center shrink-0">${pos}</span>
+              <div class="flex-1 min-w-0 flex items-center justify-between gap-2 px-2 py-1" style="border-left:4px solid ${meta.bg}; background: linear-gradient(90deg, ${meta.bg}33 0%, rgba(15,23,42,0.95) 80%)">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${renderConstructorMini(team, meta.bg)}
+                  <div class="min-w-0">
+                    <p class="font-black italic uppercase text-xs tracking-tight truncate">${escapeHtml(lastName)}</p>
+                    <p class="text-[9px] text-slate-400 truncate">${escapeHtml(team)}</p>
+                  </div>
+                </div>
+                ${renderDriverPortrait(fullName, code, meta.bg, 'w-8 h-8')}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+export function renderF1BroadcastLive(f1, yr) {
+  const sess = f1?.session;
+  const timing = f1?.timing || [];
+  const p1 = timing[0];
+  const p2 = timing[1];
+  const bestDriver = timing[0];
+
+  return `
+    <div class="space-y-4">
+      <!-- En-tête F1 + Statuts de piste -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div class="lg:col-span-2 p-4 rounded-3xl bg-[#151821] border border-slate-800 text-white flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <img src="${COMPETITION_LOGOS.f1}" alt="F1" class="h-5 w-auto object-contain" />
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-[#E10600] text-[10px] font-black uppercase">${escapeHtml(translateLabelFr(sess?.session_name || 'Course'))}</span>
+                <span class="text-[10px] font-bold text-slate-400">${escapeHtml(sess?.country_name || '')}</span>
+              </div>
+              <h3 class="font-black text-base mt-0.5">${escapeHtml(sess?.meeting_name || sess?.circuit_short_name || 'Grand Prix F1')}</h3>
+            </div>
+          </div>
+          ${f1?.weather ? `
+            <div class="flex items-center gap-3 text-xs font-bold text-slate-300 bg-slate-900/80 px-3 py-2 rounded-2xl border border-slate-800">
+              <span>Piste ${f1.weather.track_temperature ?? '-'}°C</span>
+              <span class="text-slate-600">•</span>
+              <span>Air ${f1.weather.air_temperature ?? '-'}°C</span>
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- Carte Statut Piste + Meilleur Tour -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-3.5 rounded-3xl bg-emerald-600 text-white flex flex-col justify-between shadow-lg">
+            <div class="flex items-center justify-between">
+              <img src="${COMPETITION_LOGOS.f1Icon}" alt="F1" class="h-4 w-auto object-contain brightness-0 invert" />
+              <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
+            </div>
+            <div>
+              <p class="text-[9px] font-black uppercase opacity-80">Statut Piste</p>
+              <p class="font-black text-xs uppercase leading-tight">Drapeau Vert</p>
+            </div>
+          </div>
+          <div class="p-3.5 rounded-3xl bg-gradient-to-br from-purple-700 via-fuchsia-700 to-purple-900 text-white flex flex-col justify-between shadow-lg">
+            <div class="flex items-center justify-between">
+              <span class="text-[9px] font-black uppercase tracking-wider bg-black/30 px-1.5 py-0.5 rounded">Meilleur Tour</span>
+              <span class="material-symbols-outlined text-[15px]">timer</span>
+            </div>
+            <div>
+              <p class="font-black italic text-sm truncate">${escapeHtml(bestDriver ? bestDriver.code : 'VER')}</p>
+              <p class="text-[10px] font-bold opacity-85 truncate">${escapeHtml(bestDriver ? bestDriver.team : 'Chrono officiel')}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      ${p1 && p2 ? `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="p-4 rounded-3xl bg-[#151821] border border-slate-800 text-white flex items-center justify-between gap-3">
+            <div>
+              <p class="text-[10px] font-black uppercase text-amber-400">Duel pour la 1re place</p>
+              <div class="flex items-center gap-2 mt-1.5">
+                <span class="font-black italic text-sm">${escapeHtml(p1.code)}</span>
+                <span class="text-xs text-slate-500">vs</span>
+                <span class="font-black italic text-sm">${escapeHtml(p2.code)}</span>
+              </div>
+            </div>
+            <span class="px-3 py-1 rounded-xl bg-slate-900 border border-slate-700 font-black text-xs tabular-nums text-emerald-400">EN DIRECT</span>
+          </div>
+          <div class="p-4 rounded-3xl bg-[#151821] border border-slate-800 text-white flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              ${renderDriverPortrait(p1.name, p1.code, p1.color, 'w-10 h-10')}
+              <div class="min-w-0">
+                <p class="text-[10px] font-black uppercase text-slate-400">Leader de la séance</p>
+                <p class="font-black text-sm truncate">${escapeHtml(p1.name)}</p>
+              </div>
+            </div>
+            ${renderTyreCircle(p1.compound)}
+          </div>
+        </div>
+      ` : ''}
+
+      <!-- Timing Tower F1 -->
+      <div class="rounded-3xl bg-[#111319] border border-slate-800 overflow-hidden text-white">
+        <div class="px-4 py-3 bg-[#191D28] border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <img src="${COMPETITION_LOGOS.f1}" alt="F1" class="h-4 w-auto object-contain" />
+            <span class="font-black text-xs uppercase tracking-wider">Timing Tower — ${escapeHtml(translateLabelFr(sess?.session_name || 'Session'))}</span>
+          </div>
+          <span class="text-[10px] font-black text-slate-400">OPENF1 • ${yr}</span>
+        </div>
+        ${timing.length === 0 ? `<p class="p-6 text-xs text-slate-400 text-center">Aucune donnée de télémétrie disponible pour le moment.</p>` : `
+          <div class="divide-y divide-slate-800/80">
+            ${timing.map((t) => `
+              <div onclick="openAthleteModal('${escapeJsStr(t.name)}', '${escapeJsStr(t.team)}', { series: 'f1', season: '${escapeJsStr(yr)}' })"
+                   class="m3-touch cursor-pointer px-4 py-2.5 flex items-center justify-between text-xs hover:bg-white/5 transition">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-5 font-black text-right tabular-nums text-slate-300 shrink-0">${t.pos}</span>
+                  <span class="w-1 h-6 rounded-full shrink-0" style="background:${t.color || '#E10600'}"></span>
+                  ${renderConstructorMini(t.team, t.color)}
+                  <span class="font-black italic tracking-tight w-10 shrink-0">${escapeHtml(t.code)}</span>
+                  ${renderDriverPortrait(t.name, t.code, t.color, 'w-7 h-7')}
+                  <div class="min-w-0">
+                    <p class="font-bold truncate text-slate-100">${escapeHtml(t.name)}</p>
+                    <p class="text-[10px] text-slate-400 truncate">${escapeHtml(t.team)}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  ${renderTyreCircle(t.compound)}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+export function renderWecTimingTower(entries, activeClass = 'hypercar', showDuel = true) {
+  const isHyp = activeClass !== 'lmgt3';
+  const catLabel = isHyp ? 'HYPERCAR' : 'LMGT3';
+  const catBg = isHyp ? 'bg-[#E10600]' : 'bg-[#00AE42]';
+  const top1 = entries[0];
+  const top2 = entries[1];
+
+  return `
+    <div class="space-y-4">
+      <div class="rounded-3xl bg-[#001F4D] border border-[#0A3A7A] overflow-hidden text-white shadow-xl">
+        <div class="px-4 py-3 bg-[#001538] flex items-center justify-between border-b border-[#0A3A7A]">
+          <div class="flex items-center gap-3">
+            <img src="${COMPETITION_LOGOS.wec}" alt="WEC" class="h-5 w-auto object-contain bg-white rounded px-1.5 py-0.5" />
+            <span class="font-black text-xs uppercase tracking-wider">Tour de Chronométrage</span>
+          </div>
+          <span class="font-mono font-black text-xs px-2.5 py-1 rounded bg-[#002B6B] border border-blue-400/30">FIA WEC</span>
+        </div>
+        <div class="${catBg} px-4 py-1.5 flex items-center justify-between text-[11px] font-black uppercase tracking-wider">
+          <span>${catLabel}</span>
+          <span>POS • # • CONSTRUCTEUR • PTS</span>
+        </div>
+
+        ${showDuel && top1 && top2 ? `
+          <div class="grid grid-cols-2 border-b border-[#0A3A7A]">
+            <div class="px-3 py-2 bg-amber-400 text-slate-950 flex items-center justify-between text-xs font-black">
+              <span>P1 ${escapeHtml(top1.car)}</span>
+              <span>${top1.pts} pts</span>
+            </div>
+            <div class="px-3 py-2 bg-[#E10600] text-white flex items-center justify-between text-xs font-black">
+              <span>P2 ${escapeHtml(top2.car)}</span>
+              <span>-${Math.max(0, top1.pts - top2.pts)} pts</span>
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="divide-y divide-[#0A3A7A]/70">
+          ${entries.map((d) => `
+            <div onclick='openCrewFromCard(${JSON.stringify({ ...d, seriesName: `FIA WEC ${catLabel}` }).replace(/'/g, "&#39;")})'
+                 class="m3-touch cursor-pointer px-4 py-2.5 flex items-center justify-between text-xs hover:bg-white/10 transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-5 font-black text-slate-300 tabular-nums shrink-0">${d.pos}</span>
+                ${renderConstructorMini(`${d.team} ${d.chassis || ''}`, d.color)}
+                <span class="font-black italic text-amber-300 w-9 shrink-0">${escapeHtml(d.car)}</span>
+                <div class="min-w-0">
+                  <p class="font-black uppercase truncate">${escapeHtml(d.team)}</p>
+                  <p class="text-[10px] text-blue-200/80 truncate">${escapeHtml(d.crew)}</p>
+                </div>
+              </div>
+              <span class="font-black tabular-nums px-2 py-0.5 rounded bg-[#001538] text-white shrink-0">${d.pts} pts</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Bandeaux Pilotes Onboard (Lower-thirds) -->
+      ${entries.length > 0 ? `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          ${entries.slice(0, 3).map((d) => `
+            <div onclick='openCrewFromCard(${JSON.stringify({ ...d, seriesName: `FIA WEC ${catLabel}` }).replace(/'/g, "&#39;")})'
+                 class="cursor-pointer rounded-2xl overflow-hidden border border-slate-700 shadow-md">
+              <div class="p-3 text-white flex items-center justify-between gap-2" style="background: linear-gradient(135deg, ${d.color || '#002B6B'} 0%, #0F172A 95%)">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${catBg} text-white">${catLabel}</span>
+                    <span class="font-black italic text-base">${escapeHtml(d.car)}</span>
+                  </div>
+                  <p class="font-black text-xs uppercase truncate mt-1">${escapeHtml(d.team)}</p>
+                  <p class="text-[10px] text-white/80 truncate">${escapeHtml(d.crew)}</p>
+                </div>
+                ${renderConstructorMini(`${d.team} ${d.chassis || ''}`, d.color)}
+              </div>
+              <div class="px-3 py-1.5 bg-slate-950 text-[10px] font-mono font-bold text-slate-300 flex items-center justify-between">
+                <span>S1 <span class="text-emerald-400">●</span></span>
+                <span>S2 <span class="text-purple-400">●</span></span>
+                <span>S3 <span class="text-amber-400">●</span></span>
+                <span class="text-white font-black">${d.pts} PTS</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+export function renderFormulaEStandings(standings = []) {
+  return `
+    <div class="rounded-3xl bg-[#020B2D] border border-[#0057B8] overflow-hidden text-white shadow-xl">
+      <div class="px-4 py-3 bg-[#001489] flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <img src="${COMPETITION_LOGOS.formulae}" alt="Formula E" class="h-5 w-auto object-contain bg-white rounded px-1.5 py-0.5" />
+          <span class="font-black text-xs uppercase tracking-wider">ABB FIA Formula E</span>
+        </div>
+        <span class="text-[10px] font-black uppercase text-cyan-300">Saison</span>
+      </div>
+      <div class="px-4 py-1.5 bg-[#00B5E2] text-slate-950 font-black text-[11px] uppercase flex items-center justify-between">
+        <span>Classement Pilotes</span>
+        <span>POS • PILOTE • PTS</span>
+      </div>
+      <div class="divide-y divide-blue-900/70">
+        ${standings.map((d) => `
+          <div onclick="openAthleteModal('${escapeJsStr(d.driver)}', '${escapeJsStr(d.team)}', { series: 'formulae' })"
+               class="m3-touch cursor-pointer px-4 py-2.5 flex items-center justify-between text-xs hover:bg-white/10 transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-6 h-6 rounded bg-[#001489] border border-cyan-400/40 font-black text-center leading-6 tabular-nums shrink-0">${d.pos}</span>
+              ${renderConstructorMini(d.team, d.color)}
+              <div class="min-w-0">
+                <p class="font-black uppercase tracking-wide truncate">${escapeHtml(d.driver)}</p>
+                <p class="text-[10px] text-cyan-200/80 truncate">${escapeHtml(d.team)}</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded bg-white text-[#001489] font-black tabular-nums shrink-0">${d.pts}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+export function renderAlmsTimingTower(standings = []) {
+  const blocks = [
+    { label: 'RACE / GÉNÉRAL', headerBg: 'bg-[#E10600]', barColor: '#E10600', rows: standings },
+    { label: 'LMP2', headerBg: 'bg-[#06B6D4] text-slate-950', barColor: '#06B6D4', rows: standings.filter((r) => !String(r.chassis).includes('GT')) },
+  ];
+  return `
+    <div class="rounded-3xl bg-[#061838] border border-blue-900 overflow-hidden text-white shadow-xl">
+      <div class="px-4 py-3 bg-[#041026] flex items-center justify-between border-b border-blue-900">
+        <div class="flex items-center gap-3">
+          <img src="${COMPETITION_LOGOS.alms}" alt="ALMS" class="h-6 w-auto object-contain rounded bg-white p-0.5" />
+          <span class="font-black italic text-sm uppercase tracking-wider">ALMS</span>
+        </div>
+        <span class="font-mono font-black text-xs text-cyan-300">ASIAN LE MANS</span>
+      </div>
+      ${blocks.map((b) => `
+        <div>
+          <div class="${b.headerBg} px-4 py-1 text-[10px] font-black uppercase tracking-wider flex justify-between">
+            <span>${b.label}</span>
+            <span>PTS</span>
+          </div>
+          <div class="divide-y divide-blue-900/60">
+            ${b.rows.map((d) => `
+              <div onclick='openCrewFromCard(${JSON.stringify({ ...d, seriesName: 'Asian Le Mans Series' }).replace(/'/g, "&#39;")})'
+                   class="m3-touch cursor-pointer px-4 py-2.5 flex items-center justify-between text-xs hover:bg-white/10">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-4 font-black text-slate-300 tabular-nums shrink-0">${d.pos}</span>
+                  ${renderConstructorMini(`${d.team} ${d.chassis || ''}`, d.color)}
+                  <span class="font-black italic w-8 shrink-0">${escapeHtml(d.car)}</span>
+                  <span class="w-0.5 h-5 shrink-0" style="background:${b.barColor}"></span>
+                  <div class="min-w-0">
+                    <p class="font-black uppercase truncate">${escapeHtml(d.team)}</p>
+                    <p class="text-[10px] text-slate-300 truncate">${escapeHtml(d.crew)}</p>
+                  </div>
+                </div>
+                <span class="font-black tabular-nums text-cyan-300 shrink-0">${d.pts} pts</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+export function renderElmsTimingTower(standings = [], activeClass = 'LMP2') {
+  const classes = [
+    { id: 'LMP2', label: 'LMP2', bg: '#2563EB' },
+    { id: 'LMP2 PRO/AM', label: 'LMP2 PRO/AM', bg: '#06B6D4' },
+    { id: 'LMP3', label: 'LMP3', bg: '#7C3AED' },
+    { id: 'LMGT3', label: 'LMGT3', bg: '#00AE42' },
+  ];
+  const active = classes.find((c) => c.id === activeClass) || classes[0];
+  const ord = (n) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`);
+
+  return `
+    <div class="rounded-3xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 overflow-hidden shadow-xl">
+      <div class="px-4 py-3 bg-[#0F172A] text-white flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <img src="${COMPETITION_LOGOS.elms}" alt="ELMS" class="h-5 w-auto object-contain bg-white rounded px-1.5 py-0.5" />
+          <span class="font-black italic text-xs uppercase">ELMS</span>
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto">
+          ${classes.map((c) => `
+            <button onclick="setElmsClass('${c.id}')" class="px-2.5 py-1 text-[10px] font-black italic uppercase -skew-x-12 transition ${
+              active.id === c.id ? 'text-white shadow' : 'bg-slate-800 text-slate-400'
+            }" style="${active.id === c.id ? `background:${c.bg}` : ''}">
+              <span class="inline-block skew-x-12">${c.label}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+      <div class="px-4 py-1.5 text-white font-black italic text-[11px] uppercase" style="background:${active.bg}">
+        ${active.label} — Classement Équipes
+      </div>
+      <div class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-950">
+        ${standings.map((d) => `
+          <div onclick='openCrewFromCard(${JSON.stringify({ ...d, seriesName: `ELMS ${active.label}` }).replace(/'/g, "&#39;")})'
+               class="m3-touch cursor-pointer px-4 py-2.5 flex items-center justify-between text-xs hover:bg-blue-500/5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="px-2 py-0.5 bg-black text-white font-black italic text-[11px] -skew-x-12 shrink-0">
+                <span class="inline-block skew-x-12">${ord(d.pos)}</span>
+              </span>
+              <span class="px-2 py-0.5 text-white font-black italic text-[11px] -skew-x-12 shrink-0" style="background:${active.bg}">
+                <span class="inline-block skew-x-12">${escapeHtml(d.car)}</span>
+              </span>
+              ${renderConstructorMini(`${d.team} ${d.chassis || ''}`, d.color)}
+              <div class="min-w-0">
+                <p class="font-black italic uppercase truncate text-slate-900 dark:text-white">${escapeHtml(d.team)}</p>
+                <p class="text-[10px] text-slate-500 truncate">${escapeHtml(d.crew)}</p>
+              </div>
+            </div>
+            <span class="font-black tabular-nums text-slate-900 dark:text-white shrink-0">${d.pts} pts</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+export function renderGtwcTimingTower(standings = [], activeClass = 'Pro') {
+  const plateStyle = (cls) => {
+    const c = String(cls || '').toUpperCase();
+    if (c === 'PRO') return 'bg-white text-slate-950 border border-slate-300';
+    if (c === 'GOLD') return 'bg-amber-400 text-slate-950';
+    if (c === 'SILVER') return 'bg-slate-300 text-slate-950';
+    return 'bg-amber-800 text-white';
+  };
+  return `
+    <div class="rounded-3xl bg-zinc-900 border border-zinc-700 overflow-hidden text-white shadow-xl">
+      <div class="grid grid-cols-3">
+        <div class="col-span-2 bg-[#E30613] px-4 py-2.5 flex items-center gap-2.5">
+          <img src="${COMPETITION_LOGOS.gtwc}" alt="GTWC" class="h-6 w-auto object-contain" />
+          <span class="font-black uppercase text-xs tracking-wider">GT World Challenge</span>
+        </div>
+        <div class="bg-white text-slate-950 px-4 py-2.5 flex items-center justify-center font-black uppercase text-xs">
+          SRO • ${escapeHtml(activeClass)}
+        </div>
+      </div>
+      <div class="bg-black px-4 py-1.5 flex items-center justify-between text-[10px] font-black uppercase text-zinc-300 border-y border-zinc-800">
+        <span>Catégorie : ${escapeHtml(activeClass)}</span>
+        <span>POS • CONSTRUCTEUR • ÉQUIPAGE • # • PTS</span>
+      </div>
+      <div class="divide-y divide-zinc-800">
+        ${standings.map((d) => `
+          <div onclick='openCrewFromCard(${JSON.stringify({ ...d, seriesName: `GTWC ${d.cls}` }).replace(/'/g, "&#39;")})'
+               class="m3-touch cursor-pointer flex items-center justify-between text-xs hover:bg-white/5">
+            <div class="flex items-center min-w-0 flex-1">
+              <span class="w-9 py-3 bg-[#E30613] text-white font-black text-center shrink-0">${d.pos}</span>
+              <span class="w-10 py-2 bg-white flex items-center justify-center shrink-0">${renderConstructorMini(`${d.team} ${d.chassis || ''}`, d.color)}</span>
+              <div class="px-3 py-1.5 min-w-0 flex-1">
+                <p class="font-black uppercase truncate">${escapeHtml(d.team)}</p>
+                <p class="text-[10px] text-zinc-400 truncate">${escapeHtml(d.crew)}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 pr-3 shrink-0">
+              <span class="px-2 py-0.5 rounded font-black text-[11px] ${plateStyle(d.cls)}">${escapeHtml(d.car)}</span>
+              <span class="font-black tabular-nums w-12 text-right">${d.pts}</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+export function renderPastRoundDetailView(roundCtx, detailData, isLoading = false) {
+  const { series, ev, season } = roundCtx;
+  const cInfo = findCircuitInfo(ev.circuit || ev.venue || '', ev.name || '');
+  const [sx, sy] = cInfo.startPoint || [120, 32];
+
+  const sessionsHtml = Array.isArray(ev.sessions) && ev.sessions.length > 0 ? `
+    <div class="flex flex-wrap gap-1.5 pt-2">
+      ${ev.sessions.map((s) => `
+        <span class="px-2.5 py-1 rounded-xl bg-slate-900/80 border border-slate-700 text-[10px] font-bold text-slate-200">
+          ${escapeHtml(s.label)} : <span class="text-blue-400">${escapeHtml(s.dayFr || '')} ${escapeHtml(s.timeLocal)}</span>
+        </span>
+      `).join('')}
+    </div>
+  ` : '';
+
+  const headerHtml = `
+    <div class="space-y-3">
+      <button onclick="closeRoundDetail()" class="m3-touch inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-xs font-black hover:bg-blue-600 hover:text-white transition">
+        <span class="material-symbols-outlined text-[16px]">arrow_back</span>Retour au calendrier
+      </button>
+
+      <div class="p-5 rounded-3xl bg-[#0F172A] border border-slate-800 text-white grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+        <div class="md:col-span-2 space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-blue-600 text-[10px] font-black uppercase">Manche ${escapeHtml(ev.rd || '')} • ${escapeHtml(season)}</span>
+            ${ev.flag ? `<span class="text-[10px] font-bold text-slate-400">${escapeHtml(ev.flag)}</span>` : ''}
+          </div>
+          <h2 class="text-xl font-black">${escapeHtml(ev.name)}</h2>
+          <p class="text-xs text-slate-300">${escapeHtml(ev.circuit || '')} • ${escapeHtml(ev.isoDate ? formatDateFr(ev.isoDate) : ev.date)}</p>
+          ${cInfo.lengthKm ? `<p class="text-[11px] text-slate-400">Longueur : ${cInfo.lengthKm} km • ${cInfo.corners || '-'} virages</p>` : ''}
+          ${sessionsHtml}
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col items-center justify-center">
+          <svg viewBox="0 0 240 160" class="w-full h-28">
+            <path d="${cInfo.svgPath}" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="${sx}" cy="${sy}" r="5" fill="#EF4444" stroke="#FFFFFF" stroke-width="1.5" />
+          </svg>
+          <span class="text-[10px] font-bold text-slate-400 mt-1">${escapeHtml(cInfo.name || ev.circuit || 'Tracé du circuit')}</span>
+        </div>
+      </div>
+    </div>
+  `;
+
+  if (isLoading) {
+    return `${headerHtml}<div class="p-10 text-center text-xs text-slate-500">Chargement des résultats complets de la manche...</div>`;
+  }
+
+  if (series === 'f1' && detailData && detailData.results?.length > 0) {
+    const { results, grid, driverStandings, constructorStandings, timeline } = detailData;
+    const flagColor = (f) => {
+      if (f === 'RED') return 'bg-red-500';
+      if (f === 'YELLOW' || f === 'DOUBLE YELLOW') return 'bg-amber-400';
+      if (f === 'PURPLE') return 'bg-purple-500';
+      if (f === 'CHEQUERED') return 'bg-white';
+      return 'bg-emerald-500';
+    };
+
+    return `
+      <div class="space-y-5">
+        ${headerHtml}
+
+        <!-- Grille de départ + Timeline verticale -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2">
+            ${renderF1StartingGrid(grid, season, ev.rd)}
+          </div>
+          <div class="rounded-3xl bg-[#111319] border border-slate-800 p-4 text-white space-y-3">
+            <h3 class="font-black text-xs uppercase tracking-wider text-slate-300 border-b border-slate-800 pb-2">Timeline — Moments Clés</h3>
+            <div class="relative pl-5 space-y-3 before:content-[''] before:absolute before:left-1.5 before:top-1 before:bottom-1 before:w-0.5 before:bg-slate-700">
+              ${(timeline || []).map((t) => `
+                <div class="relative">
+                  <span class="absolute -left-[18px] top-1 w-2.5 h-2.5 rounded-full ${flagColor(t.flag)} ring-2 ring-[#111319]"></span>
+                  <p class="text-[10px] font-black text-blue-400 uppercase">${escapeHtml(t.lap)}</p>
+                  <p class="text-xs text-slate-200 leading-snug">${escapeHtml(t.text)}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- Arrivée & Points de la manche -->
+        <div class="rounded-3xl bg-[#111319] border border-slate-800 overflow-hidden text-white">
+          <div class="px-4 py-3 bg-[#191D28] border-b border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <img src="${COMPETITION_LOGOS.f1}" alt="F1" class="h-4 w-auto object-contain" />
+              <span class="font-black text-xs uppercase">Classement d'arrivée &amp; Points de la manche</span>
+            </div>
+            <span class="text-[10px] font-black text-[#E10600]">MANCHE ${escapeHtml(ev.rd)}</span>
+          </div>
+          <div class="divide-y divide-slate-800/80">
+            ${results.map((r) => {
+              const fullName = `${r.Driver?.givenName || ''} ${r.Driver?.familyName || ''}`.trim();
+              const team = r.Constructor?.name || '';
+              const meta = getConstructorMeta(team);
+              const pts = Number(r.points || 0);
+              const timeOrStatus = r.Time?.time || translateLabelFr(r.status || '');
+              return `
+                <div onclick="openAthleteModal('${escapeJsStr(fullName)}', '${escapeJsStr(team)}', { series: 'f1', season: '${escapeJsStr(season)}', maxRound: ${Number(ev.rd)} })"
+                     class="m3-touch cursor-pointer px-4 py-2.5 flex items-center justify-between text-xs hover:bg-white/5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-6 font-black text-right tabular-nums ${Number(r.position) <= 3 ? 'text-amber-400' : 'text-slate-400'}">${escapeHtml(r.positionText || r.position)}</span>
+                    <span class="w-1 h-6 rounded-full shrink-0" style="background:${meta.bg}"></span>
+                    ${renderConstructorMini(team, meta.bg)}
+                    <span class="font-black italic w-9 shrink-0">${escapeHtml(r.Driver?.code || '')}</span>
+                    ${renderDriverPortrait(fullName, r.Driver?.code, meta.bg, 'w-7 h-7')}
+                    <div class="min-w-0">
+                      <p class="font-bold truncate">${escapeHtml(fullName)}</p>
+                      <p class="text-[10px] text-slate-400 truncate">${escapeHtml(team)} • Grille P${escapeHtml(r.grid)}</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-3 shrink-0">
+                    <span class="text-[11px] font-mono text-slate-300 hidden sm:inline">${escapeHtml(timeOrStatus)}</span>
+                    <span class="px-2 py-0.5 rounded font-black tabular-nums ${pts > 0 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-500'}">+${pts} pts</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Championnat cumulé à l'issue de la manche -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden">
+            <div class="px-4 py-3 border-b border-m3-outlineLight dark:border-m3-outlineDark font-black text-xs uppercase text-slate-500">
+              Championnat Pilotes après la manche ${escapeHtml(ev.rd)}
+            </div>
+            <div class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
+              ${driverStandings.slice(0, 12).map((d) => {
+                const fn = `${d.Driver?.givenName || ''} ${d.Driver?.familyName || ''}`.trim();
+                const tn = d.Constructors?.[0]?.name || '';
+                return `
+                  <div onclick="openAthleteModal('${escapeJsStr(fn)}', '${escapeJsStr(tn)}', { series: 'f1', season: '${escapeJsStr(season)}', maxRound: ${Number(ev.rd)} })"
+                       class="cursor-pointer px-4 py-2.5 flex items-center justify-between text-xs hover:bg-blue-500/5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-5 font-black text-slate-400">#${escapeHtml(d.position)}</span>
+                      ${renderConstructorMini(tn)}
+                      <span class="font-bold truncate">${escapeHtml(fn)}</span>
+                    </div>
+                    <span class="font-black tabular-nums">${escapeHtml(d.points)} pts</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden">
+            <div class="px-4 py-3 border-b border-m3-outlineLight dark:border-m3-outlineDark font-black text-xs uppercase text-slate-500">
+              Championnat Constructeurs après la manche ${escapeHtml(ev.rd)}
+            </div>
+            <div class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
+              ${constructorStandings.map((c) => `
+                <div class="px-4 py-2.5 flex items-center justify-between text-xs">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-5 font-black text-slate-400">#${escapeHtml(c.position)}</span>
+                    ${renderConstructorMini(c.Constructor?.name || '')}
+                    <span class="font-bold truncate">${escapeHtml(c.Constructor?.name || '')}</span>
+                  </div>
+                  <span class="font-black tabular-nums">${escapeHtml(c.points)} pts</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="space-y-4">
+      ${headerHtml}
+      <div class="p-6 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-center space-y-2">
+        <span class="material-symbols-outlined text-[32px] text-slate-400">history</span>
+        <p class="font-bold text-sm">Données détaillées manche par manche</p>
+        <p class="text-xs text-slate-500 max-w-md mx-auto">
+          Les résultats détaillés et la timeline complète de cette manche ne sont pas encore publiés ou ne sont pas exposés par l'API publique de cette série. Consultez le classement général dans les onglets Pilotes et Constructeurs.
+        </p>
+      </div>
+    </div>
+  `;
+}

@@ -42,7 +42,15 @@ const CONSTRUCTOR_COLORS = {
 };
 
 export const COMPETITION_LOGOS = {
-  imsa: `${BRAND_CDN}/imsa.png`,
+  f1: 'assets/logos/f1-logo.png',
+  f1Icon: 'assets/logos/f1-icon.png',
+  wec: 'assets/logos/wec.png',
+  elms: 'assets/logos/elms.png',
+  alms: 'assets/logos/alms.jpg',
+  imsa: 'assets/logos/imsa.png',
+  formulae: 'assets/logos/formula-e.png',
+  gtwc: 'assets/logos/gtwc.svg',
+  motogp: 'assets/logos/motogp.png',
 };
 
 export function getConstructorMeta(teamOrChassis = '') {

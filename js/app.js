@@ -4,14 +4,14 @@ import { showToast } from './core/utils.js';
 import { checkApiSportsStatus } from './providers/api-sports.js';
 import { loadDailyMatches, loadLiveMatches, loadMatchDetails, runTeamSearch } from './providers/aggregator.js';
 import { loadAutoHubData } from './providers/motorsport.js';
-import { ensureF1DriversAndSeason } from './providers/motorsport-cal.js';
+import { ensureF1DriversAndSeason, isSeriesSessionActive } from './providers/motorsport-cal.js';
 import { loadWinterData } from './providers/winter.js';
 import { loadAllNews, translateArticleEnToFr, translateAllEnglishNews } from './providers/rss.js';
 import { renderNavigation } from './views/nav.js';
 import { renderHub } from './views/hub.js';
 import { renderMasterPane, renderDetailPane } from './views/master-detail.js';
 import { loadExplorerData, renderExplorer } from './views/explorer.js';
-import { renderAutoHub, refreshAutoHub } from './views/autohub.js';
+import { renderAutoHub, refreshAutoHub, openRoundDetail, closeRoundDetail } from './views/autohub.js';
 import { renderWinter, refreshWinter } from './views/winter.js';
 import { loadCalendarMonth, renderCalendar } from './views/calendar.js';
 import { renderNews } from './views/news.js';
@@ -154,11 +154,14 @@ Object.assign(window, {
     document.getElementById('detail-pane')?.classList.remove('flex');
     document.getElementById('master-pane')?.classList.remove('hidden');
   },
-  setAutoSeries: (s) => { state.autoSeries = s; state.autoSubTab = s === 'f1' ? 'live' : 'standings'; Promise.all([loadAutoHubData(false), ensureF1DriversAndSeason(false)]).then(renderAutoHub); },
+  setAutoSeries: (s) => { state.autoSeries = s; state.autoSelectedRound = null; state.autoSubTab = isSeriesSessionActive(s) ? 'live' : 'calendar'; Promise.all([loadAutoHubData(false), ensureF1DriversAndSeason(false)]).then(renderAutoHub); },
   setAutoSeason: (yr) => { state.autoSeason = yr; ensureF1DriversAndSeason(true).then(renderAutoHub); },
   setAutoSubTab: (t) => { state.autoSubTab = t; renderAutoHub(); },
   setWecClass: (c) => { state.wecClassFilter = c; renderAutoHub(); },
   setImsaClass: (c) => { state.imsaClassFilter = c; renderAutoHub(); },
+  setElmsClass: (c) => { state.elmsClassFilter = c; renderAutoHub(); },
+  openRoundDetail,
+  closeRoundDetail,
   openCircuitModal,
   openCircuitFromCard: (ev) => openCircuitModal(ev),
   openMotorsportEventModal: (ev) => openCircuitModal(ev),
@@ -182,7 +185,7 @@ Object.assign(window, {
   setCalStatusFilter: (v) => { state.calStatusFilter = v; renderCalendar(); },
   setCalOnlyFavs: (v) => { state.calOnlyFavs = v; renderCalendar(); },
   resetCalFilters: () => { state.calSportFilter = 'all'; state.calLeagueFilter = 'all'; state.calOnlyFavs = false; state.calStatusFilter = 'all'; renderCalendar(); },
-  refreshNews: () => loadAllNews(true).then(() => { renderNews(); if (state.view === 'hub') renderHub(); }),
+  refreshNews: () => loadAllNews(true, renderNews).then(() => { renderNews(); if (state.view === 'hub') renderHub(); showToast('Actualités mises à jour'); }),
   translateNewsItem: (artId) => { renderAll(); translateArticleEnToFr(artId).then((ok) => { renderAll(); if (!ok) showToast('Traduction indisponible pour cet article'); }); },
   translateAllNews: () => translateAllEnglishNews(renderNews).then((n) => { renderNews(); if (n > 0) showToast(`${n} article(s) traduit(s) en français`); }),
   clearNewsFilter: () => { state.newsSelectedSources.clear(); renderNews(); },

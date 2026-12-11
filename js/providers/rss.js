@@ -94,20 +94,21 @@ function parseXmlFeed(xmlText, feed) {
   });
 }
 
-async function fetchWithTimeout(url, ms = 6500) {
+async function fetchWithTimeout(url, ms = 6500, noStore = false) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   try {
-    return await fetch(url, { signal: controller.signal });
+    return await fetch(url, { signal: controller.signal, cache: noStore ? 'no-store' : 'default' });
   } finally {
     clearTimeout(timer);
   }
 }
 
-async function fetchSingleRssFeed(feed) {
+async function fetchSingleRssFeed(feed, force = false) {
+  const targetUrl = force ? `${feed.url}${feed.url.includes('?') ? '&' : '?'}_ts=${Date.now()}` : feed.url;
   // 1. Lecteur JSON rss2json
   try {
-    const res = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`, 6000);
+    const res = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(targetUrl)}`, 6000);
     if (res.ok) {
       const data = await res.json();
       if (data.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
@@ -139,7 +140,7 @@ async function fetchSingleRssFeed(feed) {
 
   // 2. Relais corsproxy.io
   try {
-    const res = await fetchWithTimeout(`https://corsproxy.io/?url=${encodeURIComponent(feed.url)}`, 6500);
+    const res = await fetchWithTimeout(`https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`, 6500);
     if (res.ok) {
       const parsed = parseXmlFeed(await res.text(), feed);
       if (parsed.length > 0) return parsed;
@@ -148,7 +149,7 @@ async function fetchSingleRssFeed(feed) {
 
   // 3. Relais AllOrigins JSON (/get)
   try {
-    const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(feed.url)}`, 7000);
+    const res = await fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, 7000);
     if (res.ok) {
       const data = await res.json();
       const parsed = parseXmlFeed(data?.contents || '', feed);
@@ -158,7 +159,7 @@ async function fetchSingleRssFeed(feed) {
 
   // 4. Relais CodeTabs
   try {
-    const res = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(feed.url)}`, 7000);
+    const res = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, 7000);
     if (res.ok) {
       const parsed = parseXmlFeed(await res.text(), feed);
       if (parsed.length > 0) return parsed;
@@ -168,9 +169,9 @@ async function fetchSingleRssFeed(feed) {
   return [];
 }
 
-async function fetchFallbackChannel(ch) {
+async function fetchFallbackChannel(ch, force = false) {
   try {
-    const res = await fetchWithTimeout(`https://site.api.espn.com/apis/site/v2/sports/${ch.path}/news?limit=8`, 6500);
+    const res = await fetchWithTimeout(`https://site.api.espn.com/apis/site/v2/sports/${ch.path}/news?limit=8${force ? `&_ts=${Date.now()}` : ""}`, 6500, force);
     if (!res.ok) return [];
     const data = await res.json();
     return (data.articles || []).map((art, idx) => {
@@ -382,12 +383,13 @@ export async function loadAllNews(force = false, onProgress = null) {
   }
 
   state.isLoadingNews = true;
+  if (onProgress) onProgress();
   const collected = [];
 
   // Chargement par petits lots de 3 pour éviter le rate-limit des relais RSS (notamment L'Équipe)
   for (let i = 0; i < RSS_FEEDS.length; i += 3) {
     const batch = RSS_FEEDS.slice(i, i + 3);
-    const res = await Promise.allSettled(batch.map(fetchSingleRssFeed));
+    const res = await Promise.allSettled(batch.map((f) => fetchSingleRssFeed(f, force)));
     res.forEach((r) => {
       if (r.status === 'fulfilled' && Array.isArray(r.value)) collected.push(...r.value);
     });
@@ -399,7 +401,7 @@ export async function loadAllNews(force = false, onProgress = null) {
   // Si aucun flux L'Équipe n'a abouti ou si trop peu d'articles, on complète avec les flux directs
   const hasLequipe = collected.some((a) => String(a.sourceId).startsWith('lequipe-'));
   if (collected.length === 0 || !hasLequipe) {
-    const fbResults = await Promise.allSettled(NEWS_FALLBACK_CHANNELS.map(fetchFallbackChannel));
+    const fbResults = await Promise.allSettled(NEWS_FALLBACK_CHANNELS.map((c) => fetchFallbackChannel(c, force)));
     fbResults.forEach((r) => {
       if (r.status === 'fulfilled' && Array.isArray(r.value)) collected.push(...r.value);
     });

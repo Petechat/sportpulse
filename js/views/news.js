@@ -50,8 +50,8 @@ export function renderNews() {
               ${filtered.length} article(s)${state.newsBatchTranslating ? ' • Traduction automatique en cours...' : ''}
             </p>
           </div>
-          <button onclick="refreshNews()" class="m3-touch px-3 py-1.5 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-xs font-bold flex items-center gap-1">
-            <span class="material-symbols-outlined text-[16px]">refresh</span>Actualiser
+          <button onclick="refreshNews()" ${state.isLoadingNews ? "disabled" : ""} class="m3-touch px-3 py-1.5 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-xs font-bold flex items-center gap-1 disabled:opacity-60">
+            <span class="material-symbols-outlined text-[16px] ${state.isLoadingNews ? "animate-spin text-blue-500" : ""}">refresh</span>${state.isLoadingNews ? "Actualisation..." : "Actualiser"}
           </button>
         </div>
         <div class="flex items-center gap-1.5 overflow-x-auto m3-hscroll pb-1">

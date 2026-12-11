@@ -1,4 +1,6 @@
+import { getCache, setCache } from '../core/cache.js';
 import { state, TODAY_ISO } from '../core/state.js';
+import { formatTimeLocal, normalizeText, translateLabelFr } from '../core/utils.js';
 import {
   ALMS_2026_DATA,
   ELMS_2026_DATA,
@@ -21,7 +23,24 @@ export function getSeriesCalendar(series, season = '2026') {
   if (series === 'elms') return yr === '2027' ? shiftYear(ELMS_2026_DATA.calendar) : ELMS_2026_DATA.calendar;
   if (series === 'alms') return yr === '2027' ? shiftYear(ALMS_2026_DATA.calendar) : ALMS_2026_DATA.calendar;
   if (series === 'gtwc') return yr === '2027' ? shiftYear(GTWC_2026_DATA.calendar) : GTWC_2026_DATA.calendar;
+  const stSlug = ST_SLUGS[series];
+  const stCached = stSlug ? state.sportstimesCache[`st:${stSlug}:${yr}`] : null;
+  if (series === 'f1' && stCached && stCached.length > 0) {
+    const jolRaces = (state.f1Jolpica?.season === yr ? state.f1Jolpica?.races : []) || [];
+    return stCached.map((st) => {
+      const jm = jolRaces.find((j) => Number(j.round) === Number(st.rd) || normalizeText(j.raceName).includes(normalizeText(st.name).slice(0, 6)));
+      return { ...st, circuit: jm?.Circuit?.circuitName || st.circuit, flag: jm?.Circuit?.Location?.country || st.flag };
+    });
+  }
+  if (series === 'f1') {
+    return (state.f1Jolpica?.races || []).map((r) => ({
+      rd: Number(r.round), name: r.raceName, circuit: r.Circuit?.circuitName || '', date: r.date || '', isoDate: r.date || '',
+      flag: r.Circuit?.Location?.country || '', classes: 'Formule 1',
+      sessions: r.time ? [{ key: 'gp', label: 'Course', iso: `${r.date}T${r.time}`, timeLocal: formatTimeLocal(`${r.date}T${r.time}`) }] : [],
+    }));
+  }
   if (series === 'motogp' || series === 'formulae') {
+    if (stCached && stCached.length > 0) return stCached;
     const base = EXTRA_MOTORSPORT_CALENDARS[series] || [];
     return yr === '2027' ? shiftYear(base) : base;
   }
@@ -52,6 +71,11 @@ export function getNextMotorsportEvent(series) {
 
 export async function ensureF1DriversAndSeason(force = false) {
   const yr = state.autoSeason || '2026';
+  await Promise.allSettled([
+    syncSportsTimesCalendar('f1', yr, force),
+    syncSportsTimesCalendar('motogp', yr, force),
+    syncSportsTimesCalendar('formulae', yr, force),
+  ]);
   if (!state.f1DriversList || state.f1DriversList.length === 0 || force) {
     try {
       const sk = state.f1Live?.session?.session_key || 'latest';
@@ -80,4 +104,86 @@ export async function ensureF1DriversAndSeason(force = false) {
       state.f1Jolpica = { season: yr, drivers, constructors, races };
     } catch { /* ignore */ }
   }
+}
+
+const ST_SLUGS = { f1: 'f1', motogp: 'motogp', formulae: 'fe', indycar: 'indycar' };
+const SESS_FR = {
+  fp1: 'Essais Libres 1', fp2: 'Essais Libres 2', fp3: 'Essais Libres 3',
+  qualifying: 'Qualifications', sprintQualifying: 'Qualifs Sprint', sprint: 'Sprint',
+  gp: 'Course', race: 'Course', warmup: 'Warm-up',
+};
+
+function parseStRaces(races = [], series) {
+  return races.map((r, idx) => {
+    const sObj = r.sessions || {};
+    const sessions = Object.entries(sObj).filter(([, iso]) => Boolean(iso)).map(([k, iso]) => {
+      const d = new Date(iso);
+      return {
+        key: k,
+        label: SESS_FR[k] || translateLabelFr(k),
+        iso,
+        dayFr: !isNaN(d) ? d.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short' }) : '',
+        timeLocal: formatTimeLocal(iso),
+      };
+    }).sort((a, b) => String(a.iso).localeCompare(String(b.iso)));
+    const mainIso = sObj.gp || sObj.race || sessions[sessions.length - 1]?.iso || '';
+    const isoDate = mainIso ? mainIso.slice(0, 10) : '';
+    return {
+      rd: r.round || idx + 1,
+      slug: r.slug || '',
+      name: r.name || `Manche ${idx + 1}`,
+      circuit: r.location || r.name || '',
+      date: isoDate ? new Date(`${isoDate}T12:00:00Z`).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '',
+      isoDate,
+      flag: '',
+      classes: series === 'f1' ? 'Formule 1' : series === 'motogp' ? 'MotoGP' : 'Formula E',
+      sessions,
+      fromSportsTimes: true,
+    };
+  });
+}
+
+export async function syncSportsTimesCalendar(series, season = '2026', force = false) {
+  const slug = ST_SLUGS[series];
+  if (!slug) return [];
+  const yr = String(season || '2026');
+  const ck = `st:${slug}:${yr}`;
+  if (!force && state.sportstimesCache[ck]) return state.sportstimesCache[ck];
+  if (!force) {
+    const c = await getCache(ck);
+    if (Array.isArray(c) && c.length > 0) { state.sportstimesCache[ck] = c; return c; }
+  }
+  try {
+    const res = await fetch(`https://cdn.jsdelivr.net/gh/sportstimes/f1@main/_db/${slug}/${yr}.json`);
+    if (res.ok) {
+      const data = await res.json();
+      const parsed = parseStRaces(data?.races || [], series);
+      if (parsed.length > 0) {
+        state.sportstimesCache[ck] = parsed;
+        await setCache(ck, parsed, 6 * 3600 * 1000);
+        return parsed;
+      }
+    }
+  } catch {}
+  return [];
+}
+
+export function isSeriesSessionActive(series) {
+  const cal = getSeriesCalendar(series, state.autoSeason || '2026');
+  const now = Date.now();
+  const active = cal.some((ev) => {
+    if (Array.isArray(ev.sessions) && ev.sessions.length > 0) {
+      return ev.sessions.some((s) => {
+        const t = new Date(s.iso).getTime();
+        return !isNaN(t) && Math.abs(now - t) <= 4 * 3600 * 1000;
+      });
+    }
+    return ev.isoDate === TODAY_ISO;
+  });
+  if (active) return true;
+  if (series === 'f1' && state.f1Live?.session?.date_end) {
+    const endTs = new Date(state.f1Live.session.date_end).getTime();
+    if (!isNaN(endTs) && (now - endTs) < 4 * 3600 * 1000) return true;
+  }
+  return false;
 }

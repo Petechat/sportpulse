@@ -1,6 +1,6 @@
 import { SPORT_LIST, getService, getLeagueKey } from '../core/config.js';
 import { state } from '../core/state.js';
-import { escapeHtml, escapeJsStr, formatDateFr, normalizeText, renderTeamLogo } from '../core/utils.js';
+import { escapeHtml, escapeJsStr, formatDateFr, normalizeText, renderTeamLogo, translateLabelFr } from '../core/utils.js';
 import { getLiveEventsList } from '../providers/aggregator.js';
 import { findCircuitInfo } from '../providers/circuits.js';
 import { isEventFavorite } from './hub.js';
@@ -12,7 +12,7 @@ export function renderMatchCard(ev) {
 
   const statusBadge = `<span class="px-2 py-0.5 rounded-full shrink-0 ${
     ev.status === 'live' ? 'bg-red-500/15 text-red-500 font-black' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-500'
-  }">${ev.status === 'live' ? `● ${escapeHtml(ev.clock)}` : escapeHtml(ev.clock)}</span>`;
+  }">${ev.status === 'live' ? `● ${escapeHtml(translateLabelFr(ev.clock))}` : escapeHtml(translateLabelFr(ev.clock))}</span>`;
 
   let bodyHtml = '';
 
@@ -146,7 +146,7 @@ export function renderMatchCard(ev) {
         : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500/60'
     }">
       <div class="flex items-center justify-between gap-2 text-[10px] font-bold mb-2">
-        <span class="truncate" style="color:${svc.color}">${escapeHtml(ev.round || ev.leagueName)}</span>
+        <span class="truncate" style="color:${svc.color}">${escapeHtml(translateLabelFr(ev.round || ev.leagueName))}</span>
         ${statusBadge}
       </div>
       ${bodyHtml}
@@ -379,7 +379,7 @@ export function renderDetailPane() {
           <div class="space-y-1">
             <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase text-white" style="background:${svc.color}">${escapeHtml(svc.name)}</span>
             <h2 class="text-lg sm:text-xl font-black">${escapeHtml(ev.title || ev.leagueName)}</h2>
-            ${ev.round && ev.round !== ev.title ? `<p class="text-xs font-semibold text-slate-500">${escapeHtml(ev.round)}</p>` : ''}
+            ${ev.round && ev.round !== ev.title ? `<p class="text-xs font-semibold text-slate-500">${escapeHtml(translateLabelFr(ev.round))}</p>` : ''}
           </div>
           ${ev.sportId === 'formula1' ? `<button onclick="setView('autohub')" class="m3-touch px-3.5 py-2 rounded-full bg-red-600 text-white text-xs font-bold shrink-0">Ouvrir Auto / Moto →</button>` : ''}
           ${ev.sportId === 'winter' ? `<button onclick="setView('winter')" class="m3-touch px-3.5 py-2 rounded-full bg-sky-600 text-white text-xs font-bold shrink-0">Ouvrir Sports d'Hiver →</button>` : ''}
@@ -415,8 +415,8 @@ export function renderDetailPane() {
             ` : `
               <p class="text-2xl sm:text-3xl font-black tabular-nums">${escapeHtml(ev.home.score)} <span class="text-slate-400">-</span> ${escapeHtml(ev.away.score)}</p>
             `}
-            ${ev.round ? `<p class="text-[10px] font-bold text-slate-400 mt-1">${escapeHtml(ev.round)}</p>` : ''}
-            ${ev.venue ? `<p class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(ev.venue)}</p>` : ''}
+            ${ev.venue ? `<p class="text-[10px] text-slate-500 mt-1">${escapeHtml(ev.venue)}</p>` : ''}
+            ${(ev.round || ev.leagueName) ? `<p class="text-[11px] font-bold text-blue-500 mt-0.5">${escapeHtml(translateLabelFr(ev.round || ev.leagueName))}</p>` : ''}
           </div>
           <div class="flex flex-col items-center gap-2">
             <div onclick="${isDuelOrFight ? `openAthleteModal('${escapeJsStr(ev.away.name)}', '${escapeJsStr(ev.leagueName)}')` : `openTeamModal('${escapeJsStr(ev.away.name)}', '${escapeJsStr(ev.sportId)}', ${ev.leagueId || 'null'}, '${escapeJsStr(ev.away.logo || '')}')`}" class="cursor-pointer flex flex-col items-center gap-2 hover:opacity-80">
@@ -574,7 +574,7 @@ export function renderDetailPane() {
           <span>${escapeHtml(ev.leagueName)}</span>
         </div>
         <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${ev.status === 'live' ? 'bg-red-500/15 text-red-500' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-500'}">
-          ${ev.status === 'live' ? `● ${escapeHtml(ev.clock)}` : escapeHtml(ev.clock)}
+          ${ev.status === 'live' ? `● ${escapeHtml(translateLabelFr(ev.clock))}` : escapeHtml(translateLabelFr(ev.clock))}
         </span>
       </div>
 
