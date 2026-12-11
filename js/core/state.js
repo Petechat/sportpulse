@@ -21,6 +21,7 @@ const DEFAULT_CONFIG = {
   mmaKey: '',
   pandascoreKey: '',
   openwecKey: '',
+  wecApiKey: '',
   autoDailyFootball: true,
   autoDailyOthers: false,
   enabledSports: [], // vide = tous actifs

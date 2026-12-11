@@ -172,7 +172,7 @@ Object.assign(window, {
   setCalOnlyFavs: (v) => { state.calOnlyFavs = v; renderCalendar(); },
   resetCalFilters: () => { state.calSportFilter = 'all'; state.calLeagueFilter = 'all'; state.calOnlyFavs = false; renderCalendar(); },
   refreshNews: () => loadAllNews(true).then(() => { renderNews(); if (state.view === 'hub') renderHub(); }),
-  translateNewsItem: (artId) => { renderNews(); translateArticleEnToFr(artId).then((ok) => { renderNews(); if (!ok) showToast('Traduction indisponible pour cet article'); }); },
+  translateNewsItem: (artId) => { renderAll(); translateArticleEnToFr(artId).then((ok) => { renderAll(); if (!ok) showToast('Traduction indisponible pour cet article'); }); },
   translateAllNews: () => translateAllEnglishNews(renderNews).then((n) => { renderNews(); if (n > 0) showToast(`${n} article(s) traduit(s) en français`); }),
   clearNewsFilter: () => { state.newsSelectedSources.clear(); renderNews(); },
   toggleNewsSource: (id) => {
@@ -251,7 +251,7 @@ Object.assign(window, {
   refreshCurrentView: () => {
     if (state.view === 'autohub') refreshAutoHub();
     else if (state.view === 'winter') refreshWinter();
-    else if (state.view === 'news') loadAllNews(true).then(renderNews);
+    else if (state.view === 'news') loadAllNews(true, renderAll).then(renderNews);
     else if (state.view === 'calendar') loadCalendarMonth(true);
     else if (state.view === 'explorer') loadExplorerData(true);
     else if (state.view === 'live') loadLiveMatches(true, true).then(renderAll);
@@ -279,5 +279,5 @@ window.addEventListener('DOMContentLoaded', () => {
   setView('hub');
   loadDailyMatches(false).then(renderAll);
   loadLiveMatches(false).then(renderAll);
-  loadAllNews(false).then(renderAll);
+  loadAllNews(false, renderAll).then(renderAll);
 });

@@ -64,10 +64,18 @@ export async function renderSettings() {
     {
       id: 'cfg-openwec',
       key: 'openwecKey',
-      label: 'OpenWEC (Télémétrie FIA WEC en direct)',
+      label: 'WEC API — OpenWEC (ocblacktop.com)',
       placeholder: 'Clé x-api-key OpenWEC...',
-      link: 'https://api.openwec.com/',
-      hint: 'Optionnel pour le live WEC',
+      link: 'https://ocblacktop.com/',
+      hint: 'Live timing FIA WEC (optionnel)',
+    },
+    {
+      id: 'cfg-wecapi',
+      key: 'wecApiKey',
+      label: 'WEC API — Blacktop (ocblacktop.com)',
+      placeholder: 'Clé API Blacktop WEC...',
+      link: 'https://ocblacktop.com/',
+      hint: 'Données FIA WEC Blacktop (optionnel)',
     },
   ];
 
@@ -163,6 +171,7 @@ export async function saveSettingsForm(testKey = false) {
     mmaKey: (document.getElementById('cfg-mma')?.value || '').trim(),
     pandascoreKey: (document.getElementById('cfg-pandascore')?.value || '').trim(),
     openwecKey: (document.getElementById('cfg-openwec')?.value || '').trim(),
+    wecApiKey: (document.getElementById('cfg-wecapi')?.value || '').trim(),
     autoDailyFootball: Boolean(document.getElementById('cfg-auto-fb')?.checked),
     autoDailyOthers: Boolean(document.getElementById('cfg-auto-other')?.checked),
   };

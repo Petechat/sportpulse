@@ -2,6 +2,7 @@ import { SPORT_LIST, getService } from '../core/config.js';
 import { state } from '../core/state.js';
 import { escapeHtml, escapeJsStr, formatDateFr, formatRelativeTime, renderTeamLogo } from '../core/utils.js';
 import { getLiveEventsList } from '../providers/aggregator.js';
+import { isEnglishArticle } from '../providers/rss.js';
 
 export function isEventFavorite(ev) {
   if (state.favs.sports.includes(ev.sportId)) return true;
@@ -186,8 +187,10 @@ export function renderHub() {
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             ${state.newsItems.slice(0, 4).map((art) => {
               const tr = state.newsTranslations?.[art.id];
-              const title = (tr && tr.active && tr.title) ? tr.title : art.title;
+              const isTranslated = Boolean(tr && tr.active);
+              const title = (isTranslated && tr.title) ? tr.title : art.title;
               const provenance = art.publisher || art.domain || art.sourceName;
+              const isEn = isEnglishArticle(art);
               return `
                 <div onclick="openNewsFromHub('${escapeJsStr(art.id)}')" class="m3-touch cursor-pointer rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border border-m3-outlineLight/70 dark:border-m3-outlineDark/70 hover:border-blue-500 overflow-hidden flex flex-col">
                   <div class="h-24 w-full relative overflow-hidden bg-slate-800/40 shrink-0">
@@ -196,6 +199,11 @@ export function renderHub() {
                       <span class="material-symbols-outlined text-[28px]" style="color:${art.color}">${art.icon}</span>
                     </div>
                     <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-black text-white shadow" style="background:${art.color}">${escapeHtml(art.sourceName)}</span>
+                    ${isEn ? `
+                      <button onclick="event.stopPropagation(); translateNewsItem('${escapeJsStr(art.id)}')" class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[9px] font-black bg-slate-900/80 text-white border border-white/20">
+                        ${isTranslated ? 'VO' : 'VF'}
+                      </button>
+                    ` : ''}
                   </div>
                   <div class="p-3 space-y-1 flex-1 flex flex-col justify-between">
                     <p class="font-bold text-xs leading-snug line-clamp-2">${escapeHtml(title)}</p>

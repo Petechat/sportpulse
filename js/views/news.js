@@ -11,6 +11,7 @@ function getDisplayArticle(art) {
       displaySummary: tr.summary || art.summary,
       displayContent: tr.content || art.content || art.summary,
       isTranslated: true,
+      hasTranslation: true,
     };
   }
   return {
@@ -19,6 +20,7 @@ function getDisplayArticle(art) {
     displaySummary: art.summary,
     displayContent: art.content || art.summary,
     isTranslated: false,
+    hasTranslation: Boolean(tr),
   };
 }
 
@@ -37,7 +39,6 @@ export function renderNews() {
   const filtered = state.newsItems.filter((a) => !hasFilter || state.newsSelectedSources.has(a.sourceId));
   const rawSelected = filtered.find((a) => a.id === state.newsSelectedId) || filtered[0] || null;
   const selected = rawSelected ? getDisplayArticle(rawSelected) : null;
-  const hasEnglishItems = filtered.some(isEnglishArticle);
 
   container.innerHTML = `
     <div class="flex-1 flex flex-col min-h-0 overflow-hidden">
@@ -45,19 +46,13 @@ export function renderNews() {
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 class="font-black text-base">Actualités Sportives</h1>
-            <p class="text-[11px] text-slate-500">${filtered.length} article(s)</p>
+            <p class="text-[11px] text-slate-500">
+              ${filtered.length} article(s)${state.newsBatchTranslating ? ' • Traduction automatique en cours...' : ''}
+            </p>
           </div>
-          <div class="flex items-center gap-2">
-            ${hasEnglishItems ? `
-              <button onclick="translateAllNews()" ${state.newsBatchTranslating ? 'disabled' : ''} class="m3-touch px-3 py-1.5 rounded-full bg-indigo-600/15 hover:bg-indigo-600/25 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 text-xs font-bold flex items-center gap-1.5 disabled:opacity-60">
-                <span class="material-symbols-outlined text-[16px]">translate</span>
-                ${state.newsBatchTranslating ? 'Traduction...' : 'Traduire EN → FR'}
-              </button>
-            ` : ''}
-            <button onclick="refreshNews()" class="m3-touch px-3 py-1.5 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-xs font-bold flex items-center gap-1">
-              <span class="material-symbols-outlined text-[16px]">refresh</span>Actualiser
-            </button>
-          </div>
+          <button onclick="refreshNews()" class="m3-touch px-3 py-1.5 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-xs font-bold flex items-center gap-1">
+            <span class="material-symbols-outlined text-[16px]">refresh</span>Actualiser
+          </button>
         </div>
         <div class="flex items-center gap-1.5 overflow-x-auto m3-hscroll pb-1">
           <button onclick="clearNewsFilter()" class="m3-touch shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ${!hasFilter ? 'bg-blue-600 text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300'}">Toutes</button>
@@ -81,6 +76,7 @@ export function renderNews() {
             const active = selected && selected.id === art.id;
             const isEn = isEnglishArticle(art);
             const isTranslating = state.newsTranslatingIds.has(art.id);
+            const btnLabel = isTranslating ? '...' : (art.isTranslated ? 'VO' : 'VF');
             return `
               <div onclick="selectNewsItem('${escapeJsStr(art.id)}', true)" class="m3-touch cursor-pointer p-3 rounded-2xl border flex gap-3 ${
                 active ? 'bg-blue-600/10 border-blue-500' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark'
@@ -89,22 +85,21 @@ export function renderNews() {
                 <div class="min-w-0 flex-1 space-y-1.5">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-[10px] font-black uppercase truncate" style="color:${art.color}">${escapeHtml(art.sourceName)}</span>
-                    ${art.isTranslated ? `<span class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-500 text-[9px] font-black shrink-0">FR</span>` : (isEn ? `<span class="px-1.5 py-0.5 rounded bg-slate-500/15 text-slate-400 text-[9px] font-bold shrink-0">EN</span>` : '')}
-                  </div>
-                  <p class="font-bold text-xs leading-snug line-clamp-2">${escapeHtml(art.displayTitle)}</p>
-                  <div class="flex items-center justify-between gap-2 pt-0.5">
-                    <span class="text-[10px] text-slate-500 dark:text-slate-400 truncate flex items-center gap-1">
-                      <span class="material-symbols-outlined text-[12px]">public</span>
-                      ${escapeHtml(getProvenanceLabel(art))} • ${formatRelativeTime(art.pubTime)}
-                    </span>
                     ${isEn ? `
-                      <button onclick="event.stopPropagation(); translateNewsItem('${escapeJsStr(art.id)}')" class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        art.isTranslated ? 'bg-slate-500/15 text-slate-500 hover:bg-slate-500/25' : 'bg-indigo-600/15 text-indigo-500 hover:bg-indigo-600/25'
+                      <button onclick="event.stopPropagation(); translateNewsItem('${escapeJsStr(art.id)}')" title="${art.isTranslated ? 'Voir la version originale (EN)' : 'Afficher en français'}" class="shrink-0 px-2 py-0.5 rounded-full text-[9px] font-black border ${
+                        art.isTranslated
+                          ? 'bg-slate-500/10 border-slate-500/30 text-slate-500 hover:bg-slate-500/20'
+                          : 'bg-indigo-600/15 border-indigo-500/30 text-indigo-500 hover:bg-indigo-600/25'
                       }">
-                        ${isTranslating ? '...' : (art.isTranslated ? 'Voir VO' : 'Traduire FR')}
+                        ${btnLabel}
                       </button>
                     ` : ''}
                   </div>
+                  <p class="font-bold text-xs leading-snug line-clamp-2">${escapeHtml(art.displayTitle)}</p>
+                  <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[12px]">public</span>
+                    ${escapeHtml(getProvenanceLabel(art))} • ${formatRelativeTime(art.pubTime)}
+                  </p>
                 </div>
               </div>
             `;
@@ -124,14 +119,18 @@ export function renderNews() {
                   </span>
                 </div>
                 ${isEnglishArticle(selected) ? `
-                  <button onclick="translateNewsItem('${escapeJsStr(selected.id)}')" class="m3-touch px-3 py-1.5 rounded-full bg-indigo-600/15 hover:bg-indigo-600/25 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 text-xs font-bold flex items-center gap-1.5">
+                  <button onclick="translateNewsItem('${escapeJsStr(selected.id)}')" class="m3-touch px-3 py-1.5 rounded-full border text-xs font-black flex items-center gap-1.5 ${
+                    selected.isTranslated
+                      ? 'bg-slate-500/10 border-slate-500/30 text-slate-600 dark:text-slate-300 hover:bg-slate-500/20'
+                      : 'bg-indigo-600/15 border-indigo-500/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600/25'
+                  }">
                     <span class="material-symbols-outlined text-[15px]">translate</span>
-                    ${state.newsTranslatingIds.has(selected.id) ? 'Traduction...' : (selected.isTranslated ? 'Afficher l\'original (EN)' : 'Traduire en français')}
+                    ${state.newsTranslatingIds.has(selected.id) ? '...' : (selected.isTranslated ? 'VO' : 'VF')}
                   </button>
                 ` : ''}
               </div>
               <h2 class="text-xl font-black leading-tight">${escapeHtml(selected.displayTitle)}</h2>
-              <p class="text-xs text-slate-400">${formatRelativeTime(selected.pubTime)}${selected.isTranslated ? ' • Traduit automatiquement en français' : ''}</p>
+              <p class="text-xs text-slate-400">${formatRelativeTime(selected.pubTime)}${selected.isTranslated ? ' • Traduit en français' : ''}</p>
               ${selected.image ? `<img src="${escapeHtml(selected.image)}" alt="" class="w-full max-h-80 object-cover rounded-3xl" onerror="this.style.display='none'" />` : ''}
               <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-300">${escapeHtml(selected.displayContent)}</p>
               <a href="${escapeHtml(selected.link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">

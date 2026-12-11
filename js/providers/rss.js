@@ -339,16 +339,44 @@ export async function translateAllEnglishNews(onProgress = null) {
   return count;
 }
 
-export async function loadAllNews(force = false) {
+let autoTranslateRunning = false;
+
+export async function autoTranslateEnglishNews(onProgress = null) {
+  if (autoTranslateRunning) return;
   await ensureTranslationsLoaded();
-  const cacheId = 'news:all_v3';
+  const targets = (state.newsItems || []).filter((a) => isEnglishArticle(a) && !state.newsTranslations[a.id]).slice(0, 24);
+  if (targets.length === 0) return;
+
+  autoTranslateRunning = true;
+  state.newsBatchTranslating = true;
+  if (onProgress) onProgress();
+  try {
+    for (let i = 0; i < targets.length; i += 4) {
+      const batch = targets.slice(i, i + 4);
+      await Promise.allSettled(batch.map((a) => translateArticleEnToFr(a.id)));
+      if (onProgress) onProgress();
+    }
+  } finally {
+    state.newsBatchTranslating = false;
+    autoTranslateRunning = false;
+    if (onProgress) onProgress();
+  }
+}
+
+export async function loadAllNews(force = false, onProgress = null) {
+  await ensureTranslationsLoaded();
+  const cacheId = 'news:all_v4';
   if (!force) {
-    if (state.newsItems.length > 0 && (Date.now() - state.newsLoadedAt) < 600000) return;
+    if (state.newsItems.length > 0 && (Date.now() - state.newsLoadedAt) < 600000) {
+      autoTranslateEnglishNews(onProgress);
+      return;
+    }
     const cached = await getCache(cacheId);
     if (cached && Array.isArray(cached) && cached.length > 0) {
       state.newsItems = cached;
       state.newsLoadedAt = Date.now();
       if (!state.newsSelectedId) state.newsSelectedId = cached[0].id;
+      autoTranslateEnglishNews(onProgress);
       return;
     }
   }
@@ -385,5 +413,6 @@ export async function loadAllNews(force = false) {
   if (merged.length > 0) {
     await setCache(cacheId, merged, 600000);
     if (!state.newsSelectedId) state.newsSelectedId = merged[0].id;
+    autoTranslateEnglishNews(onProgress);
   }
 }
