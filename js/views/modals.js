@@ -263,7 +263,7 @@ export function openAthleteModal(name, subInfo = '', ctx = null) {
   if (isF1Ctx && histBox) {
     const season = ctx?.season || state.autoSeason || '2026';
     const maxRd = ctx?.maxRound || null;
-    histBox.innerHTML = '<p class="text-[10px] text-slate-500">Chargement des places d'arrivée de la saison...</p>';
+    histBox.innerHTML = `<p class="text-[10px] text-slate-500">Chargement des places d'arrivée de la saison...</p>`;
     fetchF1DriverSeasonHistory(name, season, maxRd).then((rows) => {
       const el = document.getElementById(`${boxId}-history`);
       if (!el) return;

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sportpulse-hub-v11';
+const CACHE_NAME = 'sportpulse-hub-v12';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const SHELL_ASSETS = [
   './js/providers/circuits.js',
   './js/providers/entities.js',
   './js/providers/motorsport-cal.js',
+  './js/providers/f1-history.js',
   './js/providers/winter.js',
   './js/providers/extra-sports.js',
   './js/providers/thesportsdb.js',
@@ -28,6 +29,7 @@ const SHELL_ASSETS = [
   './js/views/master-detail.js',
   './js/views/explorer.js',
   './js/views/autohub.js',
+  './js/views/motorsport-tv.js',
   './js/views/winter.js',
   './js/views/calendar.js',
   './js/views/news.js',

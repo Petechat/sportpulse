@@ -226,15 +226,14 @@
         if (rail && rail.children.length === 0 && hub && hub.children.length === 0) {
           hub.innerHTML = '<div style="max-width:520px;margin:40px auto;padding:24px;border-radius:20px;background:#171E2B;border:1px solid #2E3B52;color:#F8FAFC;font-family:Inter,sans-serif;text-align:center">'
             + '<h2 style="font-size:18px;font-weight:800;margin-bottom:8px">Mise à jour ou chargement bloqué</h2>'
-            + '<p style="font-size:13px;color:#94A3B8;margin-bottom:16px">Votre navigateur utilise peut-être une ancienne version en cache ou un fichier JS n'a pas été mis à jour sur GitHub.</p>'
-            + (bootErrors.length ? '<pre style="font-size:11px;color:#FCA5A5;background:#0F141E;padding:10px;border-radius:10px;overflow:auto;text-align:left;margin-bottom:16px">' + bootErrors.join('
-') + '</pre>' : '')
+            + '<p style="font-size:13px;color:#94A3B8;margin-bottom:16px">Votre navigateur utilise peut-être une ancienne version en cache ou un fichier JS n\'a pas été mis à jour sur GitHub.</p>'
+            + (bootErrors.length ? '<pre style="font-size:11px;color:#FCA5A5;background:#0F141E;padding:10px;border-radius:10px;overflow:auto;text-align:left;margin-bottom:16px">' + bootErrors.join('\\n') + '</pre>' : '')
             + '<button onclick="window.__spResetCache()" style="padding:10px 20px;border-radius:999px;background:#2563EB;color:#fff;font-weight:700;font-size:13px;border:none;cursor:pointer">Vider le cache &amp; Recharger</button>'
             + '</div>';
         }
       }, 2500);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=11"></script>
+  <script type="module" src="./js/app.js?v=12"></script>
 </body>
 </html>
