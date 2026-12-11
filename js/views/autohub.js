@@ -141,10 +141,7 @@ function renderVerticalCalendarList(cal, series, yr, accentColor) {
                  isToday ? 'border-red-500 ring-1 ring-red-500/40' : c.highlight ? 'border-amber-500/60' : 'border-m3-outlineLight dark:border-m3-outlineDark'
                } hover:border-blue-500 transition flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-start gap-3 min-w-0 flex-1">
-              <span class="w-10 h-10 rounded-xl font-black text-xs flex flex-col items-center justify-center shrink-0 text-white" style="background:${accentColor}">
-                <span class="text-[8px] opacity-80">MANCHE</span>
-                <span>${rd}</span>
-              </span>
+              <span class="w-10 h-10 rounded-xl font-black text-base flex items-center justify-center shrink-0 text-white leading-none tabular-nums" style="background:${accentColor}">${escapeHtml(String(rd))}</span>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2 flex-wrap">
                   <p class="font-black text-sm truncate">${escapeHtml(c.name)}</p>
@@ -479,11 +476,11 @@ export function renderAutoHub() {
           const active = state.autoSeries === id;
           return `
             <button onclick="setAutoSeries('${id}')" title="${escapeHtml(b.label)}" aria-label="${escapeHtml(b.label)}"
-                    class="m3-touch shrink-0 h-10 px-3 rounded-2xl flex items-center justify-center transition border ${
+                    class="m3-touch shrink-0 h-10 px-3 rounded-2xl flex items-center justify-center transition border-0 ${
                       active
-                        ? 'ring-2 ring-blue-500 border-transparent shadow-md'
-                        : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark opacity-80 hover:opacity-100'
-                    }" style="${active ? `background:${b.color}` : ''}">
+                        ? 'bg-m3-primaryContainerLight dark:bg-m3-primaryContainerDark ring-2 ring-m3-primaryLight/70 dark:ring-m3-primaryDark/70 opacity-100'
+                        : 'bg-transparent opacity-65 hover:opacity-100 hover:bg-slate-500/10'
+                    }">
               ${b.logoOnlyHtml}
             </button>
           `;
@@ -497,7 +494,7 @@ export function renderAutoHub() {
             return `
               <button onclick="setAutoSubTab('${t.id}')" class="m3-touch px-4 py-2 rounded-full text-xs font-black transition ${
                 isSel
-                  ? (t.live ? 'bg-red-600 text-white shadow' : 'bg-blue-600 text-white shadow')
+                  ? (t.live ? 'bg-red-600 text-white shadow' : 'bg-m3-primaryContainerLight dark:bg-m3-primaryContainerDark text-m3-primaryLight dark:text-m3-primaryDark shadow')
                   : (t.live ? 'bg-red-500/15 text-red-500 border border-red-500/30' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-slate-600 dark:text-slate-300')
               }">${escapeHtml(t.label)}</button>
             `;

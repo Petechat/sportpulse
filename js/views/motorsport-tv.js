@@ -54,32 +54,39 @@ export function renderF1StartingGrid(gridRows = [], season = '2026', maxRound = 
         </div>
         <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-[#E10600] text-white">TOP ${gridRows.length}</span>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
-        ${gridRows.map((r, idx) => {
-          const isRight = idx % 2 === 1;
-          const fullName = r.Driver ? `${r.Driver.givenName} ${r.Driver.familyName}` : (r.name || '');
-          const lastName = r.Driver?.familyName || fullName.split(' ').slice(-1)[0] || '';
-          const code = r.Driver?.code || r.code || lastName.slice(0, 3).toUpperCase();
-          const team = r.Constructor?.name || r.team || '';
-          const meta = getConstructorMeta(team);
-          const pos = r.grid || (idx + 1);
-          return `
-            <div onclick="openAthleteModal('${escapeJsStr(fullName)}', '${escapeJsStr(team)}', { series: 'f1', season: '${escapeJsStr(season)}', maxRound: ${maxRound ? Number(maxRound) : 'null'} })"
-                 class="cursor-pointer flex items-center gap-2 rounded-xl overflow-hidden bg-slate-900/90 border border-slate-800 hover:border-white/40 transition ${isRight ? 'sm:mt-4' : ''}">
-              <span class="w-8 h-11 bg-white text-slate-950 font-black text-sm flex items-center justify-center shrink-0">${pos}</span>
-              <div class="flex-1 min-w-0 flex items-center justify-between gap-2 px-2 py-1" style="border-left:4px solid ${meta.bg}; background: linear-gradient(90deg, ${meta.bg}33 0%, rgba(15,23,42,0.95) 80%)">
-                <div class="flex items-center gap-2 min-w-0">
-                  ${renderConstructorMini(team, meta.bg)}
-                  <div class="min-w-0">
-                    <p class="font-black italic uppercase text-xs tracking-tight truncate">${escapeHtml(lastName)}</p>
-                    <p class="text-[9px] text-slate-400 truncate">${escapeHtml(team)}</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 items-start">
+        ${(() => {
+          const renderGridCard = (r, idx) => {
+            const fullName = r.Driver ? `${r.Driver.givenName} ${r.Driver.familyName}` : (r.name || '');
+            const lastName = r.Driver?.familyName || fullName.split(' ').slice(-1)[0] || '';
+            const code = r.Driver?.code || r.code || lastName.slice(0, 3).toUpperCase();
+            const team = r.Constructor?.name || r.team || '';
+            const meta = getConstructorMeta(team);
+            const pos = r.grid || (idx + 1);
+            return `
+              <div onclick="openAthleteModal('${escapeJsStr(fullName)}', '${escapeJsStr(team)}', { series: 'f1', season: '${escapeJsStr(season)}', maxRound: ${maxRound ? Number(maxRound) : 'null'} })"
+                   class="cursor-pointer h-11 flex items-center gap-2 rounded-xl overflow-hidden bg-slate-900/90 border border-slate-800 hover:border-white/40 transition">
+                <span class="w-8 h-full bg-slate-300 text-slate-950 font-black text-sm flex items-center justify-center shrink-0">${pos}</span>
+                <div class="flex-1 h-full min-w-0 flex items-center justify-between gap-2 px-2 py-1" style="border-left:4px solid ${meta.bg}; background: linear-gradient(90deg, ${meta.bg}33 0%, rgba(15,23,42,0.95) 80%)">
+                  <div class="flex items-center gap-2 min-w-0">
+                    ${renderConstructorMini(team, meta.bg)}
+                    <div class="min-w-0">
+                      <p class="font-black italic uppercase text-xs tracking-tight truncate leading-tight">${escapeHtml(lastName)}</p>
+                      <p class="text-[9px] text-slate-400 truncate leading-tight">${escapeHtml(team)}</p>
+                    </div>
                   </div>
+                  ${renderDriverPortrait(fullName, code, meta.bg, 'w-8 h-8')}
                 </div>
-                ${renderDriverPortrait(fullName, code, meta.bg, 'w-8 h-8')}
               </div>
-            </div>
+            `;
+          };
+          const leftCol = gridRows.filter((_, i) => i % 2 === 0).map((r, k) => renderGridCard(r, k * 2)).join('');
+          const rightCol = gridRows.filter((_, i) => i % 2 === 1).map((r, k) => renderGridCard(r, k * 2 + 1)).join('');
+          return `
+            <div class="space-y-2">${leftCol}</div>
+            <div class="space-y-2 sm:mt-4">${rightCol}</div>
           `;
-        }).join('')}
+        })()}
       </div>
     </div>
   `;
