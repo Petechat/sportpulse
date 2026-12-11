@@ -62,14 +62,6 @@ export async function renderSettings() {
       hint: 'Jusqu\'à 1 000 req/heure gratuites',
     },
     {
-      id: 'cfg-openwec',
-      key: 'openwecKey',
-      label: 'WEC API — OpenWEC (ocblacktop.com)',
-      placeholder: 'Clé x-api-key OpenWEC...',
-      link: 'https://ocblacktop.com/',
-      hint: 'Live timing FIA WEC (optionnel)',
-    },
-    {
       id: 'cfg-wecapi',
       key: 'wecApiKey',
       label: 'WEC API — Blacktop (ocblacktop.com)',
@@ -136,7 +128,7 @@ export async function renderSettings() {
       <div class="p-5 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark space-y-4">
         <div>
           <h2 class="font-black text-sm flex items-center gap-2"><span class="material-symbols-outlined text-amber-500">key</span>Connecteurs &amp; Clés API (Optionnels)</h2>
-          <p class="text-xs text-slate-500 mt-1">L'application fonctionne sans aucune clé grâce aux flux publics gratuits. Ajoutez vos clés gratuites ci-dessous pour débloquer davantage de compétitions françaises (National 1, Pro D2, StarLigue) et de statistiques.</p>
+          <p class="text-xs text-slate-500 mt-1">L'application fonctionne sans aucune clé grâce aux flux publics gratuits (ESPN, OpenF1, Jolpica, OpenWEC sans clé, IBU, MLB, NHL). Ajoutez vos clés gratuites ci-dessous pour débloquer davantage de compétitions françaises (National 1, Pro D2, StarLigue) et de statistiques.</p>
         </div>
 
         <div class="space-y-4">
@@ -170,7 +162,6 @@ export async function saveSettingsForm(testKey = false) {
     liveTennisKey: (document.getElementById('cfg-livetennis')?.value || '').trim(),
     mmaKey: (document.getElementById('cfg-mma')?.value || '').trim(),
     pandascoreKey: (document.getElementById('cfg-pandascore')?.value || '').trim(),
-    openwecKey: (document.getElementById('cfg-openwec')?.value || '').trim(),
     wecApiKey: (document.getElementById('cfg-wecapi')?.value || '').trim(),
     autoDailyFootball: Boolean(document.getElementById('cfg-auto-fb')?.checked),
     autoDailyOthers: Boolean(document.getElementById('cfg-auto-other')?.checked),

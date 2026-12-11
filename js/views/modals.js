@@ -87,10 +87,14 @@ export function openCircuitModal(ev) {
     const svg = document.getElementById(modalId);
     const badge = document.getElementById(`${modalId}-badge`);
     if (!svg || !real) return;
+    if (real.viewBox) svg.setAttribute('viewBox', real.viewBox);
+    const spHtml = real.startPoint
+      ? `<circle cx="${real.startPoint[0]}" cy="${real.startPoint[1]}" r="5" fill="#22C55E" stroke="#FFFFFF" stroke-width="1.5" />`
+      : '';
     svg.innerHTML = `
-      <path d="${real.svgPath}" fill="none" stroke="rgba(59,130,246,0.22)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="${real.svgPath}" fill="none" stroke="#EF4444" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
-      <circle cx="${real.startPoint[0]}" cy="${real.startPoint[1]}" r="5" fill="#22C55E" stroke="#FFFFFF" stroke-width="1.5" />
+      <path d="${real.svgPath}" fill="none" stroke="rgba(59,130,246,0.22)" vector-effect="non-scaling-stroke" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="${real.svgPath}" fill="none" stroke="#EF4444" vector-effect="non-scaling-stroke" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+      ${spHtml}
     `;
     if (badge) {
       badge.textContent = 'Tracé officiel GPS';
@@ -108,7 +112,10 @@ export function openCrewModal(entry) {
     <div class="space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-center gap-3">
-          <span class="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-sm shadow shrink-0" style="background:${entry.color || meta.bg}">${escapeHtml(meta.abbr)}</span>
+          ${meta.logo
+            ? `<div class="w-12 h-12 rounded-2xl bg-white dark:bg-slate-900 border border-m3-outlineLight dark:border-m3-outlineDark p-1.5 flex items-center justify-center shrink-0 shadow"><img src="${escapeHtml(meta.logo)}" alt="" class="w-full h-full object-contain" onerror="this.parentElement.outerHTML='<span class=\'w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-sm shadow shrink-0\' style=\'background:${entry.color || meta.bg}\'>${escapeHtml(meta.abbr)}</span>'" /></div>`
+            : `<span class="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-sm shadow shrink-0" style="background:${entry.color || meta.bg}">${escapeHtml(meta.abbr)}</span>`
+          }
           <div>
             <span class="text-[10px] font-black uppercase text-emerald-500">${escapeHtml(entry.seriesName || 'Endurance')} ${entry.car ? `• Voiture ${escapeHtml(entry.car)}` : ''}</span>
             <h3 class="font-black text-lg leading-tight">${escapeHtml(entry.team || meta.label)}</h3>

@@ -155,6 +155,7 @@ Object.assign(window, {
     document.getElementById('master-pane')?.classList.remove('hidden');
   },
   setAutoSeries: (s) => { state.autoSeries = s; state.autoSubTab = s === 'f1' ? 'live' : 'standings'; Promise.all([loadAutoHubData(false), ensureF1DriversAndSeason(false)]).then(renderAutoHub); },
+  setAutoSeason: (yr) => { state.autoSeason = yr; ensureF1DriversAndSeason(true).then(renderAutoHub); },
   setAutoSubTab: (t) => { state.autoSubTab = t; renderAutoHub(); },
   setWecClass: (c) => { state.wecClassFilter = c; renderAutoHub(); },
   setImsaClass: (c) => { state.imsaClassFilter = c; renderAutoHub(); },

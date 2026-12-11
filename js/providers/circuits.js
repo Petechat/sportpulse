@@ -435,6 +435,116 @@ export const CIRCUITS_DB = [
     svgPath: 'M 34,88 L 62,44 L 138,34 L 206,56 L 194,106 L 122,94 L 68,110 Z',
     startPoint: [82, 102],
   },
+  {
+    keys: ['mugello'],
+    raceTracksSlug: 'mugello',
+    motoGpSlug: 'mugello',
+    f1CircuitId: 'it-1974',
+    name: 'Autodromo Internazionale del Mugello',
+    location: 'Scarperia, Italie',
+    length: '5.245 km',
+    turns: 15,
+    direction: 'Horaire',
+    record: '1:15.144 (F1) • 1:44.504 (MotoGP)',
+    description: 'Circuit toscan rapide et fluide : San Donato, Casanova-Savelli, Arrabbiata 1 & 2.',
+    svgPath: 'M 40,86 L 78,42 L 155,34 L 208,64 L 188,108 L 118,98 L 62,110 Z',
+    startPoint: [70, 96],
+  },
+  {
+    keys: ['zandvoort'],
+    f1CircuitId: 'nl-1948',
+    raceTracksSlug: 'zandvoort',
+    name: 'Circuit Zandvoort',
+    location: 'Zandvoort, Pays-Bas',
+    length: '4.259 km',
+    turns: 14,
+    direction: 'Horaire',
+    record: '1:11.097 (F1)',
+    description: 'Circuit côtier dans les dunes avec virages relevés (Tarzan, Hugenholtz, Arie Luyendyk).',
+    svgPath: 'M 42,88 L 62,38 L 145,36 L 205,68 L 175,108 L 95,102 L 48,108 Z',
+    startPoint: [58, 96],
+  },
+  {
+    keys: ['brands hatch'],
+    raceTracksSlug: 'brands-hatch',
+    name: 'Brands Hatch (Grand Prix)',
+    location: 'Kent, Royaume-Uni',
+    length: '3.916 km',
+    turns: 9,
+    direction: 'Horaire',
+    record: '1:09.593 (A1GP)',
+    description: 'Tracé britannique vallonné célèbre pour Paddock Hill Bend, Druids et Surtees.',
+    svgPath: 'M 38,88 L 76,38 L 165,36 L 208,74 L 172,110 L 92,102 L 44,104 Z',
+    startPoint: [66, 98],
+  },
+  {
+    keys: ['misano'],
+    motoGpSlug: 'misano',
+    raceTracksSlug: 'misano',
+    name: 'Misano World Circuit Marco Simoncelli',
+    location: 'Misano Adriatico, Italie',
+    length: '4.226 km',
+    turns: 16,
+    direction: 'Horaire',
+    record: '1:30.031 (MotoGP)',
+    description: 'Circuit technique de la côte adriatique avec le Curvone rapide.',
+    svgPath: 'M 36,88 L 68,42 L 152,36 L 204,64 L 182,110 L 96,102 L 44,106 Z',
+    startPoint: [72, 102],
+  },
+  {
+    keys: ['magny-cours', 'magny cours'],
+    f1CircuitId: 'fr-1991',
+    raceTracksSlug: 'magny-cours',
+    name: 'Circuit de Nevers Magny-Cours',
+    location: 'Magny-Cours, France',
+    length: '4.411 km',
+    turns: 17,
+    direction: 'Horaire',
+    record: '1:15.377 (F1)',
+    description: 'Tracé nivernais avec Estoril, l’épingle d’Adélaïde et le Château d’Eau.',
+    svgPath: 'M 38,88 L 82,36 L 165,38 L 206,72 L 178,108 L 96,100 L 46,108 Z',
+    startPoint: [66, 98],
+  },
+  {
+    keys: ['jerez'],
+    motoGpSlug: 'jerez',
+    f1CircuitId: 'es-1986',
+    name: 'Circuito de Jerez — Ángel Nieto',
+    location: 'Jerez de la Frontera, Espagne',
+    length: '4.423 km',
+    turns: 13,
+    direction: 'Horaire',
+    record: '1:36.170 (MotoGP)',
+    description: 'Circuit andalou emblématique du MotoGP avec Dry Sack et le virage Jorge Lorenzo.',
+    svgPath: 'M 36,88 L 72,40 L 158,34 L 206,70 L 176,108 L 94,100 L 46,106 Z',
+    startPoint: [66, 98],
+  },
+  {
+    keys: ['assen'],
+    motoGpSlug: 'assen',
+    name: 'TT Circuit Assen',
+    location: 'Assen, Pays-Bas',
+    length: '4.542 km',
+    turns: 18,
+    direction: 'Horaire',
+    record: '1:30.540 (MotoGP)',
+    description: 'La Cathédrale de la vitesse : enchaînements rapides et chicane Geert Timmer.',
+    svgPath: 'M 40,92 L 62,38 L 152,32 L 206,68 L 178,110 L 92,102 L 46,108 Z',
+    startPoint: [62, 100],
+  },
+  {
+    keys: ['valencia', 'valence', 'ricardo tormo'],
+    motoGpSlug: 'valencia',
+    name: 'Circuit Ricardo Tormo',
+    location: 'Cheste, Espagne',
+    length: '4.005 km',
+    turns: 14,
+    direction: 'Anti-horaire',
+    record: '1:28.931 (MotoGP)',
+    description: 'Circuit en amphithéâtre théâtre traditionnel de la finale MotoGP.',
+    svgPath: 'M 38,84 L 84,36 L 166,40 L 204,76 L 172,110 L 86,102 L 42,100 Z',
+    startPoint: [98, 102],
+  },
 ];
 
 export function resolveCircuitInfo(venueOrName = '', fallbackTitle = '') {
@@ -500,29 +610,67 @@ function geojsonToSvgData(geojson) {
   return { svgPath: d, startPoint: mapped[0], isReal: true };
 }
 
+function extractSvgTrackData(svgText) {
+  if (!svgText || !svgText.includes('<svg')) return null;
+  try {
+    const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+    const svgEl = doc.querySelector('svg');
+    if (!svgEl) return null;
+    const viewBox = svgEl.getAttribute('viewBox') || '0 0 240 140';
+    const paths = Array.from(svgEl.querySelectorAll('path'))
+      .map((p) => p.getAttribute('d') || '')
+      .filter((d) => d.length > 20)
+      .sort((a, b) => b.length - a.length);
+    if (paths.length > 0) {
+      return { svgPath: paths[0], viewBox, startPoint: null, isReal: true };
+    }
+  } catch {}
+  return null;
+}
+
 export async function loadRealCircuitTrack(circuitInfo) {
   if (!circuitInfo) return null;
-  const keySlug = circuitInfo.trackAtlasSlug || circuitInfo.f1CircuitId;
+  const keySlug = circuitInfo.trackAtlasSlug || circuitInfo.f1CircuitId || circuitInfo.raceTracksSlug || circuitInfo.motoGpSlug;
   if (!keySlug) return null;
 
-  const cacheId = `circuit:real:${keySlug}`;
+  const cacheId = `circuit:real:v2:${keySlug}`;
   const cached = await getCache(cacheId);
   if (cached) return cached;
 
-  const urls = [];
+  const geoUrls = [];
   if (circuitInfo.trackAtlasSlug) {
-    urls.push(`${GH_RAW_BASE}/tobi/track-atlas/main/tracks/${circuitInfo.trackAtlasSlug}.geojson`);
+    geoUrls.push(`${GH_RAW_BASE}/tobi/track-atlas/main/tracks/${circuitInfo.trackAtlasSlug}.geojson`);
   }
   if (circuitInfo.f1CircuitId) {
-    urls.push(`${GH_RAW_BASE}/bacinger/f1-circuits/master/circuits/${circuitInfo.f1CircuitId}.geojson`);
+    geoUrls.push(`${GH_RAW_BASE}/bacinger/f1-circuits/master/circuits/${circuitInfo.f1CircuitId}.geojson`);
   }
 
-  for (const url of urls) {
+  for (const url of geoUrls) {
     try {
       const res = await fetch(url);
       if (!res.ok) continue;
       const geo = await res.json();
       const parsed = geojsonToSvgData(geo);
+      if (parsed) {
+        await setCache(cacheId, parsed, 30 * 86400 * 1000);
+        return parsed;
+      }
+    } catch { /* try next */ }
+  }
+
+  const svgUrls = [];
+  if (circuitInfo.raceTracksSlug) {
+    svgUrls.push(`${GH_RAW_BASE}/LigasAVBrasil/RaceTracksAPI/main/tracks/${circuitInfo.raceTracksSlug}.svg`);
+  }
+  if (circuitInfo.motoGpSlug) {
+    svgUrls.push(`${GH_RAW_BASE}/Steema/MotoGP/master/circuits/${circuitInfo.motoGpSlug}.svg`);
+  }
+
+  for (const url of svgUrls) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      const parsed = extractSvgTrackData(await res.text());
       if (parsed) {
         await setCache(cacheId, parsed, 30 * 86400 * 1000);
         return parsed;

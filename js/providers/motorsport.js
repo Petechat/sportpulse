@@ -30,14 +30,15 @@ export const WEC_2026_DATA = {
     { rd: 8, name: '8 Heures de Bahreïn',    circuit: 'Bahrain International Circuit', date: '07 Nov 2026', isoDate: '2026-11-07', flag: 'BH', classes: 'Hypercar • LMGT3' },
   ],
   calendar2027: [
-    { rd: 1, name: '1812 km du Qatar (WEC 2027)',     circuit: 'Lusail International Circuit', date: 'Mar 2027', isoDate: '2027-03-28', flag: 'QA', classes: 'Hypercar • LMGT3' },
-    { rd: 2, name: '6 Heures d\'Imola (WEC 2027)',    circuit: 'Autodromo Enzo e Dino Ferrari', date: 'Avr 2027', isoDate: '2027-04-18', flag: 'IT', classes: 'Hypercar • LMGT3' },
-    { rd: 3, name: '6 Heures de Spa (WEC 2027)',      circuit: 'Spa-Francorchamps', date: 'Mai 2027', isoDate: '2027-05-08', flag: 'BE', classes: 'Hypercar • LMGT3' },
-    { rd: 4, name: '24 Heures du Mans (WEC 2027)',    circuit: 'Circuit de la Sarthe', date: '12-13 Juin 2027', isoDate: '2027-06-12', flag: 'FR', highlight: true, classes: 'Hypercar • LMP2 • LMGT3' },
-    { rd: 5, name: '6 Heures de São Paulo (WEC 2027)', circuit: 'Interlagos', date: 'Juil 2027', isoDate: '2027-07-18', flag: 'BR', classes: 'Hypercar • LMGT3' },
-    { rd: 6, name: 'Lone Star Le Mans (WEC 2027)',    circuit: 'Circuit of the Americas', date: 'Sep 2027', isoDate: '2027-09-05', flag: 'US', classes: 'Hypercar • LMGT3' },
-    { rd: 7, name: '6 Heures de Fuji (WEC 2027)',     circuit: 'Fuji Speedway', date: 'Sep 2027', isoDate: '2027-09-26', flag: 'JP', classes: 'Hypercar • LMGT3' },
-    { rd: 8, name: '8 Heures de Bahreïn (WEC 2027)',  circuit: 'Bahrain International Circuit', date: 'Nov 2027', isoDate: '2027-11-06', flag: 'BH', classes: 'Hypercar • LMGT3' },
+    { rd: 1, tvTag: 'QAT 27 MAR', name: 'Qatar 1812km (WEC 2027)',                        circuit: 'Lusail International Circuit',  date: '25-27 Mar 2027', isoDate: '2027-03-27', flag: 'QA', classes: 'Hypercar • LMGT3' },
+    { rd: 2, tvTag: 'ITA 11 AVR', name: '6 Heures d\'Imola (WEC 2027)',                   circuit: 'Autodromo Enzo e Dino Ferrari', date: '09-11 Avr 2027', isoDate: '2027-04-11', flag: 'IT', classes: 'Hypercar • LMGT3' },
+    { rd: 3, tvTag: 'GBR 25 AVR', name: '6 Heures de Silverstone (WEC 2027)',             circuit: 'Silverstone Circuit',           date: '23-25 Avr 2027', isoDate: '2027-04-25', flag: 'GB', classes: 'Hypercar • LMGT3' },
+    { rd: 4, tvTag: 'BEL 15 MAI', name: 'TotalEnergies 6 Heures de Spa (WEC 2027)',       circuit: 'Spa-Francorchamps',             date: '13-15 Mai 2027', isoDate: '2027-05-15', flag: 'BE', classes: 'Hypercar • LMGT3' },
+    { rd: 5, tvTag: 'FRA 12 JUN', name: '24 Heures du Mans (WEC 2027)',                   circuit: 'Circuit de la Sarthe',          date: '06-13 Jun 2027', isoDate: '2027-06-12', flag: 'FR', highlight: true, classes: 'Hypercar • LMP2 • LMGT3' },
+    { rd: 6, tvTag: 'BRA 11 JUL', name: 'ROLEX 6 Heures de São Paulo (WEC 2027)',         circuit: 'Interlagos',                    date: '09-11 Jul 2027', isoDate: '2027-07-11', flag: 'BR', classes: 'Hypercar • LMGT3' },
+    { rd: 7, tvTag: 'USA 12 SEP', name: 'Lone Star Le Mans (WEC 2027)',                   circuit: 'Circuit of the Americas',       date: '10-12 Sep 2027', isoDate: '2027-09-12', flag: 'US', classes: 'Hypercar • LMGT3' },
+    { rd: 8, tvTag: 'JPN 26 SEP', name: '6 Heures de Fuji (WEC 2027)',                    circuit: 'Fuji Speedway',                 date: '24-26 Sep 2027', isoDate: '2027-09-26', flag: 'JP', classes: 'Hypercar • LMGT3' },
+    { rd: 9, tvTag: 'BHR 6 NOV',  name: 'Bapco Energies 8 Heures du Bahreïn (WEC 2027)',  circuit: 'Bahrain International Circuit', date: '04-06 Nov 2027', isoDate: '2027-11-06', flag: 'BH', classes: 'Hypercar • LMGT3' },
   ],
 };
 
@@ -284,11 +285,9 @@ export async function loadAutoHubData(force = false) {
     state.isLoadingF1 = false;
   }
 
-  if (state.autoSeries === 'wec' && state.apiConfig.openwecKey && (force || !state.wecLiveData)) {
+  if (['wec', 'imsa', 'elms', 'alms'].includes(state.autoSeries) && (force || !state.wecLiveData)) {
     try {
-      const headers = new Headers();
-      headers.set('x-api-key', state.apiConfig.openwecKey);
-      const r = await fetch('https://api.openwec.com/v1/sessions/latest', { headers });
+      const r = await fetch('https://api.openwec.com/v1/sessions/latest');
       if (r.ok) state.wecLiveData = await r.json();
     } catch {}
   }

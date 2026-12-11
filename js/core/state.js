@@ -20,7 +20,6 @@ const DEFAULT_CONFIG = {
   liveTennisKey: '',
   mmaKey: '',
   pandascoreKey: '',
-  openwecKey: '',
   wecApiKey: '',
   autoDailyFootball: true,
   autoDailyOthers: false,
