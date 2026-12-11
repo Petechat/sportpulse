@@ -1,11 +1,12 @@
 import { state } from '../core/state.js';
 import { escapeHtml, escapeJsStr, formatRelativeTime } from '../core/utils.js';
-import { RSS_FEEDS } from '../providers/rss.js';
+import { getActiveNewsChannels } from '../providers/rss.js';
 
 export function renderNews() {
   const container = document.getElementById('view-news');
   if (!container) return;
 
+  const channels = getActiveNewsChannels();
   const hasFilter = state.newsSelectedSources.size > 0;
   const filtered = state.newsItems.filter((a) => !hasFilter || state.newsSelectedSources.has(a.sourceId));
   const selected = filtered.find((a) => a.id === state.newsSelectedId) || filtered[0] || null;
@@ -15,7 +16,7 @@ export function renderNews() {
       <div class="shrink-0 p-3 sm:p-4 border-b border-m3-outlineLight dark:border-m3-outlineDark bg-m3-surfaceLight/80 dark:bg-m3-surfaceDark/80 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h1 class="font-black text-base">Actualités Sportives</h1>
+            <h1 class="font-black text-base">Actualités Sportives FR</h1>
             <p class="text-[11px] text-slate-500">${filtered.length} article(s)</p>
           </div>
           <button onclick="refreshNews()" class="m3-touch px-3 py-1.5 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-xs font-bold flex items-center gap-1">
@@ -24,7 +25,7 @@ export function renderNews() {
         </div>
         <div class="flex items-center gap-1.5 overflow-x-auto m3-hscroll pb-1">
           <button onclick="clearNewsFilter()" class="m3-touch shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ${!hasFilter ? 'bg-blue-600 text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300'}">Toutes</button>
-          ${RSS_FEEDS.map((f) => {
+          ${channels.map((f) => {
             const active = state.newsSelectedSources.has(f.id);
             return `
               <button onclick="toggleNewsSource('${f.id}')" class="m3-touch shrink-0 px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 ${
