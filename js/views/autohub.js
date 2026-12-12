@@ -232,7 +232,7 @@ function renderDriversStandingsTab(series, yr) {
       <div class="space-y-3">
         <div class="flex gap-2">
           <button onclick="setWecClass('hypercar')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${state.wecClassFilter !== 'lmgt3' ? 'bg-[#E30613] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">HYPERCAR</button>
-          <button onclick="setWecClass('lmgt3')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${state.wecClassFilter === 'lmgt3' ? 'bg-[#FF6B00] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMGT3</button>
+          <button onclick="setWecClass('lmgt3')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${state.wecClassFilter === 'lmgt3' ? 'bg-[#009B3A] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMGT3</button>
         </div>
         ${renderWecTimingTower(entries, state.wecClassFilter, true)}
       </div>
@@ -346,11 +346,11 @@ function renderConstructorsStandingsTab(series, yr) {
     filterHtml = `
       <div class="flex gap-2">
         <button onclick="setWecClass('hypercar')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${isHyp ? 'bg-[#E30613] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">HYPERCAR</button>
-        <button onclick="setWecClass('lmgt3')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${!isHyp ? 'bg-[#FF6B00] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMGT3</button>
+        <button onclick="setWecClass('lmgt3')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${!isHyp ? 'bg-[#009B3A] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMGT3</button>
       </div>
     `;
     subBarHtml = `
-      <div class="${isHyp ? 'bg-[#E30613]' : 'bg-[#FF6B00]'} px-4 py-1.5 flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-white">
+      <div class="${isHyp ? 'bg-[#E30613]' : 'bg-[#009B3A]'} px-4 py-1.5 flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-white">
         <span>CONSTRUCTEURS • ${isHyp ? 'HYPERCAR' : 'LMGT3'}</span>
         <span>POS • MARQUE • PTS</span>
       </div>

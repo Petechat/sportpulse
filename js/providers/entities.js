@@ -7,11 +7,6 @@ const WEC_PACK_DIR = 'assets/logos/WEC/WEC Leaderboard Multi Screen';
 const CAR_LOGOS_CDN = 'https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset@master/logos/thumb';
 
 export const WEC_PACK_ASSETS = {
-  main: `${WEC_PACK_DIR}/WEC_Main.png`,
-  multiMain: `${WEC_PACK_DIR}/Multimain.png`,
-  pit: `${WEC_PACK_DIR}/pit.png`,
-  safetyCar: `${WEC_PACK_DIR}/safetycar.png`,
-  checkered: `${WEC_PACK_DIR}/checkered1.png`,
   classHypercar: `${WEC_PACK_DIR}/classhypercar.png`,
   classLmp2: `${WEC_PACK_DIR}/classlmp2.png`,
   classLmgt3: `${WEC_PACK_DIR}/classlmgt3.png`,

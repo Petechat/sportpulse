@@ -286,7 +286,7 @@ export function renderWecTimingTower(entries, activeClass = 'hypercar', showDuel
   const isLmgt3 = cls === 'lmgt3';
   const isLmp2 = cls === 'lmp2';
   const catLabel = isLmgt3 ? 'LMGT3' : isLmp2 ? 'LMP2' : 'HYPERCAR';
-  const catHex = isLmgt3 ? '#FF6B00' : isLmp2 ? '#0055A5' : '#E30613';
+  const catHex = isLmgt3 ? '#009B3A' : isLmp2 ? '#0055A5' : '#E30613';
   const bannerPng = isLmgt3 ? WEC_PACK_ASSETS.classLmgt3 : isLmp2 ? WEC_PACK_ASSETS.classLmp2 : WEC_PACK_ASSETS.classHypercar;
   const top1 = entries[0];
   const top2 = entries[1];
@@ -295,27 +295,20 @@ export function renderWecTimingTower(entries, activeClass = 'hypercar', showDuel
   return `
     <div class="space-y-4">
       <div class="rounded-3xl bg-[#0C1438] border border-[#1B2B65] overflow-hidden text-white shadow-2xl">
-        <!-- En-tête WEC_ref avec assets GitHub -->
+        <!-- En-tête WEC_ref -->
         <div class="px-4 py-3 bg-[#070D26] flex items-center justify-between border-b border-[#1B2B65]">
           <div class="flex items-center gap-3">
-            <img src="${WEC_PACK_ASSETS.main}" alt="FIA WEC" class="h-6 w-auto object-contain"
-              onerror="this.outerHTML=decodeURIComponent('${encodeURIComponent('')}')" />
             ${renderUnifiedMotorsportLogo('wec', 'h-5 w-auto')}
             <span class="font-black italic text-xs uppercase tracking-wider text-blue-100">${showDuel ? 'FIA WEC • EN COURS' : "CLASSEMENT D'ARRIVÉE"}</span>
           </div>
-          <div class="flex items-center gap-2">
-            ${!showDuel ? `<img src="${WEC_PACK_ASSETS.checkered}" alt="Damier" class="h-5 w-auto object-contain" onerror="this.style.display='none'" />` : ''}
-            <span class="font-mono font-black text-[11px] px-2.5 py-1 rounded bg-[#0C1438] border border-cyan-400/40 text-cyan-300">${maxRound ? `MANCHE ${maxRound}` : 'FIA WEC'}</span>
-          </div>
+          <span class="font-mono font-black text-[11px] px-2.5 py-1 rounded bg-[#0C1438] border border-cyan-400/40 text-cyan-300">${maxRound ? `MANCHE ${maxRound}` : 'FIA WEC'}</span>
         </div>
 
-        <!-- Bandeau catégorie officiel WEC (PNG GitHub + repli couleur officielle) -->
-        <div class="px-4 py-1.5 flex items-center justify-between text-[11px] font-black italic uppercase tracking-wider text-white" style="background:${catHex}">
-          <div class="flex items-center gap-2">
-            <img src="${bannerPng}" alt="${catLabel}" class="h-5 w-auto object-contain" onerror="this.style.display='none'" />
-            <span>${catLabel}</span>
-          </div>
-          <span>POS • # • ÉCURIE • ${isLmgt3 ? 'PTS' : 'ÉNERGIE • PTS'}</span>
+        <!-- Bandeau catégorie officiel WEC (fond entier avec bandeau fourni + repli couleur officielle) -->
+        <div class="px-4 py-2 flex items-center justify-between text-[11px] font-black italic uppercase tracking-wider text-white"
+             style="background-color:${catHex}; background-image: linear-gradient(90deg, rgba(7,13,38,0.18) 0%, rgba(7,13,38,0.45) 100%), url('${bannerPng}'); background-size: cover; background-position: center;">
+          <span class="drop-shadow">${catLabel}</span>
+          <span class="drop-shadow">POS • # • ÉCURIE • ${isLmgt3 ? 'PTS' : 'ÉNERGIE • PTS'}</span>
         </div>
 
         <!-- Battle for 1st (style WEC_ref jaune / rouge) -->
