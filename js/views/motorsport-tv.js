@@ -450,11 +450,15 @@ export function renderFormulaEStandings(standings = [], maxRound = null) {
 }
 
 export function renderAlmsTimingTower(standings = [], maxRound = null) {
-  const blocks = [
-    { label: 'HYPERCAR / GÉNÉRAL', hex: '#E30613', rows: standings },
-    { label: 'LMP2', hex: '#00A3E0', rows: standings.filter((r) => !String(r.chassis || r.cls || '').toUpperCase().includes('GT')) },
-    { label: 'GT3 / LMGT3', hex: '#009B3A', rows: standings.filter((r) => String(r.chassis || r.cls || '').toUpperCase().includes('GT')) },
-  ].filter((b) => b.rows.length > 0);
+  const hasExplicitCls = standings.some((r) => r.cls);
+  const blocks = hasExplicitCls ? [
+    { label: 'HYPERCAR', hex: '#E30613', rows: standings.filter((r) => r.cls === 'Hypercar') },
+    { label: 'LMP2', hex: '#00A3E0', rows: standings.filter((r) => r.cls === 'LMP2') },
+    { label: 'LMP3', hex: '#6A0DAD', rows: standings.filter((r) => r.cls === 'LMP3') },
+    { label: 'GT3 / LMGT3', hex: '#009B3A', rows: standings.filter((r) => r.cls === 'GT' || r.cls === 'LMGT3') },
+  ].filter((b) => b.rows.length > 0) : [
+    { label: 'CLASSEMENT', hex: '#E30613', rows: standings },
+  ];
   return `
     <div class="rounded-3xl bg-[#0C1438] border border-[#1B2B65] overflow-hidden text-white shadow-2xl">
       <div class="px-4 py-3 bg-[#070D26] flex items-center justify-between border-b border-[#1B2B65]">
@@ -621,8 +625,14 @@ export function renderImsaTimingTower(entries = [], activeClass = 'ALL') {
       </div>
       <div class="divide-y divide-slate-800/80">
         ${(entries || []).map((d) => {
-          const isGtp = String(d.cls || '').toUpperCase() === 'GTP';
-          const clsBadge = isGtp ? 'bg-[#007AC2] text-white' : 'bg-[#22C55E] text-slate-950';
+          const cUp = String(d.cls || '').toUpperCase();
+          const clsBadge = cUp === 'GTP'
+            ? 'bg-[#007AC2] text-white'
+            : cUp === 'LMP2'
+              ? 'bg-[#00A3E0] text-slate-950'
+              : cUp === 'GTD PRO'
+                ? 'bg-[#E31B23] text-white'
+                : 'bg-[#22C55E] text-slate-950';
           return `
             <div onclick='openCrewFromCard(${JSON.stringify({ ...d, seriesId: 'imsa', seriesName: `IMSA ${d.cls || ''}` }).replace(/'/g, "&#39;")})'
                  class="m3-touch cursor-pointer px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-white/5 transition">
@@ -1101,7 +1111,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
 
   let arrivalHtml = '';
   const arrivalRows = gen.results.map((r) => ({ ...r, seriesId: series, season, maxRound: Number(ev.rd || 1) }));
-  if (series === 'wec') arrivalHtml = renderWecTimingTower(arrivalRows, activeCls.toLowerCase() === 'lmgt3' ? 'lmgt3' : 'hypercar', false, ev.rd);
+  if (series === 'wec') arrivalHtml = renderWecTimingTower(arrivalRows, (activeCls || 'hypercar').toLowerCase(), false, ev.rd);
   else if (series === 'formulae') arrivalHtml = renderFormulaEStandings(arrivalRows, ev.rd);
   else if (series === 'alms') arrivalHtml = renderAlmsTimingTower(arrivalRows, ev.rd);
   else if (series === 'elms') arrivalHtml = renderElmsTimingTower(arrivalRows, activeCls || 'LMP2', ev.rd);

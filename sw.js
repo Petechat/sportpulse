@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sportpulse-hub-v20';
+const CACHE_NAME = 'sportpulse-hub-v21';
 const SHELL_ASSETS = [
   './',
   './index.html',

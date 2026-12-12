@@ -97,11 +97,41 @@ async function sapFetch(path, ttlMs = 300000, force = false) {
   }
 }
 
+export async function testSportsApiProKey(customKey = null) {
+  const key = (customKey !== null ? customKey : (state.apiConfig.sportsApiProKey || '')).trim();
+  if (!key) return { ok: false, error: 'Clé vide' };
+  try {
+    const res = await fetch(`${SAP_DARTS_BASE}/live`, {
+      headers: { 'x-api-key': key, Accept: 'application/json' },
+    });
+    if (res.status === 401 || res.status === 403) {
+      return { ok: false, error: `Clé refusée (HTTP ${res.status})` };
+    }
+    if (!res.ok) {
+      return { ok: false, error: `Erreur HTTP ${res.status}` };
+    }
+    const data = await res.json();
+    const list = data?.events || data?.matches || data?.data || (Array.isArray(data) ? data : []);
+    return { ok: true, liveCount: Array.isArray(list) ? list.length : 0 };
+  } catch (e) {
+    return { ok: false, error: e?.message || 'Erreur réseau' };
+  }
+}
+
 function mapSapDartsMatch(m) {
   const homeObj = m.homeTeam || m.home || m.player1 || {};
   const awayObj = m.awayTeam || m.away || m.player2 || {};
   const hScore = m.homeScore?.current ?? m.homeScore?.sets ?? m.scores?.home ?? '-';
   const aScore = m.awayScore?.current ?? m.awayScore?.sets ?? m.scores?.away ?? '-';
+  const p1Sets = [];
+  const p2Sets = [];
+  for (let i = 1; i <= 13; i += 1) {
+    const k = `period${i}`;
+    if (m.homeScore?.[k] !== undefined || m.awayScore?.[k] !== undefined) {
+      p1Sets.push(m.homeScore?.[k] ?? 0);
+      p2Sets.push(m.awayScore?.[k] ?? 0);
+    }
+  }
   const st = String(m.status?.type || m.status || '').toLowerCase();
   const status = st.includes('live') || st.includes('inprogress')
     ? 'live'
@@ -125,6 +155,7 @@ function mapSapDartsMatch(m) {
     venue: m.venue?.name || m.tournament?.country || '',
     round: m.roundInfo?.name || '',
     displayType: 'duel',
+    sets: p1Sets.length > 0 ? { p1: p1Sets, p2: p2Sets } : null,
     home: {
       id: homeObj.id || null,
       name: homeObj.name || homeObj.shortName || 'Joueur 1',
@@ -235,8 +266,8 @@ export async function fetchDartsMonthEvents(ym) {
 
 export async function fetchDartsLiveMatches(force = false) {
   if (!state.apiConfig.sportsApiProKey) return [];
-  const data = await sapFetch('/matches/live', 45000, force);
-  const list = data?.events || data?.matches || data?.data || [];
+  const data = await sapFetch('/live', 45000, force);
+  const list = data?.events || data?.matches || data?.data || (Array.isArray(data) ? data : []);
   return Array.isArray(list) ? list.map(mapSapDartsMatch) : [];
 }
 
@@ -293,14 +324,46 @@ export async function fetchDartsStandings(season = '2026') {
 
 export async function fetchDartsMatchDetails(ev, force = false) {
   const out = { stats: [], lineups: [], events: [], h2h: [], standings: [] };
-  if (ev.detailRef?.type === 'darts-sap' && state.apiConfig.sportsApiProKey) {
-    const mid = ev.detailRef.matchId;
-    const [stRes, h2hRes] = await Promise.allSettled([
-      sapFetch(`/matches/${encodeURIComponent(mid)}/statistics`, 180000, force),
-      sapFetch(`/matches/${encodeURIComponent(mid)}/h2h`, 3600000, force),
+  let mid = ev.detailRef?.type === 'darts-sap' ? ev.detailRef.matchId : null;
+
+  // Si l'événement vient de TheSportsDB mais qu'une clé SportsAPI Pro est présente, tenter un rapprochement
+  if (!mid && state.apiConfig.sportsApiProKey) {
+    const liveList = await fetchDartsLiveMatches(force);
+    const hLow = (ev.home?.name || '').toLowerCase();
+    const aLow = (ev.away?.name || '').toLowerCase();
+    const match = liveList.find((m) => {
+      const mh = (m.home?.name || '').toLowerCase();
+      const ma = (m.away?.name || '').toLowerCase();
+      return (hLow && (mh.includes(hLow) || ma.includes(hLow))) || (aLow && (mh.includes(aLow) || ma.includes(aLow)));
+    });
+    if (match) mid = match.rawId;
+  }
+
+  if (mid && state.apiConfig.sportsApiProKey) {
+    const [mRes, stRes, h2hRes] = await Promise.allSettled([
+      sapFetch(`/match/${encodeURIComponent(mid)}`, 45000, force),
+      sapFetch(`/match/${encodeURIComponent(mid)}/statistics`, 60000, force),
+      sapFetch(`/match/${encodeURIComponent(mid)}/h2h`, 3600000, force),
     ]);
+
+    const rawM = (mRes.status === 'fulfilled' && (mRes.value?.event || mRes.value?.match || mRes.value?.data || mRes.value)) || ev.detailRef?.raw;
+    if (rawM && rawM.homeScore && rawM.awayScore) {
+      for (let i = 1; i <= 13; i += 1) {
+        const k = `period${i}`;
+        if (rawM.homeScore[k] !== undefined || rawM.awayScore[k] !== undefined) {
+          out.events.push({
+            time: `Set ${i}`,
+            player: `${ev.home?.name || 'J1'} ${rawM.homeScore[k] ?? 0} - ${rawM.awayScore[k] ?? 0} ${ev.away?.name || 'J2'}`,
+            detail: rawM.status?.description || 'Score par set / leg',
+            type: 'Set',
+          });
+        }
+      }
+    }
+
     if (stRes.status === 'fulfilled' && stRes.value) {
-      const groups = stRes.value?.statistics?.[0]?.groups || stRes.value?.groups || [];
+      const rootStat = stRes.value?.statistics || stRes.value?.data?.statistics || stRes.value;
+      const groups = (Array.isArray(rootStat) ? rootStat[0]?.groups : rootStat?.groups) || [];
       groups.forEach((g) => {
         (g.statisticsItems || g.items || []).forEach((it) => {
           out.stats.push({
@@ -311,8 +374,9 @@ export async function fetchDartsMatchDetails(ev, force = false) {
         });
       });
     }
+
     if (h2hRes.status === 'fulfilled' && h2hRes.value) {
-      const duels = h2hRes.value?.events || h2hRes.value?.matches || [];
+      const duels = h2hRes.value?.events || h2hRes.value?.matches || h2hRes.value?.data || [];
       if (Array.isArray(duels)) out.h2h = duels.slice(0, 6).map(mapSapDartsMatch);
     }
   }

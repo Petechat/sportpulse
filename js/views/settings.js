@@ -2,6 +2,7 @@ import { clearAllCache, getCacheStats } from '../core/cache.js';
 import { saveApiConfig, state } from '../core/state.js';
 import { escapeHtml, showToast } from '../core/utils.js';
 import { checkApiSportsStatus } from '../providers/api-sports.js';
+import { testSportsApiProKey } from '../providers/darts.js';
 
 export async function renderSettings() {
   const container = document.getElementById('view-settings');
@@ -162,6 +163,8 @@ export async function renderSettings() {
 }
 
 export async function saveSettingsForm(testKey = false) {
+  const prevSap = state.apiConfig.sportsApiProKey || '';
+  const prevApi = state.apiConfig.apiSportsKey || '';
   state.apiConfig = {
     ...state.apiConfig,
     apiSportsKey: (document.getElementById('cfg-apisports')?.value || '').trim(),
@@ -177,11 +180,29 @@ export async function saveSettingsForm(testKey = false) {
   };
   saveApiConfig(state.apiConfig);
 
-  if (testKey && state.apiConfig.apiSportsKey) {
-    const q = await checkApiSportsStatus(false);
-    showToast(q ? `Clé valide (${q.current}/${q.limit} req)` : 'Impossible de vérifier la clé');
+  // Réinitialiser le cache en mémoire dès qu'une clé change
+  if (prevSap !== state.apiConfig.sportsApiProKey || prevApi !== state.apiConfig.apiSportsKey) {
+    await clearAllCache();
+    state.eventsByDate = {};
+    state.detailCache = {};
+    state.standingsCache = {};
+    state.liveEvents = [];
+    state.liveLoadedAt = 0;
+  }
+
+  if (testKey) {
+    const msgs = [];
+    if (state.apiConfig.apiSportsKey) {
+      const q = await checkApiSportsStatus(false);
+      msgs.push(q ? `API-Sports OK (${q.current}/${q.limit})` : 'API-Sports : clé invalide');
+    }
+    if (state.apiConfig.sportsApiProKey) {
+      const sap = await testSportsApiProKey(state.apiConfig.sportsApiProKey);
+      msgs.push(sap.ok ? `SportsAPI Pro OK (${sap.liveCount} direct)` : `SportsAPI Pro : ${sap.error}`);
+    }
+    showToast(msgs.length ? msgs.join(' • ') : 'Paramètres enregistrés');
   } else {
-    showToast('Paramètres enregistrés');
+    showToast('Paramètres enregistrés & flux actualisés');
   }
   renderSettings();
 }

@@ -227,21 +227,42 @@ function renderDriversStandingsTab(series, yr) {
   }
 
   if (series === 'wec') {
-    const entries = state.wecClassFilter === 'lmgt3' ? WEC_2026_DATA.lmgt3Drivers : WEC_2026_DATA.hypercarDrivers;
+    const wf = state.wecClassFilter || 'hypercar';
+    const entries = wf === 'lmgt3'
+      ? WEC_2026_DATA.lmgt3Drivers
+      : wf === 'lmp2'
+        ? (WEC_2026_DATA.lmp2Drivers || [])
+        : WEC_2026_DATA.hypercarDrivers;
     return `
       <div class="space-y-3">
-        <div class="flex gap-2">
-          <button onclick="setWecClass('hypercar')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${state.wecClassFilter !== 'lmgt3' ? 'bg-[#E30613] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">HYPERCAR</button>
-          <button onclick="setWecClass('lmgt3')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${state.wecClassFilter === 'lmgt3' ? 'bg-[#009B3A] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMGT3</button>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setWecClass('hypercar')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${wf === 'hypercar' ? 'bg-[#E30613] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">HYPERCAR</button>
+          <button onclick="setWecClass('lmp2')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${wf === 'lmp2' ? 'bg-[#0055A5] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMP2</button>
+          <button onclick="setWecClass('lmgt3')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${wf === 'lmgt3' ? 'bg-[#009B3A] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMGT3</button>
         </div>
-        ${renderWecTimingTower(entries, state.wecClassFilter, true)}
+        ${renderWecTimingTower(entries, wf, true)}
       </div>
     `;
   }
 
   if (series === 'formulae') return renderFormulaEStandings(EXTRA_SERIES_DRIVERS.formulae);
-  if (series === 'alms') return renderAlmsTimingTower(ALMS_2026_DATA.standings);
-  if (series === 'elms') return renderElmsTimingTower(ELMS_2026_DATA.standings, state.elmsClassFilter);
+  if (series === 'alms') {
+    const af = state.almsClassFilter || 'ALL';
+    const filtered = ALMS_2026_DATA.standings.filter((s) => af === 'ALL' || s.cls === af);
+    return `
+      <div class="space-y-3">
+        <div class="flex flex-wrap gap-2">
+          ${['ALL', 'Hypercar', 'LMP2', 'LMP3', 'GT'].map((c) => `<button onclick="setAlmsClass('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${af === c ? 'bg-[#E30613] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">${c === 'ALL' ? 'Toutes classes' : c}</button>`).join('')}
+        </div>
+        ${renderAlmsTimingTower(filtered)}
+      </div>
+    `;
+  }
+  if (series === 'elms') {
+    const ef = state.elmsClassFilter || 'LMP2';
+    const filtered = ELMS_2026_DATA.standings.filter((s) => s.cls === ef);
+    return renderElmsTimingTower(filtered, ef);
+  }
   if (series === 'gtwc') {
     const filtered = GTWC_2026_DATA.standings.filter((s) => s.cls === state.gtwcClassFilter);
     return `
@@ -259,7 +280,7 @@ function renderDriversStandingsTab(series, yr) {
     return `
       <div class="space-y-3">
         <div class="flex flex-wrap gap-2">
-          ${['ALL', 'GTP', 'GTD Pro'].map((c) => `<button onclick="setImsaClass('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${(state.imsaClassFilter || 'ALL') === c ? 'bg-[#E31B23] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">${c === 'ALL' ? 'Toutes classes' : c}</button>`).join('')}
+          ${['ALL', 'GTP', 'LMP2', 'GTD Pro', 'GTD'].map((c) => `<button onclick="setImsaClass('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${(state.imsaClassFilter || 'ALL') === c ? 'bg-[#E31B23] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">${c === 'ALL' ? 'Toutes classes' : c}</button>`).join('')}
         </div>
         ${renderImsaTimingTower(filtered, state.imsaClassFilter || 'ALL')}
       </div>
@@ -311,12 +332,20 @@ function renderConstructorsStandingsTab(series, yr) {
   // Agrégation par constructeur/écurie pour les séries Endurance & GT & Monoplace
   let rawRows = [];
   if (series === 'wec') {
-    rawRows = state.wecClassFilter === 'lmgt3' ? WEC_2026_DATA.lmgt3Drivers : WEC_2026_DATA.hypercarDrivers;
+    const wf = state.wecClassFilter || 'hypercar';
+    rawRows = wf === 'lmgt3' ? WEC_2026_DATA.lmgt3Drivers : wf === 'lmp2' ? (WEC_2026_DATA.lmp2Drivers || []) : WEC_2026_DATA.hypercarDrivers;
   } else if (series === 'imsa') {
     rawRows = IMSA_2026_DATA.standings.filter((s) => !state.imsaClassFilter || state.imsaClassFilter === 'ALL' || s.cls === state.imsaClassFilter);
-  } else if (series === 'elms') rawRows = ELMS_2026_DATA.standings;
-  else if (series === 'alms') rawRows = ALMS_2026_DATA.standings;
-  else if (series === 'gtwc') rawRows = GTWC_2026_DATA.standings;
+  } else if (series === 'elms') {
+    const ef = state.elmsClassFilter || 'LMP2';
+    rawRows = ELMS_2026_DATA.standings.filter((s) => s.cls === ef);
+  } else if (series === 'alms') {
+    const af = state.almsClassFilter || 'ALL';
+    rawRows = ALMS_2026_DATA.standings.filter((s) => af === 'ALL' || s.cls === af);
+  } else if (series === 'gtwc') {
+    const gf = state.gtwcClassFilter || 'Pro';
+    rawRows = GTWC_2026_DATA.standings.filter((s) => s.cls === gf);
+  }
   else if (series === 'formulae') rawRows = EXTRA_SERIES_DRIVERS.formulae;
   else if (series === 'motogp') rawRows = EXTRA_SERIES_DRIVERS.motogp;
   else if (series === 'nascar') rawRows = NASCAR_2026_DATA.drivers;
@@ -342,16 +371,18 @@ function renderConstructorsStandingsTab(series, yr) {
   let subBarHtml = '';
   let filterHtml = '';
   if (series === 'wec') {
-    const isHyp = state.wecClassFilter !== 'lmgt3';
+    const wf = state.wecClassFilter || 'hypercar';
+    const wHex = wf === 'lmgt3' ? '#009B3A' : wf === 'lmp2' ? '#0055A5' : '#E30613';
     filterHtml = `
-      <div class="flex gap-2">
-        <button onclick="setWecClass('hypercar')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${isHyp ? 'bg-[#E30613] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">HYPERCAR</button>
-        <button onclick="setWecClass('lmgt3')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${!isHyp ? 'bg-[#009B3A] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMGT3</button>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="setWecClass('hypercar')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${wf === 'hypercar' ? 'bg-[#E30613] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">HYPERCAR</button>
+        <button onclick="setWecClass('lmp2')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${wf === 'lmp2' ? 'bg-[#0055A5] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMP2</button>
+        <button onclick="setWecClass('lmgt3')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${wf === 'lmgt3' ? 'bg-[#009B3A] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMGT3</button>
       </div>
     `;
     subBarHtml = `
-      <div class="${isHyp ? 'bg-[#E30613]' : 'bg-[#009B3A]'} px-4 py-1.5 flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-white">
-        <span>CONSTRUCTEURS • ${isHyp ? 'HYPERCAR' : 'LMGT3'}</span>
+      <div class="px-4 py-1.5 flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-white" style="background:${wHex}">
+        <span>CONSTRUCTEURS • ${wf.toUpperCase()}</span>
         <span>POS • MARQUE • PTS</span>
       </div>
     `;
@@ -360,16 +391,35 @@ function renderConstructorsStandingsTab(series, yr) {
   } else if (series === 'imsa') {
     filterHtml = `
       <div class="flex flex-wrap gap-2">
-        ${['ALL', 'GTP', 'GTD Pro'].map((c) => `<button onclick="setImsaClass('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${(state.imsaClassFilter || 'ALL') === c ? 'bg-[#E31B23] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">${c === 'ALL' ? 'Toutes classes' : c}</button>`).join('')}
+        ${['ALL', 'GTP', 'LMP2', 'GTD Pro', 'GTD'].map((c) => `<button onclick="setImsaClass('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${(state.imsaClassFilter || 'ALL') === c ? 'bg-[#E31B23] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">${c === 'ALL' ? 'Toutes classes' : c}</button>`).join('')}
       </div>
     `;
-    subBarHtml = `<div class="bg-[#E31B23] px-4 py-1.5 flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-white"><span>CONSTRUCTEURS IMSA</span><span>POS • MARQUE • PTS</span></div>`;
+    subBarHtml = `<div class="bg-[#E31B23] px-4 py-1.5 flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-white"><span>CONSTRUCTEURS IMSA • ${escapeHtml((state.imsaClassFilter || 'ALL').toUpperCase())}</span><span>POS • MARQUE • PTS</span></div>`;
   } else if (series === 'elms') {
-    subBarHtml = `<div class="bg-[#0055A5] px-4 py-1.5 text-white font-black italic text-[11px] uppercase flex justify-between"><span>ELMS — Constructeurs</span><span>PTS</span></div>`;
+    const ef = state.elmsClassFilter || 'LMP2';
+    const eHex = ef === 'LMP2 PRO/AM' ? '#00A3E0' : ef === 'LMP3' ? '#6A0DAD' : ef === 'LMGT3' ? '#009B3A' : '#0055A5';
+    filterHtml = `
+      <div class="flex flex-wrap gap-2">
+        ${['LMP2', 'LMP2 PRO/AM', 'LMP3', 'LMGT3'].map((c) => `<button onclick="setElmsClass('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${ef === c ? 'text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}" style="${ef === c ? `background:${c === 'LMP2 PRO/AM' ? '#00A3E0' : c === 'LMP3' ? '#6A0DAD' : c === 'LMGT3' ? '#009B3A' : '#0055A5'}` : ''}">${c}</button>`).join('')}
+      </div>
+    `;
+    subBarHtml = `<div class="px-4 py-1.5 text-white font-black italic text-[11px] uppercase flex justify-between" style="background:${eHex}"><span>ELMS • ${escapeHtml(ef)} — Constructeurs</span><span>PTS</span></div>`;
   } else if (series === 'alms') {
-    subBarHtml = `<div class="bg-[#E30613] px-4 py-1 text-[10px] font-black italic uppercase tracking-wider text-white flex justify-between"><span>ALMS — CONSTRUCTEURS</span><span>PTS</span></div>`;
+    const af = state.almsClassFilter || 'ALL';
+    filterHtml = `
+      <div class="flex flex-wrap gap-2">
+        ${['ALL', 'Hypercar', 'LMP2', 'LMP3', 'GT'].map((c) => `<button onclick="setAlmsClass('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${af === c ? 'bg-[#E30613] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">${c === 'ALL' ? 'Toutes classes' : c}</button>`).join('')}
+      </div>
+    `;
+    subBarHtml = `<div class="bg-[#E30613] px-4 py-1 text-[10px] font-black italic uppercase tracking-wider text-white flex justify-between"><span>ALMS • ${escapeHtml(af === 'ALL' ? 'GÉNÉRAL' : af.toUpperCase())} — CONSTRUCTEURS</span><span>PTS</span></div>`;
   } else if (series === 'gtwc') {
-    subBarHtml = `<div class="bg-[#E30613] px-4 py-1.5 text-white font-black italic text-[11px] uppercase flex justify-between"><span>GT WORLD CHALLENGE — MARQUES</span><span>PTS</span></div>`;
+    const gf = state.gtwcClassFilter || 'Pro';
+    filterHtml = `
+      <div class="flex flex-wrap gap-2">
+        ${['Pro', 'Gold', 'Silver', 'Bronze'].map((c) => `<button onclick="setGtwcClass('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${gf === c ? 'bg-[#E30613] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">${c}</button>`).join('')}
+      </div>
+    `;
+    subBarHtml = `<div class="bg-[#E30613] px-4 py-1.5 text-white font-black italic text-[11px] uppercase flex justify-between"><span>GT WORLD CHALLENGE • ${escapeHtml(gf.toUpperCase())} — MARQUES</span><span>PTS</span></div>`;
   } else if (series === 'motogp') {
     subBarHtml = `<div class="bg-[#DC2626] px-4 py-1.5 text-white font-black text-[10px] uppercase tracking-wider flex justify-between"><span>MOTOGP — CONSTRUCTEURS</span><span>PTS</span></div>`;
   } else if (series === 'nascar') {

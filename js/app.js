@@ -184,6 +184,7 @@ Object.assign(window, {
   setPastRoundClass: (c) => { state.pastRoundClass = c; renderAutoHub(); },
   setImsaClass: (c) => { state.imsaClassFilter = c; renderAutoHub(); },
   setElmsClass: (c) => { state.elmsClassFilter = c; renderAutoHub(); },
+  setAlmsClass: (c) => { state.almsClassFilter = c; renderAutoHub(); },
   openRoundDetail,
   closeRoundDetail,
   openCircuitModal,

@@ -566,6 +566,23 @@ export function renderDetailPane() {
           ${podiumHtml}
         </div>
       `;
+    } else if (ev.sportId === 'darts' && detail.events.length === 0) {
+      const setsHtml = (ev.sets?.p1?.length)
+        ? `<div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50 border border-m3-outlineLight/70 dark:border-m3-outlineDark/70 space-y-1.5 text-xs">
+             <p class="text-[10px] font-black uppercase text-slate-400">Détail par sets / legs</p>
+             <div class="flex justify-between font-bold"><span>${escapeHtml(ev.home.name)}</span><span class="tabular-nums">${ev.sets.p1.map((s) => `<span class="inline-block w-5 text-center">${escapeHtml(s)}</span>`).join('')}</span></div>
+             <div class="flex justify-between font-bold"><span>${escapeHtml(ev.away.name)}</span><span class="tabular-nums">${ev.sets.p2.map((s) => `<span class="inline-block w-5 text-center">${escapeHtml(s)}</span>`).join('')}</span></div>
+           </div>`
+        : '';
+      const quickStats = detail.stats.length > 0
+        ? `<div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50 border border-m3-outlineLight/70 dark:border-m3-outlineDark/70 space-y-2">
+             <p class="text-[10px] font-black uppercase text-slate-400">Statistiques clés (Darts)</p>
+             ${detail.stats.slice(0, 6).map((s) => `<div class="flex justify-between text-xs font-bold"><span class="tabular-nums">${escapeHtml(s.home)}</span><span class="text-slate-500 font-normal">${escapeHtml(translateLabelFr(s.label))}</span><span class="tabular-nums">${escapeHtml(s.away)}</span></div>`).join('')}
+           </div>`
+        : '';
+      tabBody = (setsHtml || quickStats)
+        ? `<div class="space-y-3">${setsHtml}${quickStats}</div>`
+        : `<p class="text-xs text-slate-500 p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50">${state.apiConfig.sportsApiProKey ? 'Match programmé ou sans statistiques temps réel disponibles pour le moment.' : 'Ajoutez votre clé gratuite SportsAPI Pro dans Paramètres pour afficher les moyennes, 180s et checkouts en direct.'}</p>`;
     } else {
       tabBody = detail.events.length === 0
         ? `<p class="text-xs text-slate-500 p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50">Aucun détail supplémentaire enregistré pour cet événement.</p>`

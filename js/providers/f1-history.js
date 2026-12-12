@@ -22,7 +22,7 @@ export async function fetchF1RoundDetail(season, round) {
   const results = race?.Results || [];
   const driverStandings = drJson.status === 'fulfilled' ? (drJson.value?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings || []) : [];
   const constructorStandings = consJson.status === 'fulfilled' ? (consJson.value?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings || []) : [];
-  const grid = results.filter((r) => Number(r.grid) > 0).slice().sort((a, b) => Number(a.grid) - Number(b.grid));
+  const grid = results.slice().sort((a, b) => (Number(a.grid) || 99) - (Number(b.grid) || 99));
 
   const timeline = [];
   if (results.length > 0) {

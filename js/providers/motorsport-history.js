@@ -83,10 +83,10 @@ export const EXTRA_SERIES_DRIVERS = {
 };
 
 export function getSeriesClasses(series) {
-  if (series === 'wec') return ['Hypercar', 'LMGT3'];
-  if (series === 'imsa') return ['GTP', 'GTD Pro'];
+  if (series === 'wec') return ['Hypercar', 'LMP2', 'LMGT3'];
+  if (series === 'imsa') return ['GTP', 'LMP2', 'GTD Pro', 'GTD'];
   if (series === 'elms') return ['LMP2', 'LMP2 PRO/AM', 'LMP3', 'LMGT3'];
-  if (series === 'alms') return ['LMP2', 'GT'];
+  if (series === 'alms') return ['Hypercar', 'LMP2', 'LMP3', 'GT'];
   if (series === 'gtwc') return ['Pro', 'Gold', 'Silver', 'Bronze'];
   return [];
 }
@@ -94,10 +94,12 @@ export function getSeriesClasses(series) {
 function getSeriesRoster(series, classFilter = '') {
   if (series === 'wec') {
     const hyp = WEC_2026_DATA.hypercarDrivers.map((d) => ({ ...d, cls: 'Hypercar' }));
+    const lmp2 = (WEC_2026_DATA.lmp2Drivers || []).map((d) => ({ ...d, cls: 'LMP2' }));
     const gt3 = WEC_2026_DATA.lmgt3Drivers.map((d) => ({ ...d, cls: 'LMGT3' }));
     if (classFilter === 'LMGT3' || classFilter === 'lmgt3') return gt3;
+    if (classFilter === 'LMP2' || classFilter === 'lmp2') return lmp2;
     if (classFilter === 'Hypercar' || classFilter === 'hypercar') return hyp;
-    return [...hyp, ...gt3];
+    return [...hyp, ...lmp2, ...gt3];
   }
   if (series === 'imsa') {
     const all = IMSA_2026_DATA.standings;
