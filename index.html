@@ -218,7 +218,7 @@
             await Promise.all(keys.map(function (k) { return caches.delete(k); }));
           }
         } catch (_) {}
-        location.reload(true);
+        location.replace(location.pathname + "?nocache=" + Date.now());
       };
       setTimeout(function () {
         var rail = document.getElementById('nav-rail-items');
@@ -234,6 +234,6 @@
       }, 2500);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=151"></script>
+  <script type="module" src="./js/app.js?v=152"></script>
 </body>
 </html>

@@ -205,7 +205,7 @@ export const ALMS_2026_DATA = {
     { cls: 'GT',       pos: 2, car: '#27', crew: 'James / Riberas / Gunn',        team: 'Optimum Motorsport',       chassis: 'McLaren 720S GT3',    pts: 91,  color: '#F97316' },
     { cls: 'GT',       pos: 3, car: '#88', crew: 'Al Harthy / Martin / Rossi',    team: 'Triple Eight JMR',         chassis: 'Mercedes-AMG GT3',    pts: 82,  color: '#14B8A6' },
     { cls: 'GT',       pos: 4, car: '#57', crew: 'Heriau / Serra / Rovera',       team: 'Car Guy Racing',           chassis: 'Ferrari 296 GT3',     pts: 74,  color: '#DC2626' },
-    { cls: 'GT',       pos: 5, car: '#77', crew: 'Sato / Masson / Kimura',        team: 'D'station Racing',        chassis: 'Aston Martin Vantage GT3', pts: 65, color: '#059669' },
+    { cls: 'GT',       pos: 5, car: '#77', crew: 'Sato / Masson / Kimura',        team: 'D\'station Racing',        chassis: 'Aston Martin Vantage GT3', pts: 65, color: '#059669' },
     { cls: 'GT',       pos: 6, car: '#9',  crew: 'Cairoli / Au / Bachler',        team: 'GetSpeed Performance',     chassis: 'Mercedes-AMG GT3',    pts: 57,  color: '#14B8A6' },
     { cls: 'GT',       pos: 7, car: '#85', crew: 'Bovy / Frey / Gatting',         team: 'Iron Dames',               chassis: 'Porsche 911 GT3 R',   pts: 49,  color: '#EC4899' },
     { cls: 'GT',       pos: 8, car: '#19', crew: 'Gelael / Leung / Farfus',       team: 'Team WRT',                 chassis: 'BMW M4 GT3',          pts: 42,  color: '#2563EB' },
