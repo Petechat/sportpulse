@@ -7,10 +7,20 @@ export const UNIFIED_MOTORSPORT_LOGOS = {
     <path d="M68 6H75L64 22H57L68 6Z" fill="#FF1E00" fill-opacity="0.72"/>
   </svg>`,
 
-  wec: `<svg viewBox="0 0 96 28" class="h-6 w-auto" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="FIA WEC">
-    <path d="M10 21L16 7H22L19.5 15L25.5 7H31L28.5 15L34.5 7H40.5L31 21H25L27 14L21.5 21H10Z" fill="#00B5E2"/>
-    <path d="M43 7H62L59.5 11H48.5L47.5 13H57L55 16.5H45.5L44.5 17.5H56.5L54 21H37.5L43 7Z" fill="currentColor"/>
-    <path d="M65.5 7H83L80.5 11.2H70.2L68.2 16.8H78.5L76 21H60L65.5 7Z" fill="#0057B8"/>
+  wec: `<svg viewBox="0 0 104 28" class="h-6 w-auto" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="FIA WEC">
+    <defs>
+      <linearGradient id="wecFlowGrad" x1="6" y1="6" x2="98" y2="22" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#00D2FF"/>
+        <stop offset="55%" stop-color="#00A6E8"/>
+        <stop offset="100%" stop-color="#0066CC"/>
+      </linearGradient>
+    </defs>
+    <!-- W fluide courbé -->
+    <path d="M8 21.5C6.5 21.5 5.8 20.3 6.4 18.8L11.5 7.5C12 6.5 13 6 14.3 6H17.2C18.3 6 18.8 6.8 18.3 7.9L14.5 16.5L22.2 7.5C23 6.5 24 6 25.3 6H27.8C28.9 6 29.4 6.8 28.9 7.9L25.1 16.5L32.8 7.5C33.6 6.5 34.7 6 36 6H39.5L30.2 19.6C29.3 20.9 28.2 21.5 26.8 21.5H23.2C22 21.5 21.5 20.7 22 19.6L24.5 13.8L17.4 20.2C16.5 21.1 15.5 21.5 14.2 21.5H8Z" fill="url(#wecFlowGrad)"/>
+    <!-- E fluide relié -->
+    <path d="M38.5 19.6C37.9 20.8 38.5 21.5 39.8 21.5H61.5C63 21.5 64 20.8 64.6 19.6L65.7 17.5H45.2L46.4 15.2H63.2C64.4 15.2 65.3 14.6 65.8 13.5L66.8 11.6H48.2L49.3 9.6H68.5C69.8 9.6 70.7 9 71.2 7.9L72.1 6H47.5C45.8 6 44.5 6.8 43.7 8.4L38.5 19.6Z" fill="url(#wecFlowGrad)"/>
+    <!-- C dynamique -->
+    <path d="M71.5 14.2C72.8 9.2 77.2 6 83.4 6H96.5C97.8 6 98.4 6.9 97.7 8.1L96.3 10.3H84.4C80.8 10.3 78.3 12 77.5 14.8C76.8 17.2 78.4 18.2 81.2 18.2H91.5C92.8 18.2 93.4 19 92.7 20.1L91.5 21.5H78.2C72.2 21.5 69.8 18.6 71.5 14.2Z" fill="url(#wecFlowGrad)"/>
   </svg>`,
 
   imsa: `<svg viewBox="0 0 104 28" class="h-6 w-auto" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="IMSA">

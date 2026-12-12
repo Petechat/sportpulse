@@ -29,6 +29,8 @@ import {
   renderFormulaEStandings,
   renderMotorsportMediaButtons,
   renderGtwcTimingTower,
+  renderImsaTimingTower,
+  renderMotoGpStandings,
   renderNascarStandings,
   renderPastRoundDetailView,
   renderWecTimingTower,
@@ -259,52 +261,12 @@ function renderDriversStandingsTab(series, yr) {
         <div class="flex flex-wrap gap-2">
           ${['ALL', 'GTP', 'GTD Pro'].map((c) => `<button onclick="setImsaClass('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${(state.imsaClassFilter || 'ALL') === c ? 'bg-[#E31B23] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">${c === 'ALL' ? 'Toutes classes' : c}</button>`).join('')}
         </div>
-        <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
-          ${filtered.map((d) => `
-            <div onclick='openCrewFromCard(${JSON.stringify({ ...d, seriesId: 'imsa', seriesName: `IMSA ${d.cls}` }).replace(/'/g, "&#39;")})' class="m3-touch cursor-pointer px-4 py-3 flex items-center justify-between text-xs hover:bg-blue-500/5">
-              <div class="flex items-center gap-3 min-w-0">
-                <span class="font-black text-slate-400 w-5">#${d.pos}</span>
-                ${renderConstructorMini(`${d.team} ${d.chassis || ''}`, d.color)}
-                <div class="min-w-0">
-                  <p class="font-extrabold uppercase truncate">${escapeHtml(d.car)} ${escapeHtml(d.team)}</p>
-                  <p class="text-[10px] text-slate-500 truncate">${escapeHtml(d.crew)}</p>
-                </div>
-              </div>
-              <span class="font-black tabular-nums">${d.pts} pts</span>
-            </div>
-          `).join('')}
-        </div>
+        ${renderImsaTimingTower(filtered, state.imsaClassFilter || 'ALL')}
       </div>
     `;
   }
 
-  if (series === 'motogp') {
-    return `
-      <div class="rounded-3xl bg-zinc-950 border border-zinc-800 overflow-hidden text-white">
-        <div class="px-4 py-3 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <img src="${COMPETITION_LOGOS.motogp}" alt="MotoGP" class="h-5 w-auto object-contain" />
-            <span class="font-black text-xs uppercase">Classement Pilotes MotoGP</span>
-          </div>
-        </div>
-        <div class="divide-y divide-zinc-800">
-          ${EXTRA_SERIES_DRIVERS.motogp.map((d) => `
-            <div onclick="openAthleteModal('${escapeJsStr(d.driver)}', '${escapeJsStr(d.team)}', { series: 'motogp' })" class="m3-touch cursor-pointer px-4 py-3 flex items-center justify-between text-xs hover:bg-white/5">
-              <div class="flex items-center gap-3 min-w-0">
-                <span class="font-black w-5 text-slate-400">${d.pos}</span>
-                ${renderConstructorMini(d.team, d.color)}
-                <div class="min-w-0">
-                  <p class="font-black truncate">${escapeHtml(d.driver)}</p>
-                  <p class="text-[10px] text-zinc-400 truncate">${escapeHtml(d.team)}</p>
-                </div>
-              </div>
-              <span class="font-black tabular-nums">${d.pts} pts</span>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    `;
-  }
+  if (series === 'motogp') return renderMotoGpStandings(EXTRA_SERIES_DRIVERS.motogp, yr);
 
   if (series === 'nascar') return renderNascarStandings(NASCAR_2026_DATA.drivers, yr);
   return `<div class="p-8 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-center text-xs text-slate-500">Classement pilotes en cours de synchronisation.</div>`;
@@ -348,9 +310,11 @@ function renderConstructorsStandingsTab(series, yr) {
 
   // Agrégation par constructeur/écurie pour les séries Endurance & GT & Monoplace
   let rawRows = [];
-  if (series === 'wec') rawRows = WEC_2026_DATA.hypercarDrivers;
-  else if (series === 'imsa') rawRows = IMSA_2026_DATA.standings;
-  else if (series === 'elms') rawRows = ELMS_2026_DATA.standings;
+  if (series === 'wec') {
+    rawRows = state.wecClassFilter === 'lmgt3' ? WEC_2026_DATA.lmgt3Drivers : WEC_2026_DATA.hypercarDrivers;
+  } else if (series === 'imsa') {
+    rawRows = IMSA_2026_DATA.standings.filter((s) => !state.imsaClassFilter || state.imsaClassFilter === 'ALL' || s.cls === state.imsaClassFilter);
+  } else if (series === 'elms') rawRows = ELMS_2026_DATA.standings;
   else if (series === 'alms') rawRows = ALMS_2026_DATA.standings;
   else if (series === 'gtwc') rawRows = GTWC_2026_DATA.standings;
   else if (series === 'formulae') rawRows = EXTRA_SERIES_DRIVERS.formulae;
@@ -372,26 +336,81 @@ function renderConstructorsStandingsTab(series, yr) {
   }
 
   const cTheme = getSeriesTvTheme(series);
-  return `
-    <div class="rounded-3xl ${cTheme.card} border overflow-hidden shadow-xl">
-      <div class="px-4 py-3 ${cTheme.header} border-b border-white/10 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          ${renderUnifiedMotorsportLogo(series, 'h-4 w-auto')}
-          <span class="font-black text-xs uppercase tracking-wider">Classement Constructeurs</span>
-        </div>
-        <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded ${cTheme.badge}">${escapeHtml(SERIES_BRANDING[series]?.label || series)}</span>
+  const ord = (n) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`);
+
+  // Bandeau catégorie spécifique à la charte TV de la série
+  let subBarHtml = '';
+  let filterHtml = '';
+  if (series === 'wec') {
+    const isHyp = state.wecClassFilter !== 'lmgt3';
+    filterHtml = `
+      <div class="flex gap-2">
+        <button onclick="setWecClass('hypercar')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${isHyp ? 'bg-[#E10600] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">HYPERCAR</button>
+        <button onclick="setWecClass('lmgt3')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${!isHyp ? 'bg-[#00AE42] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMGT3</button>
       </div>
-      <div class="divide-y divide-white/10">
-        ${sorted.map((c, idx) => `
-          <div class="px-4 py-3 flex items-center justify-between text-xs">
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="w-5 font-black text-slate-400">#${idx + 1}</span>
-              ${renderConstructorMini(c.name, c.color)}
-              <span class="font-extrabold truncate">${escapeHtml(c.name)}</span>
-            </div>
-            <span class="font-black tabular-nums">${c.pts} pts</span>
+    `;
+    subBarHtml = `
+      <div class="${isHyp ? 'bg-[#E10600]' : 'bg-[#00AE42]'} px-4 py-1.5 flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-white">
+        <span>CONSTRUCTEURS • ${isHyp ? 'HYPERCAR' : 'LMGT3'}</span>
+        <span>POS • MARQUE • PTS</span>
+      </div>
+    `;
+  } else if (series === 'formulae') {
+    subBarHtml = `<div class="px-4 py-1.5 bg-[#00B5E2] text-slate-950 font-black text-[11px] uppercase flex items-center justify-between"><span>Classement Constructeurs</span><span>POS • ÉCURIE • PTS</span></div>`;
+  } else if (series === 'imsa') {
+    filterHtml = `
+      <div class="flex flex-wrap gap-2">
+        ${['ALL', 'GTP', 'GTD Pro'].map((c) => `<button onclick="setImsaClass('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${(state.imsaClassFilter || 'ALL') === c ? 'bg-[#E31B23] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">${c === 'ALL' ? 'Toutes classes' : c}</button>`).join('')}
+      </div>
+    `;
+    subBarHtml = `<div class="bg-[#E31B23] px-4 py-1.5 flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-white"><span>CONSTRUCTEURS IMSA</span><span>POS • MARQUE • PTS</span></div>`;
+  } else if (series === 'elms') {
+    subBarHtml = `<div class="bg-[#2563EB] px-4 py-1.5 text-white font-black italic text-[11px] uppercase flex justify-between"><span>ELMS — Constructeurs</span><span>PTS</span></div>`;
+  } else if (series === 'alms') {
+    subBarHtml = `<div class="bg-[#E10600] px-4 py-1 text-[10px] font-black uppercase tracking-wider text-white flex justify-between"><span>ALMS — CONSTRUCTEURS</span><span>PTS</span></div>`;
+  } else if (series === 'gtwc') {
+    subBarHtml = `<div class="bg-[#E30613] px-4 py-1.5 text-white font-black italic text-[11px] uppercase flex justify-between"><span>GT WORLD CHALLENGE — MARQUES</span><span>PTS</span></div>`;
+  } else if (series === 'motogp') {
+    subBarHtml = `<div class="bg-[#DC2626] px-4 py-1.5 text-white font-black text-[10px] uppercase tracking-wider flex justify-between"><span>MOTOGP — CONSTRUCTEURS</span><span>PTS</span></div>`;
+  } else if (series === 'nascar') {
+    subBarHtml = `<div class="bg-[#151924] border-b border-slate-800 px-4 py-1.5 text-[#FFD659] font-black text-[10px] uppercase tracking-wider flex justify-between"><span>NASCAR CUP — CONSTRUCTEURS</span><span>PTS</span></div>`;
+  }
+
+  return `
+    <div class="space-y-3">
+      ${filterHtml}
+      <div class="rounded-3xl ${cTheme.card} border overflow-hidden shadow-xl">
+        <div class="px-4 py-3 ${cTheme.header} border-b border-white/10 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            ${series === 'nascar' ? '<span class="inline-flex h-4 rounded-sm overflow-hidden"><span class="w-1 bg-[#FFD659]"></span><span class="w-1 bg-[#E4002B]"></span><span class="w-1 bg-[#007AC2]"></span></span>' : ''}
+            ${renderUnifiedMotorsportLogo(series, 'h-4 w-auto')}
+            <span class="font-black text-xs uppercase tracking-wider">Classement Constructeurs</span>
           </div>
-        `).join('')}
+          <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded ${cTheme.badge}">${escapeHtml(SERIES_BRANDING[series]?.label || series)}</span>
+        </div>
+        ${subBarHtml}
+        <div class="divide-y divide-white/10">
+          ${sorted.map((c, idx) => `
+            <div class="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-white/5 transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${series === 'elms' || series === 'gtwc'
+                  ? `<span class="px-2 py-0.5 bg-black text-white font-black italic text-[11px] -skew-x-12 shrink-0"><span class="inline-block skew-x-12">${ord(idx + 1)}</span></span>`
+                  : `<span class="w-6 font-black text-right tabular-nums ${idx < 3 ? 'text-amber-400' : 'text-slate-400'}">${idx + 1}</span>`
+                }
+                <span class="w-1 h-6 rounded-full shrink-0" style="background:${c.color || cTheme.accent}"></span>
+                ${renderConstructorMini(c.name, c.color)}
+                <span class="font-black uppercase truncate">${escapeHtml(c.name)}</span>
+              </div>
+              <span class="px-2.5 py-1 rounded font-black tabular-nums shrink-0 ${
+                series === 'formulae'
+                  ? 'bg-white text-[#001489]'
+                  : series === 'nascar'
+                    ? 'bg-slate-900 border border-slate-700 text-[#FFD659]'
+                    : 'bg-black/30 border border-white/10 text-white'
+              }">${c.pts} pts</span>
+            </div>
+          `).join('')}
+        </div>
       </div>
     </div>
   `;
