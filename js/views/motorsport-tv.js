@@ -172,7 +172,7 @@ export function renderF1BroadcastLive(f1, yr) {
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div class="lg:col-span-2 p-4 rounded-3xl bg-[#151821] border border-slate-800 text-white flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <img src="${COMPETITION_LOGOS.f1}" alt="F1" class="h-5 w-auto object-contain" />
+            <img src="${renderUnifiedMotorsportLogo('f1', 'h-5 w-auto')}/>
             <div>
               <div class="flex items-center gap-2">
                 <span class="px-2 py-0.5 rounded bg-[#E10600] text-[10px] font-black uppercase">${escapeHtml(translateLabelFr(sess?.session_name || 'Course'))}</span>
@@ -508,7 +508,7 @@ export function renderGtwcTimingTower(standings = [], activeClass = 'Pro') {
     <div class="rounded-3xl bg-zinc-900 border border-zinc-700 overflow-hidden text-white shadow-xl">
       <div class="grid grid-cols-3">
         <div class="col-span-2 bg-[#E30613] px-4 py-2.5 flex items-center gap-2.5">
-          <img src="${COMPETITION_LOGOS.gtwc}" alt="GTWC" class="h-6 w-auto object-contain" />
+          <img src="${renderUnifiedMotorsportLogo('gtwc', 'h-5 w-auto')}" />
           <span class="font-black uppercase text-xs tracking-wider">GT World Challenge</span>
         </div>
         <div class="bg-white text-slate-950 px-4 py-2.5 flex items-center justify-center font-black uppercase text-xs">
