@@ -192,7 +192,7 @@ Object.assign(window, {
   },
   toggleAllCalLeagues: (collapse, keysJson) => {
     try {
-      const keys = JSON.parse(keysJson || '[]');
+      const keys = keysJson ? JSON.parse(keysJson) : (window.__spCalGroupKeys || []);
       if (collapse) keys.forEach((k) => state.calCollapsedLeagues.add(k));
       else state.calCollapsedLeagues.clear();
     } catch {}

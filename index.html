@@ -107,14 +107,14 @@
     <div class="flex-1 flex flex-col min-w-0 min-h-0">
 
       <!-- TOP APP BAR -->
-      <header class="shrink-0 h-16 px-3 sm:px-5 bg-m3-surfaceLight/95 dark:bg-m3-surfaceDark/95 backdrop-blur border-b border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-between gap-2 sm:gap-3 z-20">
+      <header class="shrink-0 h-14 sm:h-16 px-2.5 sm:px-5 bg-m3-surfaceLight/95 dark:bg-m3-surfaceDark/95 backdrop-blur border-b border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-between gap-1.5 sm:gap-3 z-20">
         <!-- Recherche intelligente -->
-        <div class="flex-1 max-w-md relative">
-          <span class="material-symbols-outlined text-slate-400 text-[20px] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+        <div class="flex-1 min-w-0 max-w-md relative">
+          <span class="material-symbols-outlined text-slate-400 text-[20px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
           <input id="global-search" type="text" placeholder="Rechercher club, ligue, sport (ex: PSG, National, Top 14, NBA)..."
             oninput="handleSearchInput(this.value)"
             onkeydown="if(event.key==='Enter'){ runTeamSearch(); }"
-            class="w-full h-10 pl-10 pr-9 rounded-full text-sm bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-transparent focus:border-blue-500 focus:outline-none placeholder:text-slate-400 transition" />
+            class="w-full h-9 sm:h-10 pl-9 sm:pl-10 pr-8 sm:pr-9 rounded-full text-xs sm:text-sm bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-transparent focus:border-blue-500 focus:outline-none placeholder:text-slate-400 transition" />
           <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full hover:bg-slate-500/20 flex items-center justify-center text-slate-400">
             <span class="material-symbols-outlined text-[16px]">close</span>
           </button>
@@ -134,27 +134,27 @@
 
         <!-- Actions rapides -->
         <div class="flex items-center gap-1.5 sm:gap-2">
-          <button onclick="shiftDateMobile()" class="sm:hidden m3-touch w-10 h-10 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark flex items-center justify-center" title="Changer de date">
+          <button onclick="shiftDateMobile()" class="sm:hidden m3-touch w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark flex items-center justify-center" title="Changer de date">
             <span class="material-symbols-outlined text-[20px]">event</span>
           </button>
-          <button onclick="setView('settings')" class="md:hidden m3-touch w-10 h-10 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark flex items-center justify-center" title="Paramètres">
+          <button onclick="setView('settings')" class="md:hidden m3-touch w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark flex items-center justify-center" title="Paramètres">
             <span class="material-symbols-outlined text-[20px]">settings</span>
           </button>
-          <button onclick="openFavModal()" class="m3-touch h-10 px-3 sm:px-3.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1.5 text-xs font-bold">
+          <button onclick="openFavModal()" class="m3-touch h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1.5 text-xs font-bold">
             <span class="material-symbols-outlined filled text-[18px]">star</span>
             <span class="hidden lg:inline">Favoris</span>
           </button>
-          <button onclick="refreshCurrentView()" class="m3-touch w-10 h-10 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark hover:bg-blue-500/15 flex items-center justify-center" title="Actualiser">
+          <button onclick="refreshCurrentView()" class="m3-touch w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark hover:bg-blue-500/15 flex items-center justify-center" title="Actualiser">
             <span id="refresh-icon" class="material-symbols-outlined text-[20px]">refresh</span>
           </button>
-          <button onclick="toggleTheme()" class="m3-touch w-10 h-10 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark hover:bg-blue-500/15 flex items-center justify-center" title="Thème clair / sombre">
+          <button onclick="toggleTheme()" class="m3-touch w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark hover:bg-blue-500/15 flex items-center justify-center" title="Thème clair / sombre">
             <span id="theme-icon" class="material-symbols-outlined text-[20px]">light_mode</span>
           </button>
         </div>
       </header>
 
       <!-- VUE 1 : HUB CENTRAL MULTISPORT -->
-      <main id="view-hub" class="flex-1 overflow-y-auto m3-scroll p-4 sm:p-6 pb-24 md:pb-8 bg-m3-bgLight dark:bg-m3-bgDark"></main>
+      <main id="view-hub" class="flex-1 overflow-y-auto m3-scroll p-3 sm:p-6 pb-20 md:pb-8 bg-m3-bgLight dark:bg-m3-bgDark"></main>
 
       <!-- VUE 2 : MASTER-DETAIL (En direct / Matchs / Favoris) -->
       <main id="view-master-detail" class="hidden flex-1 flex min-h-0 overflow-hidden relative">
@@ -168,31 +168,31 @@
       </main>
 
       <!-- VUE 3 : COMPÉTITIONS & CLASSEMENTS -->
-      <main id="view-explorer" class="hidden flex-1 overflow-y-auto m3-scroll p-4 sm:p-6 pb-24 md:pb-8 bg-m3-bgLight dark:bg-m3-bgDark"></main>
+      <main id="view-explorer" class="hidden flex-1 overflow-y-auto m3-scroll p-3 sm:p-6 pb-20 md:pb-8 bg-m3-bgLight dark:bg-m3-bgDark"></main>
 
       <!-- VUE 4 : SPORTS MÉCANIQUES (F1 • WEC • GTWC • MotoGP • Formula E • NASCAR) -->
-      <main id="view-autohub" class="hidden flex-1 overflow-y-auto m3-scroll p-4 sm:p-6 pb-24 md:pb-8 bg-m3-bgLight dark:bg-m3-bgDark"></main>
+      <main id="view-autohub" class="hidden flex-1 overflow-y-auto m3-scroll p-3 sm:p-6 pb-20 md:pb-8 bg-m3-bgLight dark:bg-m3-bgDark"></main>
 
       <!-- VUE 5 : SPORTS D'HIVER (Biathlon • Ski Alpin • Ski de fond • Saut • Snowboard) -->
-      <main id="view-winter" class="hidden flex-1 overflow-y-auto m3-scroll p-4 sm:p-6 pb-24 md:pb-8 bg-m3-bgLight dark:bg-m3-bgDark"></main>
+      <main id="view-winter" class="hidden flex-1 overflow-y-auto m3-scroll p-3 sm:p-6 pb-20 md:pb-8 bg-m3-bgLight dark:bg-m3-bgDark"></main>
 
       <!-- VUE 6 : CALENDRIER MENSUEL -->
-      <main id="view-calendar" class="hidden flex-1 overflow-y-auto m3-scroll p-4 sm:p-6 pb-24 md:pb-8 bg-m3-bgLight dark:bg-m3-bgDark"></main>
+      <main id="view-calendar" class="hidden flex-1 overflow-y-auto m3-scroll p-3 sm:p-6 pb-20 md:pb-8 bg-m3-bgLight dark:bg-m3-bgDark"></main>
 
       <!-- VUE 7 : ACTUS FR (FLUX RSS MULTI-FILTRES + LECTEUR) -->
       <main id="view-news" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden bg-m3-bgLight dark:bg-m3-bgDark"></main>
 
       <!-- VUE 8 : PARAMÈTRES (Clés, Préférences, Cache, Quota) -->
-      <main id="view-settings" class="hidden flex-1 overflow-y-auto m3-scroll p-4 sm:p-6 pb-24 md:pb-8 bg-m3-bgLight dark:bg-m3-bgDark"></main>
+      <main id="view-settings" class="hidden flex-1 overflow-y-auto m3-scroll p-3 sm:p-6 pb-20 md:pb-8 bg-m3-bgLight dark:bg-m3-bgDark"></main>
     </div>
   </div>
 
   <!-- NAVIGATION BASSE MOBILE -->
-  <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 h-16 bg-m3-surfaceLight/95 dark:bg-m3-surfaceDark/95 backdrop-blur border-t border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-around px-1 z-30"></nav>
+  <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 h-14 bg-m3-surfaceLight/95 dark:bg-m3-surfaceDark/95 backdrop-blur border-t border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-around px-1 z-30"></nav>
 
   <!-- MODALE UNIVERSELLE -->
-  <div id="universal-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
-    <div id="universal-modal-box" class="w-full max-w-2xl max-h-[90vh] overflow-y-auto m3-scroll rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark shadow-2xl p-5 sm:p-6"></div>
+  <div id="universal-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4" onclick="if(event.target===this) closeModal()">
+    <div id="universal-modal-box" class="w-full max-w-2xl max-h-[90vh] overflow-y-auto m3-scroll rounded-2xl sm:rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark shadow-2xl p-4 sm:p-6"></div>
   </div>
 
   <!-- TOASTS -->
@@ -234,6 +234,6 @@
       }, 2500);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=13"></script>
+  <script type="module" src="./js/app.js?v=14"></script>
 </body>
 </html>

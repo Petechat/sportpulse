@@ -237,7 +237,7 @@ export function renderF1BroadcastLive(f1, yr) {
           <div class="divide-y divide-slate-800/80">
             ${timing.map((t) => `
               <div onclick="openAthleteModal('${escapeJsStr(t.name)}', '${escapeJsStr(t.team)}', { series: 'f1', season: '${escapeJsStr(yr)}' })"
-                   class="m3-touch cursor-pointer px-4 py-2.5 flex items-center justify-between text-xs hover:bg-white/5 transition">
+                   class="m3-touch cursor-pointer px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-white/5 transition">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <span class="w-5 font-black text-right tabular-nums text-slate-300 shrink-0">${t.pos}</span>
                   <span class="w-1 h-6 rounded-full shrink-0" style="background:${t.color || '#E10600'}"></span>
@@ -273,7 +273,7 @@ export function renderWecTimingTower(entries, activeClass = 'hypercar', showDuel
       <div class="rounded-3xl bg-[#001F4D] border border-[#0A3A7A] overflow-hidden text-white shadow-xl">
         <div class="px-4 py-3 bg-[#001538] flex items-center justify-between border-b border-[#0A3A7A]">
           <div class="flex items-center gap-3">
-            <img src="${COMPETITION_LOGOS.wec}" alt="WEC" class="h-5 w-auto object-contain bg-white rounded px-1.5 py-0.5" />
+            <img src="${COMPETITION_LOGOS.wec}" alt="WEC" class="h-5 w-auto object-contain" />
             <span class="font-black text-xs uppercase tracking-wider">Tour de Chronométrage</span>
           </div>
           <span class="font-mono font-black text-xs px-2.5 py-1 rounded bg-[#002B6B] border border-blue-400/30">FIA WEC</span>
@@ -299,7 +299,7 @@ export function renderWecTimingTower(entries, activeClass = 'hypercar', showDuel
         <div class="divide-y divide-[#0A3A7A]/70">
           ${entries.map((d) => `
             <div onclick='openCrewFromCard(${JSON.stringify({ ...d, seriesId: 'wec', seriesName: `FIA WEC ${catLabel}` }).replace(/'/g, "&#39;")})'
-                 class="m3-touch cursor-pointer px-4 py-2.5 flex items-center justify-between text-xs hover:bg-white/10 transition">
+                 class="m3-touch cursor-pointer px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-white/10 transition">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="w-5 font-black text-slate-300 tabular-nums shrink-0">${d.pos}</span>
                 ${renderConstructorMini(`${d.team} ${d.chassis || ''}`, d.color)}
@@ -351,7 +351,7 @@ export function renderFormulaEStandings(standings = []) {
     <div class="rounded-3xl bg-[#020B2D] border border-[#0057B8] overflow-hidden text-white shadow-xl">
       <div class="px-4 py-3 bg-[#001489] flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <img src="${COMPETITION_LOGOS.formulae}" alt="Formula E" class="h-5 w-auto object-contain bg-white rounded px-1.5 py-0.5" />
+          <img src="${COMPETITION_LOGOS.formulae}" alt="Formula E" class="h-5 w-auto object-contain" />
           <span class="font-black text-xs uppercase tracking-wider">ABB FIA Formula E</span>
         </div>
         <span class="text-[10px] font-black uppercase text-cyan-300">Saison</span>
@@ -363,7 +363,7 @@ export function renderFormulaEStandings(standings = []) {
       <div class="divide-y divide-blue-900/70">
         ${standings.map((d) => `
           <div onclick="openAthleteModal('${escapeJsStr(d.driver)}', '${escapeJsStr(d.team)}', { series: 'formulae' })"
-               class="m3-touch cursor-pointer px-4 py-2.5 flex items-center justify-between text-xs hover:bg-white/10 transition">
+               class="m3-touch cursor-pointer px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-white/10 transition">
             <div class="flex items-center gap-3 min-w-0">
               <span class="w-6 h-6 rounded bg-[#001489] border border-cyan-400/40 font-black text-center leading-6 tabular-nums shrink-0">${d.pos}</span>
               ${renderConstructorMini(d.team, d.color)}
@@ -389,7 +389,7 @@ export function renderAlmsTimingTower(standings = []) {
     <div class="rounded-3xl bg-[#061838] border border-blue-900 overflow-hidden text-white shadow-xl">
       <div class="px-4 py-3 bg-[#041026] flex items-center justify-between border-b border-blue-900">
         <div class="flex items-center gap-3">
-          <img src="${COMPETITION_LOGOS.alms}" alt="ALMS" class="h-6 w-auto object-contain rounded bg-white p-0.5" />
+          <img src="${COMPETITION_LOGOS.alms}" alt="ALMS" class="h-6 w-auto object-contain" />
           <span class="font-black italic text-sm uppercase tracking-wider">ALMS</span>
         </div>
         <span class="font-mono font-black text-xs text-cyan-300">ASIAN LE MANS</span>
@@ -403,7 +403,7 @@ export function renderAlmsTimingTower(standings = []) {
           <div class="divide-y divide-blue-900/60">
             ${b.rows.map((d) => `
               <div onclick='openCrewFromCard(${JSON.stringify({ ...d, seriesId: 'alms', seriesName: 'Asian Le Mans Series' }).replace(/'/g, "&#39;")})'
-                   class="m3-touch cursor-pointer px-4 py-2.5 flex items-center justify-between text-xs hover:bg-white/10">
+                   class="m3-touch cursor-pointer px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-white/10">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <span class="w-4 font-black text-slate-300 tabular-nums shrink-0">${d.pos}</span>
                   ${renderConstructorMini(`${d.team} ${d.chassis || ''}`, d.color)}
@@ -438,7 +438,7 @@ export function renderElmsTimingTower(standings = [], activeClass = 'LMP2') {
     <div class="rounded-3xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 overflow-hidden shadow-xl">
       <div class="px-4 py-3 bg-[#0F172A] text-white flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
-          <img src="${COMPETITION_LOGOS.elms}" alt="ELMS" class="h-5 w-auto object-contain bg-white rounded px-1.5 py-0.5" />
+          <img src="${COMPETITION_LOGOS.elms}" alt="ELMS" class="h-5 w-auto object-contain" />
           <span class="font-black italic text-xs uppercase">ELMS</span>
         </div>
         <div class="flex items-center gap-1.5 overflow-x-auto">
@@ -457,7 +457,7 @@ export function renderElmsTimingTower(standings = [], activeClass = 'LMP2') {
       <div class="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-950">
         ${standings.map((d) => `
           <div onclick='openCrewFromCard(${JSON.stringify({ ...d, seriesId: 'elms', seriesName: `ELMS ${active.label}` }).replace(/'/g, "&#39;")})'
-               class="m3-touch cursor-pointer px-4 py-2.5 flex items-center justify-between text-xs hover:bg-blue-500/5">
+               class="m3-touch cursor-pointer px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-blue-500/5">
             <div class="flex items-center gap-2.5 min-w-0">
               <span class="px-2 py-0.5 bg-black text-white font-black italic text-[11px] -skew-x-12 shrink-0">
                 <span class="inline-block skew-x-12">${ord(d.pos)}</span>
@@ -541,7 +541,7 @@ export function renderNascarStandings(entries, season = '2026', maxRound = null)
           const meta = getConstructorMeta(`${d.chassis || ''} ${d.team || ''}`);
           return `
             <div onclick="openAthleteModal('${escapeJsStr(name)}', '${escapeJsStr(d.team || '')}', { series: 'nascar', season: '${escapeJsStr(season)}', maxRound: ${maxRound ? Number(maxRound) : 'null'} })"
-                 class="m3-touch cursor-pointer px-4 py-2.5 flex items-center justify-between text-xs hover:bg-white/5 transition">
+                 class="m3-touch cursor-pointer px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-white/5 transition">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="w-6 font-black text-right tabular-nums ${d.pos <= 3 ? 'text-[#FFD659]' : 'text-slate-400'}">${d.pos}</span>
                 <span class="w-1 h-6 rounded-full shrink-0" style="background:${d.color || meta.bg}"></span>
@@ -626,7 +626,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
         <span class="material-symbols-outlined text-[16px]">arrow_back</span>Retour au calendrier
       </button>
 
-      <div class="p-5 rounded-3xl bg-[#0F172A] border border-slate-800 text-white grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+      <div class="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-[#0F172A] border border-slate-800 text-white grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
         <div class="md:col-span-2 space-y-1.5">
           <div class="flex items-center gap-2">
             <span class="px-2 py-0.5 rounded bg-blue-600 text-[10px] font-black uppercase">Manche ${escapeHtml(ev.rd || '')} • ${escapeHtml(season)}</span>
@@ -708,7 +708,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
               const timeOrStatus = r.Time?.time || translateLabelFr(r.status || '');
               return `
                 <div onclick="openAthleteModal('${escapeJsStr(fullName)}', '${escapeJsStr(team)}', { series: 'f1', season: '${escapeJsStr(season)}', maxRound: ${Number(ev.rd)} })"
-                     class="m3-touch cursor-pointer px-4 py-2.5 flex items-center justify-between text-xs hover:bg-white/5">
+                     class="m3-touch cursor-pointer px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-white/5">
                   <div class="flex items-center gap-2.5 min-w-0">
                     <span class="w-6 font-black text-right tabular-nums ${Number(r.position) <= 3 ? 'text-amber-400' : 'text-slate-400'}">${escapeHtml(r.positionText || r.position)}</span>
                     <span class="w-1 h-6 rounded-full shrink-0" style="background:${meta.bg}"></span>
@@ -742,7 +742,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
                 const tn = d.Constructors?.[0]?.name || '';
                 return `
                   <div onclick="openAthleteModal('${escapeJsStr(fn)}', '${escapeJsStr(tn)}', { series: 'f1', season: '${escapeJsStr(season)}', maxRound: ${Number(ev.rd)} })"
-                       class="cursor-pointer px-4 py-2.5 flex items-center justify-between text-xs hover:bg-blue-500/5">
+                       class="cursor-pointer px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-blue-500/5">
                     <div class="flex items-center gap-2.5 min-w-0">
                       <span class="w-5 font-black text-slate-400">#${escapeHtml(d.position)}</span>
                       ${renderConstructorMini(tn)}
@@ -761,7 +761,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
             </div>
             <div class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
               ${constructorStandings.map((c) => `
-                <div class="px-4 py-2.5 flex items-center justify-between text-xs">
+                <div class="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
                   <div class="flex items-center gap-2.5 min-w-0">
                     <span class="w-5 font-black text-slate-400">#${escapeHtml(c.position)}</span>
                     ${renderConstructorMini(c.Constructor?.name || '')}
@@ -813,7 +813,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
               ? `openCrewFromCard(${JSON.stringify({ ...r, seriesName: `${series.toUpperCase()} ${r.cls || ''}` }).replace(/'/g, '&#39;')})`
               : `openAthleteModal('${escapeJsStr(name)}', '${escapeJsStr(r.team || '')}', { series: '${escapeJsStr(series)}', season: '${escapeJsStr(season)}', maxRound: ${Number(ev.rd || 1)} })`;
             return `
-              <div onclick='${clickAttr}' class="m3-touch cursor-pointer px-4 py-2.5 flex items-center justify-between text-xs hover:bg-white/5">
+              <div onclick='${clickAttr}' class="m3-touch cursor-pointer px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-white/5">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <span class="w-6 font-black text-right tabular-nums ${r.pos <= 3 ? 'text-amber-400' : 'text-slate-400'}">${r.pos}</span>
                   <span class="w-1 h-6 rounded-full shrink-0" style="background:${r.color || '#3B82F6'}"></span>
@@ -873,7 +873,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
                 ? `openCrewFromCard(${JSON.stringify({ ...d, seriesId: series, seriesName: series.toUpperCase(), season, maxRound: Number(ev.rd || 1) }).replace(/'/g, '&#39;')})`
                 : `openAthleteModal('${escapeJsStr(label)}', '${escapeJsStr(d.team || '')}', { series: '${escapeJsStr(series)}', season: '${escapeJsStr(season)}', maxRound: ${Number(ev.rd || 1)} })`;
               return `
-                <div onclick='${clickAttr}' class="cursor-pointer px-4 py-2.5 flex items-center justify-between text-xs hover:bg-blue-500/5">
+                <div onclick='${clickAttr}' class="cursor-pointer px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-blue-500/5">
                   <div class="flex items-center gap-2.5 min-w-0">
                     <span class="w-5 font-black text-slate-400">#${d.pos}</span>
                     ${renderConstructorMini(`${d.team || ''} ${d.chassis || ''}`, d.color)}
@@ -895,7 +895,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
           </div>
           <div class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
             ${gen.constructorStandings.map((c) => `
-              <div class="px-4 py-2.5 flex items-center justify-between text-xs">
+              <div class="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <span class="w-5 font-black text-slate-400">#${c.pos}</span>
                   ${renderConstructorMini(c.name, c.color)}

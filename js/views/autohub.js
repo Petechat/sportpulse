@@ -37,49 +37,49 @@ const SERIES_BRANDING = {
     label: 'Formule 1',
     color: '#E10600',
     headerClass: 'border-l-4 border-[#E10600]',
-    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.f1}" alt="Formule 1" class="h-5 w-auto object-contain" />`,
+    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.f1}" alt="Formule 1" class="h-6 w-auto object-contain" />`,
   },
   wec: {
     label: 'FIA WEC',
     color: '#002B5C',
     headerClass: 'border-l-4 border-[#10B981]',
-    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.wec}" alt="FIA WEC" class="h-5 w-auto object-contain bg-white rounded px-1 py-0.5" />`,
+    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.wec}" alt="FIA WEC" class="h-6 w-auto object-contain" />`,
   },
   imsa: {
     label: 'IMSA WeatherTech',
     color: '#E31B23',
     headerClass: 'border-l-4 border-[#E31B23]',
-    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.imsa}" alt="IMSA" class="h-5 w-auto object-contain bg-white rounded px-1 py-0.5" />`,
+    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.imsa}" alt="IMSA" class="h-6 w-auto object-contain" />`,
   },
   elms: {
     label: 'ELMS',
     color: '#2563EB',
     headerClass: 'border-l-4 border-[#2563EB]',
-    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.elms}" alt="ELMS" class="h-5 w-auto object-contain bg-white rounded px-1 py-0.5" />`,
+    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.elms}" alt="ELMS" class="h-6 w-auto object-contain" />`,
   },
   alms: {
     label: 'ALMS',
     color: '#1D4ED8',
     headerClass: 'border-l-4 border-[#8B5CF6]',
-    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.alms}" alt="ALMS" class="h-5 w-auto object-contain bg-white rounded px-0.5" />`,
+    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.alms}" alt="ALMS" class="h-6 w-auto object-contain" />`,
   },
   gtwc: {
     label: 'GT World Challenge',
     color: '#E30613',
     headerClass: 'border-l-4 border-[#E30613]',
-    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.gtwc}" alt="GT World Challenge" class="h-5 w-auto object-contain" />`,
+    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.gtwc}" alt="GT World Challenge" class="h-6 w-auto object-contain" />`,
   },
   motogp: {
     label: 'MotoGP',
     color: '#18181B',
     headerClass: 'border-l-4 border-zinc-400',
-    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.motogp}" alt="MotoGP" class="h-5 w-auto object-contain bg-white rounded px-1 py-0.5" />`,
+    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.motogp}" alt="MotoGP" class="h-6 w-auto object-contain" />`,
   },
   formulae: {
     label: 'Formula E',
     color: '#001489',
     headerClass: 'border-l-4 border-[#06B6D4]',
-    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.formulae}" alt="Formula E" class="h-5 w-auto object-contain bg-white rounded px-1 py-0.5" />`,
+    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.formulae}" alt="Formula E" class="h-6 w-auto object-contain" />`,
   },
   nascar: {
     label: 'NASCAR',
@@ -141,25 +141,26 @@ function renderVerticalCalendarList(cal, series, yr, accentColor) {
 
         return `
           <div onclick='${isPast ? `openRoundDetail(${roundPayload})` : `openCircuitFromCard(${circuitPayload})`}'
-               class="m3-touch cursor-pointer p-4 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border ${
+               class="m3-touch cursor-pointer p-3 sm:p-4 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border ${
                  isToday ? 'border-red-500 ring-1 ring-red-500/40' : c.highlight ? 'border-amber-500/60' : 'border-m3-outlineLight dark:border-m3-outlineDark'
-               } hover:border-blue-500 transition flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-start gap-3 min-w-0 flex-1">
-              <span class="w-10 h-10 rounded-xl font-black text-base flex items-center justify-center shrink-0 text-white leading-none tabular-nums" style="background:${accentColor}">${escapeHtml(String(rd))}</span>
+               } hover:border-blue-500 transition flex items-center justify-between gap-2.5 sm:gap-3">
+            <div class="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
+              <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl font-black text-sm sm:text-base flex items-center justify-center shrink-0 text-white leading-none tabular-nums" style="background:${accentColor}">${escapeHtml(String(rd))}</span>
               <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <p class="font-black text-sm truncate">${escapeHtml(c.name)}</p>
-                  ${isPast ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 text-[9px] font-black uppercase">Terminée</span>` : ''}
-                  ${isToday ? `<span class="px-2 py-0.5 rounded-full bg-red-500 text-white text-[9px] font-black uppercase animate-pulse">Aujourd'hui</span>` : ''}
-                  ${!isPast && !isToday ? `<span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 text-[9px] font-black uppercase">À venir</span>` : ''}
+                <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                  <p class="font-black text-xs sm:text-sm truncate">${escapeHtml(c.name)}</p>
+                  ${isPast ? `<span class="px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 text-[9px] font-black uppercase">Terminée</span>` : ''}
+                  ${isToday ? `<span class="px-1.5 sm:px-2 py-0.5 rounded-full bg-red-500 text-white text-[9px] font-black uppercase animate-pulse">Aujourd'hui</span>` : ''}
+                  ${!isPast && !isToday ? `<span class="px-1.5 sm:px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 text-[9px] font-black uppercase">À venir</span>` : ''}
                 </div>
-                <p class="text-xs text-slate-500 truncate mt-0.5">${escapeHtml(c.circuit || '')}${c.isoDate ? ` • ${escapeHtml(formatDateFr(c.isoDate))}` : (c.date ? ` • ${escapeHtml(c.date)}` : '')}</p>
+                <p class="text-[11px] sm:text-xs text-slate-500 truncate mt-0.5">${escapeHtml(c.circuit || '')}${c.isoDate ? ` • ${escapeHtml(formatDateFr(c.isoDate))}` : (c.date ? ` • ${escapeHtml(c.date)}` : '')}</p>
                 ${sessionsPreview}
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-xs font-bold ${isPast ? 'text-emerald-500' : 'text-blue-500'}">
-                ${isPast ? 'Grille, Arrivée & Timeline →' : 'Tracé & horaires →'}
+            <div class="flex items-center shrink-0">
+              <span class="text-[11px] sm:text-xs font-bold ${isPast ? 'text-emerald-500' : 'text-blue-500'}">
+                <span class="hidden sm:inline">${isPast ? 'Grille, Arrivée & Timeline' : 'Tracé & horaires'}</span>
+                <span class="sm:hidden">${isPast ? 'Détails' : 'Tracé'}</span> →
               </span>
             </div>
           </div>
@@ -270,7 +271,7 @@ function renderDriversStandingsTab(series, yr) {
       <div class="rounded-3xl bg-zinc-950 border border-zinc-800 overflow-hidden text-white">
         <div class="px-4 py-3 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between">
           <div class="flex items-center gap-2.5">
-            <img src="${COMPETITION_LOGOS.motogp}" alt="MotoGP" class="h-4 w-auto object-contain bg-white rounded px-1" />
+            <img src="${COMPETITION_LOGOS.motogp}" alt="MotoGP" class="h-5 w-auto object-contain" />
             <span class="font-black text-xs uppercase">Classement Pilotes MotoGP</span>
           </div>
         </div>
@@ -466,10 +467,10 @@ export function renderAutoHub() {
           const active = state.autoSeries === id;
           return `
             <button onclick="setAutoSeries('${id}')" title="${escapeHtml(b.label)}" aria-label="${escapeHtml(b.label)}"
-                    class="m3-touch shrink-0 h-10 px-3 rounded-2xl flex items-center justify-center transition border-0 ${
+                    class="m3-touch shrink-0 h-10 px-2 flex items-center justify-center transition bg-transparent border-0 shadow-none ring-0 ${
                       active
-                        ? 'bg-m3-primaryContainerLight dark:bg-m3-primaryContainerDark ring-2 ring-m3-primaryLight/70 dark:ring-m3-primaryDark/70 opacity-100'
-                        : 'bg-transparent opacity-65 hover:opacity-100 hover:bg-slate-500/10'
+                        ? 'opacity-100 scale-105'
+                        : 'opacity-35 hover:opacity-75'
                     }">
               ${b.logoOnlyHtml}
             </button>
@@ -478,11 +479,11 @@ export function renderAutoHub() {
       </div>
 
       ${!state.autoSelectedRound ? `
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto m3-hscroll pb-1">
           ${navTabs.map((t) => {
             const isSel = activeTab === t.id;
             return `
-              <button onclick="setAutoSubTab('${t.id}')" class="m3-touch px-4 py-2 rounded-full text-xs font-black transition ${
+              <button onclick="setAutoSubTab('${t.id}')" class="m3-touch shrink-0 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-black transition ${
                 isSel
                   ? (t.live ? 'bg-red-600 text-white shadow' : 'bg-m3-primaryContainerLight dark:bg-m3-primaryContainerDark text-m3-primaryLight dark:text-m3-primaryDark shadow')
                   : (t.live ? 'bg-red-500/15 text-red-500 border border-red-500/30' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-slate-600 dark:text-slate-300')

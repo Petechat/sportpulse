@@ -26,7 +26,7 @@ export function renderHub() {
   container.innerHTML = `
     <div class="max-w-6xl mx-auto space-y-6">
       <!-- Hero Banner -->
-      <div class="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-blue-600/20 via-m3-surfaceLight dark:via-m3-surfaceDark to-emerald-500/15 border border-blue-500/30 space-y-4">
+      <div class="p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-blue-600/20 via-m3-surfaceLight dark:via-m3-surfaceDark to-emerald-500/15 border border-blue-500/30 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div>
             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-wider mb-1.5">

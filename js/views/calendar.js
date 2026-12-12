@@ -125,7 +125,7 @@ export function renderCalendar() {
     const sportColors = Array.from(new Set(evs.map((e) => getService(e.sportId).color))).slice(0, 4);
 
     cells.push(`
-      <button onclick="selectCalDay('${iso}')" class="m3-touch p-2 rounded-2xl border text-left min-h-[62px] flex flex-col justify-between ${
+      <button onclick="selectCalDay('${iso}')" class="m3-touch p-1.5 sm:p-2 rounded-xl sm:rounded-2xl border text-left min-h-[46px] sm:min-h-[62px] flex flex-col justify-between ${
         active
           ? 'bg-blue-600/15 border-blue-500'
           : isToday
@@ -180,21 +180,21 @@ export function renderCalendar() {
         </div>
       ` : ''}
 
-      <div class="grid grid-cols-7 gap-2 text-center text-[10px] font-black uppercase text-slate-400">
+      <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center text-[10px] font-black uppercase text-slate-400">
         <div>Lun</div><div>Mar</div><div>Mer</div><div>Jeu</div><div>Ven</div><div>Sam</div><div>Dim</div>
       </div>
-      <div class="grid grid-cols-7 gap-2">${cells.join('')}</div>
+      <div class="grid grid-cols-7 gap-1 sm:gap-2">${cells.join('')}</div>
 
       <div class="space-y-3 pt-2">
         ${(() => {
           const calGroups = {};
           selectedDayEvents.forEach((ev) => {
-            const key = getLeagueKey(ev.sportId, ev.leagueId || ev.leagueName);
+            const key = `${ev.sportId}:${ev.leagueName || ev.leagueId || 'other'}`;
             if (!calGroups[key]) calGroups[key] = { key, sportId: ev.sportId, leagueId: ev.leagueId, leagueName: ev.leagueName, events: [] };
             calGroups[key].events.push(ev);
           });
           const groupList = Object.values(calGroups);
-          const allKeysJson = JSON.stringify(groupList.map((g) => g.key)).replace(/"/g, '&quot;');
+          window.__spCalGroupKeys = groupList.map((g) => g.key);
           const allCollapsed = groupList.length > 0 && groupList.every((g) => state.calCollapsedLeagues.has(g.key));
 
           return `
@@ -204,7 +204,7 @@ export function renderCalendar() {
                 <span class="text-xs text-slate-500">${selectedDayEvents.length} événement(s) • ${groupList.length} compétition(s)</span>
               </div>
               ${groupList.length > 0 ? `
-                <button onclick="toggleAllCalLeagues(${!allCollapsed}, '${allKeysJson}')" class="m3-touch px-3 py-1.5 rounded-full text-[11px] font-bold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300">
+                <button onclick="toggleAllCalLeagues(${!allCollapsed})" class="m3-touch px-3 py-1.5 rounded-full text-[11px] font-bold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300">
                   ${allCollapsed ? 'Tout déplier' : 'Tout plier'}
                 </button>
               ` : ''}

@@ -73,16 +73,16 @@ export function renderNavigation() {
     rail.innerHTML = html;
   }
 
-  const mobileIds = ['hub', 'results', 'autohub', 'winter', 'news', 'calendar'];
+  const mobileIds = ['hub', 'live', 'results', 'autohub', 'news', 'calendar'];
   const mobileItems = mobileIds.map((id) => items.find((i) => i.id === id)).filter(Boolean);
   const mobileNav = document.getElementById('mobile-bottom-nav');
   if (mobileNav) {
     mobileNav.innerHTML = mobileItems.map((it) => {
       const active = state.view === it.id;
       return `
-        <button onclick="setView('${it.id}')" class="m3-touch flex-1 flex flex-col items-center justify-center gap-0.5 py-1 relative">
+        <button onclick="setView('${it.id}')" class="m3-touch flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-1 relative">
           <span class="material-symbols-outlined text-[21px] ${active ? 'filled text-blue-600 dark:text-blue-400' : 'text-slate-500'}">${it.icon}</span>
-          <span class="text-[9px] font-bold ${active ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500'}">${it.label}</span>
+          <span class="text-[9px] font-bold truncate max-w-full px-0.5 ${active ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500'}">${it.label}</span>
         </button>
       `;
     }).join('');
