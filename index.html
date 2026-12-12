@@ -111,7 +111,7 @@
         <!-- Recherche intelligente -->
         <div class="flex-1 min-w-0 max-w-md relative">
           <span class="material-symbols-outlined text-slate-400 text-[20px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
-          <input id="global-search" type="text" placeholder="Rechercher club, ligue, sport (ex: PSG, National, Top 14, NBA)..."
+          <input id="global-search" type="text" placeholder="Rechercher (PSG, F1, NBA...)"
             oninput="handleSearchInput(this.value)"
             onkeydown="if(event.key==='Enter'){ runTeamSearch(); }"
             class="w-full h-9 sm:h-10 pl-9 sm:pl-10 pr-8 sm:pr-9 rounded-full text-xs sm:text-sm bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-transparent focus:border-blue-500 focus:outline-none placeholder:text-slate-400 transition" />
@@ -234,6 +234,6 @@
       }, 2500);
     })();
   </script>
-  <script type="module" src="./js/app.js?v=14"></script>
+  <script type="module" src="./js/app.js?v=141"></script>
 </body>
 </html>

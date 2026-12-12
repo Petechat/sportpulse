@@ -95,6 +95,9 @@ export function translateLabelFr(str) {
     [/\bCorner Kick\b/gi, 'Corner'],
     [/\bOffside\b/gi, 'Hors-jeu'],
     [/\bInjury\b/gi, 'Blessure'],
+    [/\bNormal Goal\b/gi, 'But'],
+    [/\bOwn Goal\b/gi, 'But contre son camp'],
+    [/\bMissed Penalty\b/gi, 'Penalty manqué'],
     [/\bGoal\b/gi, 'But'],
 
     // Statistiques de match
@@ -134,6 +137,9 @@ export function translateLabelFr(str) {
   if (/^FT$/i.test(s)) return 'Terminé';
   if (/^HT$/i.test(s)) return 'Mi-temps';
   if (/^AET$/i.test(s)) return 'Après prol.';
+  if (/^CARD$/i.test(s)) return 'Carton';
+  if (/^SUBST$/i.test(s)) return 'Rempl.';
+  if (/^GOAL$/i.test(s)) return 'But';
   return s;
 }
 

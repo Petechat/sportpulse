@@ -229,20 +229,25 @@ export function renderCalendar() {
                       ${collapsed ? '' : `
                         <div class="p-3 grid grid-cols-1 md:grid-cols-2 gap-3">
                           ${g.events.map((ev) => {
+                            const cardHtml = renderMatchCard(ev).replace(/onclick="selectEvent\([^"]+\)"/, '');
                             if (ev.displayType === 'race') {
+                              const rdMatch = String(ev.round || '').match(/(\d+)/);
                               const payload = JSON.stringify({
                                 title: ev.title || ev.leagueName,
-                                series: ev.leagueName,
+                                leagueName: ev.leagueName,
+                                venue: ev.venue || '',
                                 circuit: ev.venue || '',
                                 date: ev.date || '',
                                 round: ev.round || '',
+                                rd: rdMatch ? Number(rdMatch[1]) : 1,
                                 classes: ev.classes || '',
                                 seriesId: ev.seriesId || 'f1',
+                                isPast: Boolean(ev.date && ev.date < TODAY_ISO),
                                 color: '#EF4444',
                               }).replace(/"/g, '&quot;');
-                              return `<div onclick="event.stopPropagation(); openMotorsportEventModal(${payload})" class="cursor-pointer">${renderMatchCard(ev)}</div>`;
+                              return `<div onclick="openCalendarRaceDetail(${payload})" class="cursor-pointer">${cardHtml}</div>`;
                             }
-                            return `<div onclick="openEventInResults('${escapeJsStr(ev.id)}', '${ev.date}')" class="cursor-pointer">${renderMatchCard(ev)}</div>`;
+                            return `<div onclick="openEventInResults('${escapeJsStr(ev.id)}', '${ev.date}')" class="cursor-pointer">${cardHtml}</div>`;
                           }).join('')}
                         </div>
                       `}

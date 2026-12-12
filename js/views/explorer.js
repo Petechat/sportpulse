@@ -91,7 +91,7 @@ export function renderExplorer() {
     bodyHtml = payload.length === 0
       ? `<div class="p-8 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-center text-xs text-slate-500">Classement des buteurs indisponible pour cette compétition.</div>`
       : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${payload.map((p) => `
-          <div class="p-3.5 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-between">
+          <div onclick="openAthleteModal('${escapeJsStr(p.name)}', '${escapeJsStr(p.team || '')}')" class="m3-touch cursor-pointer hover:border-blue-500 p-3.5 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark flex items-center justify-between">
             <div class="flex items-center gap-3 min-w-0">
               <span class="font-black text-slate-400 text-sm">#${p.rank}</span>
               ${p.photo ? `<img src="${escapeHtml(p.photo)}" alt="" class="w-9 h-9 rounded-full object-cover" onerror="this.style.display='none'" />` : ''}
@@ -110,7 +110,7 @@ export function renderExplorer() {
     bodyHtml = payload.length === 0
       ? `<div class="p-8 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-center text-xs text-slate-500">Aucune rencontre trouvée pour cette sélection.</div>`
       : `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${payload.map((ev) => `
-          <div onclick="openEventInResults('${escapeJsStr(ev.id)}', '${ev.date}')" class="cursor-pointer">${renderMatchCard(ev)}</div>
+          <div onclick="openEventInResults('${escapeJsStr(ev.id)}', '${ev.date}')" class="cursor-pointer">${renderMatchCard(ev).replace(/onclick="selectEvent\([^"]+\)"/, '')}</div>
         `).join('')}</div>`;
   }
 

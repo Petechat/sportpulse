@@ -131,11 +131,33 @@ Object.assign(window, {
     renderMasterPane();
   },
   openEventInResults: (eventId, dateIso) => {
-    if (dateIso && dateIso !== state.selectedDate) setExactDate(dateIso);
-    state.selectedEventId = eventId;
-    setView('results');
     const ev = state.eventsIndex.get(eventId);
-    if (ev) loadMatchDetails(ev).then(renderDetailPane);
+    if (ev && ev.sportId === 'winter') {
+      setView('winter');
+      if (window.openWinterStageModal) window.openWinterStageModal(ev.title || ev.leagueName, ev.venue || '', ev.date || '');
+      return;
+    }
+    state.selectedEventId = eventId;
+    state.detailTab = 'summary';
+    if (dateIso && dateIso !== state.selectedDate) {
+      state.selectedDate = dateIso;
+      const dp = document.getElementById('date-picker');
+      if (dp) dp.value = dateIso;
+      loadDailyMatches(false).then(() => {
+        if (ev) state.eventsIndex.set(ev.id, ev);
+        renderAll();
+      });
+    }
+    setView('results');
+    if (ev) {
+      renderDetailPane();
+      loadMatchDetails(ev).then(renderDetailPane);
+    }
+    if (window.innerWidth < 768) {
+      document.getElementById('master-pane')?.classList.add('hidden');
+      document.getElementById('detail-pane')?.classList.remove('hidden');
+      document.getElementById('detail-pane')?.classList.add('flex');
+    }
   },
   selectEvent: (eventId, openOnMobile = false) => {
     state.selectedEventId = eventId;
@@ -163,6 +185,20 @@ Object.assign(window, {
   openRoundDetail,
   closeRoundDetail,
   openCircuitModal,
+  openCalendarRaceDetail: (ev) => {
+    if (ev && ev.isPast && ev.seriesId) {
+      state.autoSeries = ev.seriesId;
+      state.autoSeason = (ev.date || '2026').slice(0, 4) || '2026';
+      setView('autohub');
+      openRoundDetail({
+        series: ev.seriesId,
+        season: state.autoSeason,
+        ev: { rd: ev.rd || 1, name: ev.title, circuit: ev.circuit || '', isoDate: ev.date || '', date: ev.date || '', classes: ev.classes || '' },
+      });
+      return;
+    }
+    openCircuitModal(ev);
+  },
   openCircuitFromCard: (ev) => openCircuitModal(ev),
   openMotorsportEventModal: (ev) => openCircuitModal(ev),
   openCrewFromCard: (entry) => openCrewModal(entry),
