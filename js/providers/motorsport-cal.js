@@ -71,6 +71,14 @@ export function getNextMotorsportEvent(series) {
   return { ...next, diffDays };
 }
 
+
+async function fetchCalTimeout(url, ms = 4000) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  try { return await fetch(url, { signal: c.signal }); }
+  finally { clearTimeout(t); }
+}
+
 export async function ensureF1DriversAndSeason(force = false) {
   const yr = state.autoSeason || '2026';
   await Promise.allSettled([
@@ -81,7 +89,7 @@ export async function ensureF1DriversAndSeason(force = false) {
   if (!state.f1DriversList || state.f1DriversList.length === 0 || force) {
     try {
       const sk = state.f1Live?.session?.session_key || 'latest';
-      const dr = await fetch(`https://api.openf1.org/v1/drivers?session_key=${sk}`).then((r) => r.json());
+      const dr = await fetchCalTimeout(`https://api.openf1.org/v1/drivers?session_key=${sk}`).then((r) => r.json());
       if (Array.isArray(dr) && dr.length > 0) state.f1DriversList = dr;
     } catch { /* ignore */ }
   }
@@ -96,11 +104,11 @@ export async function ensureF1DriversAndSeason(force = false) {
       let constructors = consRes.status === 'fulfilled' ? (consRes.value?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings || []) : [];
       const races = schedRes.status === 'fulfilled' ? (schedRes.value?.MRData?.RaceTable?.Races || []) : [];
       if (yr !== '2026' && drivers.length === 0) {
-        const fb = await fetch('https://api.jolpi.ca/ergast/f1/current/driverStandings.json').then((r) => r.json()).catch(() => null);
+        const fb = await fetchCalTimeout('https://api.jolpi.ca/ergast/f1/current/driverStandings.json').then((r) => r.json()).catch(() => null);
         drivers = fb?.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings || [];
       }
       if (yr !== '2026' && constructors.length === 0) {
-        const fbC = await fetch('https://api.jolpi.ca/ergast/f1/current/constructorStandings.json').then((r) => r.json()).catch(() => null);
+        const fbC = await fetchCalTimeout('https://api.jolpi.ca/ergast/f1/current/constructorStandings.json').then((r) => r.json()).catch(() => null);
         constructors = fbC?.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings || [];
       }
       state.f1Jolpica = { season: yr, drivers, constructors, races };
@@ -156,7 +164,7 @@ export async function syncSportsTimesCalendar(series, season = '2026', force = f
     if (Array.isArray(c) && c.length > 0) { state.sportstimesCache[ck] = c; return c; }
   }
   try {
-    const res = await fetch(`https://cdn.jsdelivr.net/gh/sportstimes/f1@main/_db/${slug}/${yr}.json`);
+    const res = await fetchCalTimeout(`https://cdn.jsdelivr.net/gh/sportstimes/f1@main/_db/${slug}/${yr}.json`);
     if (res.ok) {
       const data = await res.json();
       const parsed = parseStRaces(data?.races || [], series);

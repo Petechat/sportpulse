@@ -221,6 +221,14 @@ export function getStaticMotorsportCalendarEvents(ym) {
   return out;
 }
 
+
+async function fetchTimeoutMs(url, ms = 3500) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  try { return await fetch(url, { signal: c.signal }); }
+  finally { clearTimeout(t); }
+}
+
 export async function loadAutoHubData(force = false) {
   if (state.autoSeries === 'f1' && (force || (!state.f1Live && !state.f1Jolpica))) {
     state.isLoadingF1 = true;
@@ -287,14 +295,14 @@ export async function loadAutoHubData(force = false) {
 
   if (['wec', 'imsa', 'elms', 'alms'].includes(state.autoSeries) && (force || !state.wecLiveData)) {
     try {
-      const r = await fetch('https://api.openwec.com/v1/sessions/latest');
+      const r = await fetchTimeoutMs('https://api.openwec.com/v1/sessions/latest');
       if (r.ok) state.wecLiveData = await r.json();
     } catch {}
   }
 
   if (state.autoSeries === 'nascar' && (force || !state.nascarLive)) {
     try {
-      const r = await fetch('https://site.api.espn.com/apis/site/v2/sports/racing/nascar-premier/scoreboard');
+      const r = await fetchTimeoutMs('https://site.api.espn.com/apis/site/v2/sports/racing/nascar-premier/scoreboard');
       if (r.ok) state.nascarLive = await r.json();
     } catch {}
   }
