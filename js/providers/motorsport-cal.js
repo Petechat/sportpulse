@@ -1,6 +1,7 @@
 import { getCache, setCache } from '../core/cache.js';
 import { state, TODAY_ISO } from '../core/state.js';
 import { formatTimeLocal, normalizeText, translateLabelFr } from '../core/utils.js';
+import { NASCAR_2026_DATA } from './motorsport-history.js';
 import {
   ALMS_2026_DATA,
   ELMS_2026_DATA,
@@ -23,6 +24,7 @@ export function getSeriesCalendar(series, season = '2026') {
   if (series === 'elms') return yr === '2027' ? shiftYear(ELMS_2026_DATA.calendar) : ELMS_2026_DATA.calendar;
   if (series === 'alms') return yr === '2027' ? shiftYear(ALMS_2026_DATA.calendar) : ALMS_2026_DATA.calendar;
   if (series === 'gtwc') return yr === '2027' ? shiftYear(GTWC_2026_DATA.calendar) : GTWC_2026_DATA.calendar;
+  if (series === 'nascar') return yr === '2027' ? shiftYear(NASCAR_2026_DATA.calendar) : NASCAR_2026_DATA.calendar;
   const stSlug = ST_SLUGS[series];
   const stCached = stSlug ? state.sportstimesCache[`st:${stSlug}:${yr}`] : null;
   if (series === 'f1' && stCached && stCached.length > 0) {

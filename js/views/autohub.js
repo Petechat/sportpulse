@@ -2,6 +2,7 @@ import { state, TODAY_ISO } from '../core/state.js';
 import { escapeHtml, escapeJsStr, formatDateFr } from '../core/utils.js';
 import { COMPETITION_LOGOS, getConstructorMeta } from '../providers/entities.js';
 import { fetchF1RoundDetail } from '../providers/f1-history.js';
+import { NASCAR_2026_DATA } from '../providers/motorsport-history.js';
 import {
   ALMS_2026_DATA,
   ELMS_2026_DATA,
@@ -24,6 +25,7 @@ import {
   renderF1BroadcastLive,
   renderFormulaEStandings,
   renderGtwcTimingTower,
+  renderNascarStandings,
   renderPastRoundDetailView,
   renderWecTimingTower,
 } from './motorsport-tv.js';
@@ -244,7 +246,7 @@ function renderDriversStandingsTab(series, yr) {
         </div>
         <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
           ${filtered.map((d) => `
-            <div onclick='openCrewFromCard(${JSON.stringify({ ...d, seriesName: `IMSA ${d.cls}` }).replace(/'/g, "&#39;")})' class="m3-touch cursor-pointer px-4 py-3 flex items-center justify-between text-xs hover:bg-blue-500/5">
+            <div onclick='openCrewFromCard(${JSON.stringify({ ...d, seriesId: 'imsa', seriesName: `IMSA ${d.cls}` }).replace(/'/g, "&#39;")})' class="m3-touch cursor-pointer px-4 py-3 flex items-center justify-between text-xs hover:bg-blue-500/5">
               <div class="flex items-center gap-3 min-w-0">
                 <span class="font-black text-slate-400 w-5">#${d.pos}</span>
                 ${renderConstructorMini(`${d.team} ${d.chassis || ''}`, d.color)}
@@ -289,6 +291,7 @@ function renderDriversStandingsTab(series, yr) {
     `;
   }
 
+  if (series === 'nascar') return renderNascarStandings(NASCAR_2026_DATA.drivers, yr);
   return `<div class="p-8 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-center text-xs text-slate-500">Classement pilotes en cours de synchronisation.</div>`;
 }
 
@@ -337,6 +340,7 @@ function renderConstructorsStandingsTab(series, yr) {
   else if (series === 'gtwc') rawRows = GTWC_2026_DATA.standings;
   else if (series === 'formulae') rawRows = EXTRA_SERIES_DRIVERS.formulae;
   else if (series === 'motogp') rawRows = EXTRA_SERIES_DRIVERS.motogp;
+  else if (series === 'nascar') rawRows = NASCAR_2026_DATA.drivers;
 
   const grouped = new Map();
   rawRows.forEach((r) => {
@@ -426,24 +430,8 @@ export function renderAutoHub() {
     else if (state.autoSeries === 'gtwc') bodyHtml = renderGtwcTimingTower(GTWC_2026_DATA.standings.filter((s) => s.cls === state.gtwcClassFilter), state.gtwcClassFilter);
     else bodyHtml = renderDriversStandingsTab(state.autoSeries, yr);
   } else if (activeTab === 'calendar') {
-    if (state.autoSeries === 'nascar') {
-      const events = state.nascarLive?.events || [];
-      bodyHtml = events.length === 0
-        ? `<div class="p-8 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark border-l-4 border-l-[#FFD659] text-center text-xs text-slate-500">Aucune course NASCAR programmée sur la fenêtre actuelle.</div>`
-        : `<div class="space-y-2.5">${events.map((ev) => {
-            const payload = JSON.stringify({ title: ev.name, venue: ev.competitions?.[0]?.venue?.fullName || '', leagueName: 'NASCAR Cup Series', seriesId: 'nascar' }).replace(/'/g, '&#39;');
-            return `
-              <div onclick='openCircuitFromCard(${payload})' class="m3-touch cursor-pointer p-4 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark border-l-4 border-l-[#E4002B] hover:border-blue-500 space-y-1">
-                <p class="text-[10px] font-black text-[#FFD659] uppercase">NASCAR Cup Series</p>
-                <p class="font-black text-sm">${escapeHtml(ev.name)}</p>
-                <p class="text-xs text-slate-500">${escapeHtml(ev.competitions?.[0]?.venue?.fullName || '')}</p>
-              </div>
-            `;
-          }).join('')}</div>`;
-    } else {
-      const cal = getSeriesCalendar(state.autoSeries, yr);
-      bodyHtml = renderVerticalCalendarList(cal, state.autoSeries, yr, activeBrand.color);
-    }
+    const cal = getSeriesCalendar(state.autoSeries, yr);
+    bodyHtml = renderVerticalCalendarList(cal, state.autoSeries, yr, activeBrand.color);
   } else if (activeTab === 'drivers') {
     bodyHtml = renderDriversStandingsTab(state.autoSeries, yr);
   } else if (activeTab === 'constructors') {

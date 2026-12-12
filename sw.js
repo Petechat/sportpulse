@@ -19,6 +19,7 @@ const SHELL_ASSETS = [
   './js/providers/entities.js',
   './js/providers/motorsport-cal.js',
   './js/providers/f1-history.js',
+  './js/providers/motorsport-history.js',
   './js/providers/winter.js',
   './js/providers/extra-sports.js',
   './js/providers/thesportsdb.js',
