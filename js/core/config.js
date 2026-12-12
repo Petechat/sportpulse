@@ -161,7 +161,7 @@ export const SPORTS_CATALOG = {
     defaultSeason: '2026',
     apiSportsSupported: false,
     leagues: [
-      { id: 1501, name: 'PDC World Championship', country: 'Monde', espn: null, openLiga: 'PDCDWM' },
+      { id: 1501, name: 'PDC Darts (Circuit & Tournois)', country: 'Monde', espn: null, openLiga: 'PDCDWM', tsdbId: '4554' },
     ],
   },
   esports: {

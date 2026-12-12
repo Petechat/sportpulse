@@ -12,7 +12,8 @@ export function updateApiDot() {
     state.apiConfig.footballDataKey ||
     state.apiConfig.liveTennisKey ||
     state.apiConfig.mmaKey ||
-    state.apiConfig.pandascoreKey
+    state.apiConfig.pandascoreKey ||
+    state.apiConfig.sportsApiProKey
   );
   dot.className = `w-2.5 h-2.5 rounded-full absolute top-1.5 right-3 ${
     state.lastApiError ? 'bg-red-500' : hasAnyKey ? 'bg-emerald-500' : 'bg-blue-500'

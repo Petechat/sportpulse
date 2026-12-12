@@ -7,6 +7,7 @@ import { fetchEspnScoreboard, fetchEspnStandings, fetchEspnSummary } from './esp
 import { fetchOpenLigaMatches, fetchOpenLigaStandings } from './openligadb.js';
 import { fetchMlbGames, fetchNhlStandings } from './us-leagues.js';
 import { fetchOpenDotaProMatches, fetchLichessBroadcasts, fetchFootballDataStandings, fetchBalldontlieNbaFallback } from './extra-sports.js';
+import { fetchDartsEventsByDate, fetchDartsLiveMatches, fetchDartsStandings, fetchDartsMatchDetails } from './darts.js';
 
 export async function loadDailyMatches(force = false) {
   const dateIso = state.selectedDate;
@@ -60,6 +61,7 @@ export async function loadDailyMatches(force = false) {
 
   freeTasks.push(fetchMlbGames(dateIso));
   freeTasks.push(fetchOpenDotaProMatches(dateIso));
+  freeTasks.push(fetchDartsEventsByDate(dateIso));
   if (dateIso === TODAY_ISO) freeTasks.push(fetchLichessBroadcasts(dateIso));
   if (state.apiConfig.balldontlieKey) freeTasks.push(fetchBalldontlieNbaFallback(dateIso));
 
@@ -135,6 +137,10 @@ export async function loadLiveMatches(force = false, includeOtherApiSports = fal
     });
   });
 
+  if (state.apiConfig.sportsApiProKey) {
+    espnTasks.push(fetchDartsLiveMatches(force));
+  }
+
   const espnRes = await Promise.allSettled(espnTasks);
   espnRes.forEach((r) => {
     if (r.status === 'fulfilled') {
@@ -158,6 +164,15 @@ export async function fetchStandings(sportId, leagueId, season = null) {
   if (persisted) {
     state.standingsCache[cacheKey] = persisted;
     return persisted;
+  }
+
+  if (sportId === 'darts') {
+    const dartsRows = await fetchDartsStandings(yr);
+    if (dartsRows.length) {
+      state.standingsCache[cacheKey] = dartsRows;
+      await setCache(`standings:${cacheKey}`, dartsRows, 3600000);
+      return dartsRows;
+    }
   }
 
   if (sportId === 'hockey' && Number(leagueId) === 57) {
@@ -295,6 +310,10 @@ export async function loadMatchDetails(ev, force = false) {
       const h2hR = await apiSportsFetch('football', `/fixtures/headtohead?h2h=${ev.home.id}-${ev.away.id}&last=6`, 3600000, force);
       if (h2hR.ok && h2hR.response.length) detail.h2h = h2hR.response.map(parseFootballFixture);
     }
+  } else if (ev.detailRef?.type === 'darts-sap' || ev.detailRef?.type === 'darts-tsdb') {
+    const dDet = await fetchDartsMatchDetails(ev, force);
+    detail.stats = dDet.stats;
+    detail.h2h = dDet.h2h;
   } else if (ev.detailRef?.type === 'espn' && ev.detailRef.espnPath) {
     const [esSp, esLg] = ev.detailRef.espnPath;
     const sum = await fetchEspnSummary(esSp, esLg, ev.rawId);

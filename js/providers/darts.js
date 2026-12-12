@@ -1,0 +1,320 @@
+import { getCache, setCache } from '../core/cache.js';
+import { state } from '../core/state.js';
+import { formatTimeLocal } from '../core/utils.js';
+
+const TSDB_BASE = 'https://www.thesportsdb.com/api/v1/json/123';
+const PDC_LEAGUE_ID = '4554';
+const SAP_DARTS_BASE = 'https://api.sportsapipro.com/v2/darts';
+
+const PDC_ORDER_OF_MERIT_FALLBACK = [
+  { rank: 1,  team: 'Luke Humphries',     played: 'PDC', won: '-', draw: '-', lost: '-', diff: 'ENG', points: '1 845 000 GBP' },
+  { rank: 2,  team: 'Luke Littler',       played: 'PDC', won: '-', draw: '-', lost: '-', diff: 'ENG', points: '1 620 000 GBP' },
+  { rank: 3,  team: 'Michael van Gerwen', played: 'PDC', won: '-', draw: '-', lost: '-', diff: 'NED', points: '1 140 000 GBP' },
+  { rank: 4,  team: 'Rob Cross',          played: 'PDC', won: '-', draw: '-', lost: '-', diff: 'ENG', points: '785 000 GBP' },
+  { rank: 5,  team: 'Stephen Bunting',    played: 'PDC', won: '-', draw: '-', lost: '-', diff: 'ENG', points: '690 000 GBP' },
+  { rank: 6,  team: 'Jonny Clayton',      played: 'PDC', won: '-', draw: '-', lost: '-', diff: 'WAL', points: '635 000 GBP' },
+  { rank: 7,  team: 'Dave Chisnall',      played: 'PDC', won: '-', draw: '-', lost: '-', diff: 'ENG', points: '610 000 GBP' },
+  { rank: 8,  team: 'Nathan Aspinall',    played: 'PDC', won: '-', draw: '-', lost: '-', diff: 'ENG', points: '575 000 GBP' },
+  { rank: 9,  team: 'Gerwyn Price',       played: 'PDC', won: '-', draw: '-', lost: '-', diff: 'WAL', points: '550 000 GBP' },
+  { rank: 10, team: 'Chris Dobey',        played: 'PDC', won: '-', draw: '-', lost: '-', diff: 'ENG', points: '520 000 GBP' },
+];
+
+function mapTsdbDartsEvent(e) {
+  const dtIso = e.strTimestamp || (e.dateEvent ? `${e.dateEvent}T${e.strTime || '19:00:00'}Z` : '');
+  const dateStr = (e.dateEvent || dtIso.slice(0, 10) || '').slice(0, 10);
+  const stRaw = String(e.strStatus || '').toLowerCase();
+  const hasScores = e.intHomeScore !== null && e.intHomeScore !== undefined && e.intHomeScore !== ''
+    && e.intAwayScore !== null && e.intAwayScore !== undefined && e.intAwayScore !== '';
+  const isFinished = stRaw.includes('finished') || stRaw === 'ft' || stRaw === 'aet' || (hasScores && !stRaw.includes('live'));
+  const isLive = stRaw.includes('live') || stRaw.includes('in play') || stRaw.includes('progress');
+  const status = isLive ? 'live' : isFinished ? 'finished' : 'scheduled';
+
+  let homeName = (e.strHomeTeam || '').trim();
+  let awayName = (e.strAwayTeam || '').trim();
+  if ((!homeName || !awayName) && e.strEvent && e.strEvent.includes(' vs ')) {
+    const parts = e.strEvent.split(' vs ');
+    homeName = parts[0].trim();
+    awayName = parts.slice(1).join(' vs ').trim();
+  }
+
+  const isDuel = Boolean(homeName && awayName);
+
+  return {
+    id: `tsdb:darts:${e.idEvent}`,
+    rawId: e.idEvent,
+    sportId: 'darts',
+    leagueId: 1501,
+    leagueName: e.strLeague || 'PDC Darts',
+    date: dateStr,
+    dateTime: dtIso,
+    status,
+    clock: status === 'finished' ? 'Terminé' : status === 'live' ? (e.strProgress || 'Direct') : formatTimeLocal(dtIso),
+    venue: [e.strVenue, e.strCity, e.strCountry].filter(Boolean).join(', '),
+    round: e.intRound ? `Tour ${e.intRound}` : (e.strSeason || ''),
+    displayType: isDuel ? 'duel' : 'tournament',
+    title: e.strEvent || 'PDC Darts',
+    home: {
+      id: e.idHomeTeam || null,
+      name: homeName || e.strEvent || 'Tournoi PDC',
+      logo: e.strHomeTeamBadge || e.strThumb || '',
+      score: hasScores ? Number(e.intHomeScore) : '-',
+      winner: hasScores && Number(e.intHomeScore) > Number(e.intAwayScore),
+    },
+    away: {
+      id: e.idAwayTeam || null,
+      name: awayName || (e.strVenue || 'Session'),
+      logo: e.strAwayTeamBadge || '',
+      score: hasScores ? Number(e.intAwayScore) : '-',
+      winner: hasScores && Number(e.intAwayScore) > Number(e.intHomeScore),
+    },
+    detailRef: { type: 'darts-tsdb', eventId: e.idEvent, season: e.strSeason || '2026' },
+  };
+}
+
+async function sapFetch(path, ttlMs = 300000, force = false) {
+  const key = (state.apiConfig.sportsApiProKey || '').trim();
+  if (!key) return null;
+
+  const cacheId = `sap:darts:${path}`;
+  if (!force) {
+    const cached = await getCache(cacheId);
+    if (cached !== null) return cached;
+  }
+
+  try {
+    const res = await fetch(`${SAP_DARTS_BASE}${path}`, {
+      headers: {
+        'x-api-key': key,
+        Accept: 'application/json',
+      },
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    await setCache(cacheId, data, ttlMs);
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function mapSapDartsMatch(m) {
+  const homeObj = m.homeTeam || m.home || m.player1 || {};
+  const awayObj = m.awayTeam || m.away || m.player2 || {};
+  const hScore = m.homeScore?.current ?? m.homeScore?.sets ?? m.scores?.home ?? '-';
+  const aScore = m.awayScore?.current ?? m.awayScore?.sets ?? m.scores?.away ?? '-';
+  const st = String(m.status?.type || m.status || '').toLowerCase();
+  const status = st.includes('live') || st.includes('inprogress')
+    ? 'live'
+    : st.includes('finished') || st.includes('ended')
+      ? 'finished'
+      : 'scheduled';
+
+  const ts = m.startTimestamp ? new Date(m.startTimestamp * 1000).toISOString() : (m.startTime || '');
+  const dateStr = ts ? ts.slice(0, 10) : '';
+
+  return {
+    id: `sap:darts:${m.id}`,
+    rawId: m.id,
+    sportId: 'darts',
+    leagueId: 1501,
+    leagueName: m.tournament?.name || m.league?.name || 'PDC Darts (SportsAPI Pro)',
+    date: dateStr,
+    dateTime: ts,
+    status,
+    clock: status === 'finished' ? 'Terminé' : status === 'live' ? (m.status?.description || 'Direct') : formatTimeLocal(ts),
+    venue: m.venue?.name || m.tournament?.country || '',
+    round: m.roundInfo?.name || '',
+    displayType: 'duel',
+    home: {
+      id: homeObj.id || null,
+      name: homeObj.name || homeObj.shortName || 'Joueur 1',
+      logo: homeObj.logo || homeObj.image || '',
+      score: hScore,
+      winner: status === 'finished' && Number(hScore) > Number(aScore),
+    },
+    away: {
+      id: awayObj.id || null,
+      name: awayObj.name || awayObj.shortName || 'Joueur 2',
+      logo: awayObj.logo || awayObj.image || '',
+      score: aScore,
+      winner: status === 'finished' && Number(aScore) > Number(hScore),
+    },
+    detailRef: { type: 'darts-sap', matchId: m.id, raw: m },
+  };
+}
+
+export async function fetchDartsSeasonEvents(season = '2026', force = false) {
+  const cacheId = `tsdb:darts:season:${season}`;
+  if (!force) {
+    const cached = await getCache(cacheId);
+    if (cached) return cached;
+  }
+
+  const all = [];
+  const seen = new Set();
+  const pushRaw = (arr) => {
+    if (!Array.isArray(arr)) return;
+    arr.forEach((e) => {
+      if (!e?.idEvent || seen.has(e.idEvent)) return;
+      seen.add(e.idEvent);
+      all.push(mapTsdbDartsEvent(e));
+    });
+  };
+
+  try {
+    const [sRes, nextRes, pastRes] = await Promise.allSettled([
+      fetch(`${TSDB_BASE}/eventsseason.php?id=${PDC_LEAGUE_ID}&s=${encodeURIComponent(season)}`).then((r) => (r.ok ? r.json() : null)),
+      fetch(`${TSDB_BASE}/eventsnextleague.php?id=${PDC_LEAGUE_ID}`).then((r) => (r.ok ? r.json() : null)),
+      fetch(`${TSDB_BASE}/eventspastleague.php?id=${PDC_LEAGUE_ID}`).then((r) => (r.ok ? r.json() : null)),
+    ]);
+    if (sRes.status === 'fulfilled') pushRaw(sRes.value?.events);
+    if (nextRes.status === 'fulfilled') pushRaw(nextRes.value?.events);
+    if (pastRes.status === 'fulfilled') pushRaw(pastRes.value?.events);
+  } catch { /* ignore */ }
+
+  all.sort((a, b) => (a.dateTime || a.date || '').localeCompare(b.dateTime || b.date || ''));
+  if (all.length > 0) await setCache(cacheId, all, 6 * 3600 * 1000);
+  return all;
+}
+
+export async function fetchDartsEventsByDate(dateIso) {
+  if (!dateIso) return [];
+  const cacheId = `darts:day:${dateIso}:${state.apiConfig.sportsApiProKey ? 'sap' : 'tsdb'}`;
+  const cached = await getCache(cacheId);
+  if (cached) return cached;
+
+  const out = [];
+  const seen = new Set();
+
+  if (state.apiConfig.sportsApiProKey) {
+    const sapData = await sapFetch(`/matches/date/${encodeURIComponent(dateIso)}`, 180000);
+    const list = sapData?.events || sapData?.matches || sapData?.data || [];
+    if (Array.isArray(list)) {
+      list.map(mapSapDartsMatch).forEach((ev) => {
+        const k = `${ev.home.name}:${ev.away.name}`;
+        if (!seen.has(k)) {
+          seen.add(k);
+          out.push(ev);
+        }
+      });
+    }
+  }
+
+  try {
+    const res = await fetch(`${TSDB_BASE}/eventsday.php?d=${encodeURIComponent(dateIso)}&s=Darts`);
+    if (res.ok) {
+      const data = await res.json();
+      (data?.events || []).map(mapTsdbDartsEvent).forEach((ev) => {
+        const k = `${ev.home.name}:${ev.away.name}`;
+        if (!seen.has(k)) {
+          seen.add(k);
+          out.push(ev);
+        }
+      });
+    }
+  } catch { /* ignore */ }
+
+  const seasonEvents = await fetchDartsSeasonEvents(dateIso.slice(0, 4));
+  seasonEvents.filter((ev) => ev.date === dateIso).forEach((ev) => {
+    const k = `${ev.home.name}:${ev.away.name}`;
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(ev);
+    }
+  });
+
+  await setCache(cacheId, out, 300000);
+  return out;
+}
+
+export async function fetchDartsMonthEvents(ym) {
+  const yr = ym.slice(0, 4);
+  const seasonEvents = await fetchDartsSeasonEvents(yr);
+  return seasonEvents.filter((ev) => ev.date && ev.date.startsWith(ym));
+}
+
+export async function fetchDartsLiveMatches(force = false) {
+  if (!state.apiConfig.sportsApiProKey) return [];
+  const data = await sapFetch('/matches/live', 45000, force);
+  const list = data?.events || data?.matches || data?.data || [];
+  return Array.isArray(list) ? list.map(mapSapDartsMatch) : [];
+}
+
+export async function fetchDartsStandings(season = '2026') {
+  const cacheId = `darts:standings:${season}:${state.apiConfig.sportsApiProKey ? 'sap' : 'tsdb'}`;
+  const cached = await getCache(cacheId);
+  if (cached) return cached;
+
+  if (state.apiConfig.sportsApiProKey) {
+    const sapRank = await sapFetch('/rankings', 6 * 3600 * 1000);
+    const list = sapRank?.rankings || sapRank?.data || [];
+    if (Array.isArray(list) && list.length > 0) {
+      const rows = list.slice(0, 32).map((r, idx) => ({
+        rank: r.position || r.rank || idx + 1,
+        team: r.player?.name || r.team?.name || r.name || 'Joueur',
+        logo: r.player?.logo || r.player?.image || '',
+        played: 'PDC',
+        won: '-',
+        draw: '-',
+        lost: '-',
+        diff: r.player?.country?.alpha2 || '-',
+        points: r.points ? `${Number(r.points).toLocaleString('fr-FR')} GBP` : '-',
+      }));
+      await setCache(cacheId, rows, 6 * 3600 * 1000);
+      return rows;
+    }
+  }
+
+  try {
+    const res = await fetch(`${TSDB_BASE}/lookuptable.php?l=${PDC_LEAGUE_ID}&s=${encodeURIComponent(season)}`);
+    if (res.ok) {
+      const data = await res.json();
+      const tbl = data?.table || [];
+      if (Array.isArray(tbl) && tbl.length > 0) {
+        const rows = tbl.map((r) => ({
+          rank: Number(r.intRank || 0),
+          team: r.strTeam || 'Joueur',
+          logo: r.strBadge || '',
+          played: r.intPlayed ?? '-',
+          won: r.intWin ?? '-',
+          draw: r.intDraw ?? '-',
+          lost: r.intLoss ?? '-',
+          diff: r.intGoalDifference ?? '-',
+          points: r.intPoints ?? '-',
+        }));
+        await setCache(cacheId, rows, 6 * 3600 * 1000);
+        return rows;
+      }
+    }
+  } catch { /* fallback below */ }
+
+  return PDC_ORDER_OF_MERIT_FALLBACK;
+}
+
+export async function fetchDartsMatchDetails(ev, force = false) {
+  const out = { stats: [], lineups: [], events: [], h2h: [], standings: [] };
+  if (ev.detailRef?.type === 'darts-sap' && state.apiConfig.sportsApiProKey) {
+    const mid = ev.detailRef.matchId;
+    const [stRes, h2hRes] = await Promise.allSettled([
+      sapFetch(`/matches/${encodeURIComponent(mid)}/statistics`, 180000, force),
+      sapFetch(`/matches/${encodeURIComponent(mid)}/h2h`, 3600000, force),
+    ]);
+    if (stRes.status === 'fulfilled' && stRes.value) {
+      const groups = stRes.value?.statistics?.[0]?.groups || stRes.value?.groups || [];
+      groups.forEach((g) => {
+        (g.statisticsItems || g.items || []).forEach((it) => {
+          out.stats.push({
+            label: it.name || it.label || 'Statistique',
+            home: it.home ?? it.homeValue ?? 0,
+            away: it.away ?? it.awayValue ?? 0,
+          });
+        });
+      });
+    }
+    if (h2hRes.status === 'fulfilled' && h2hRes.value) {
+      const duels = h2hRes.value?.events || h2hRes.value?.matches || [];
+      if (Array.isArray(duels)) out.h2h = duels.slice(0, 6).map(mapSapDartsMatch);
+    }
+  }
+  return out;
+}

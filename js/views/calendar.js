@@ -6,6 +6,7 @@ import { fetchOpenLigaMonth } from '../providers/openligadb.js';
 import { fetchMlbMonth, fetchNhlMonth } from '../providers/us-leagues.js';
 import { fetchF1CalendarForMonth, getStaticMotorsportCalendarEvents } from '../providers/motorsport.js';
 import { fetchWinterCalendarForMonth } from '../providers/winter.js';
+import { fetchDartsMonthEvents } from '../providers/darts.js';
 import { apiSportsFetch, parseFootballFixture } from '../providers/api-sports.js';
 import { isEventFavorite } from './hub.js';
 import { renderMatchCard } from './master-detail.js';
@@ -45,6 +46,9 @@ export async function loadCalendarMonth(force = false) {
   // 3. F1 (Jolpica - saison courante et suivante ex. 2026, 2027) + WEC / GTWC / MotoGP / FE
   tasks.push(fetchF1CalendarForMonth(ym));
   tasks.push(Promise.resolve(getStaticMotorsportCalendarEvents(ym)));
+
+  // 3b. Fléchettes (PDC via TheSportsDB)
+  tasks.push(fetchDartsMonthEvents(ym));
 
   // 4. Sports d'Hiver (Biathlon IBU + Ski Alpin FIS)
   tasks.push(fetchWinterCalendarForMonth(ym));

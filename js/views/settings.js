@@ -69,6 +69,14 @@ export async function renderSettings() {
       link: 'https://ocblacktop.com/',
       hint: 'Données FIA WEC Blacktop (optionnel)',
     },
+    {
+      id: 'cfg-sportsapipro',
+      key: 'sportsApiProKey',
+      label: 'SportsAPI Pro — Darts V2 (Fléchettes PDC en direct, 180s, moy. 3 fléchettes)',
+      placeholder: 'Clé x-api-key SportsAPI Pro...',
+      link: 'https://sportsapipro.com/docs/api-reference/darts-v2/overview',
+      hint: '100 req/jour gratuites (optionnel — TheSportsDB actif par défaut)',
+    },
   ];
 
   container.innerHTML = `
@@ -163,6 +171,7 @@ export async function saveSettingsForm(testKey = false) {
     mmaKey: (document.getElementById('cfg-mma')?.value || '').trim(),
     pandascoreKey: (document.getElementById('cfg-pandascore')?.value || '').trim(),
     wecApiKey: (document.getElementById('cfg-wecapi')?.value || '').trim(),
+    sportsApiProKey: (document.getElementById('cfg-sportsapipro')?.value || '').trim(),
     autoDailyFootball: Boolean(document.getElementById('cfg-auto-fb')?.checked),
     autoDailyOthers: Boolean(document.getElementById('cfg-auto-other')?.checked),
   };

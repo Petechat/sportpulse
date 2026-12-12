@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sportpulse-hub-v19';
+const CACHE_NAME = 'sportpulse-hub-v20';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -24,6 +24,7 @@ const SHELL_ASSETS = [
   './js/providers/winter.js',
   './js/providers/extra-sports.js',
   './js/providers/thesportsdb.js',
+  './js/providers/darts.js',
   './js/providers/rss.js',
   './js/providers/aggregator.js',
   './js/views/nav.js',

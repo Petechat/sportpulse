@@ -5,6 +5,7 @@ import { apiSportsFetch, parseFootballFixture, parseGenericApiGame, parseF1ApiRa
 import { fetchEspnScoreboard } from '../providers/espn.js';
 import { fetchOpenLigaMatches } from '../providers/openligadb.js';
 import { fetchStandings } from '../providers/aggregator.js';
+import { fetchDartsSeasonEvents } from '../providers/darts.js';
 import { renderMatchCard, renderStandingsTable } from './master-detail.js';
 
 export async function loadExplorerData(force = false) {
@@ -52,6 +53,9 @@ export async function loadExplorerData(force = false) {
         const r = await apiSportsFetch(sp, `/games?league=${lid}&season=${yr}`, 600000, force);
         if (r.ok) data = r.response.slice(-20).map((g) => parseGenericApiGame(g, sp));
       }
+    }
+    if (sp === 'darts') {
+      data = await fetchDartsSeasonEvents(yr, force);
     }
     if (data.length === 0 && lgMeta.openLiga) {
       data = await fetchOpenLigaMatches(sp, lgMeta, '');
