@@ -312,9 +312,10 @@ export async function loadMatchDetails(ev, force = false) {
     }
   } else if (ev.detailRef?.type === 'darts-sap' || ev.detailRef?.type === 'darts-tsdb') {
     const dDet = await fetchDartsMatchDetails(ev, force);
-    detail.stats = dDet.stats;
-    detail.h2h = dDet.h2h;
-  } else if (ev.detailRef?.type === 'espn' && ev.detailRef.espnPath) {
+    detail.stats = dDet.stats || [];
+    detail.events = dDet.events || [];
+    detail.h2h = dDet.h2h || [];
+  } else if (ev.detailRef?.type === 'espn' && ev.detailRef.espnPath && ev.detailRef.espnPath[0] !== 'tennis' && ev.displayType !== 'tournament') {
     const [esSp, esLg] = ev.detailRef.espnPath;
     const sum = await fetchEspnSummary(esSp, esLg, ev.rawId);
     if (sum) {

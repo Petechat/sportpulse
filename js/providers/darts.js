@@ -71,8 +71,12 @@ function mapTsdbDartsEvent(e) {
   };
 }
 
+function cleanSapKey(raw) {
+  return String(raw || '').trim().replace(/^["']|["']$/g, '').replace(/^Bearer\s+/i, '').trim();
+}
+
 async function sapFetch(path, ttlMs = 300000, force = false) {
-  const key = (state.apiConfig.sportsApiProKey || '').trim();
+  const key = cleanSapKey(state.apiConfig.sportsApiProKey);
   if (!key) return null;
 
   const cacheId = `sap:darts:${path}`;
@@ -98,17 +102,19 @@ async function sapFetch(path, ttlMs = 300000, force = false) {
 }
 
 export async function testSportsApiProKey(customKey = null) {
-  const key = (customKey !== null ? customKey : (state.apiConfig.sportsApiProKey || '')).trim();
+  const key = cleanSapKey(customKey !== null ? customKey : state.apiConfig.sportsApiProKey);
   if (!key) return { ok: false, error: 'Clé vide' };
   try {
     const res = await fetch(`${SAP_DARTS_BASE}/live`, {
       headers: { 'x-api-key': key, Accept: 'application/json' },
     });
-    if (res.status === 401 || res.status === 403) {
-      return { ok: false, error: `Clé refusée (HTTP ${res.status})` };
-    }
     if (!res.ok) {
-      return { ok: false, error: `Erreur HTTP ${res.status}` };
+      let detail = `HTTP ${res.status}`;
+      try {
+        const errJson = await res.json();
+        detail = errJson?.error?.message || errJson?.message || detail;
+      } catch { /* ignore */ }
+      return { ok: false, error: `${res.status === 401 || res.status === 403 ? 'Clé refusée' : 'Erreur'} (${detail})` };
     }
     const data = await res.json();
     const list = data?.events || data?.matches || data?.data || (Array.isArray(data) ? data : []);

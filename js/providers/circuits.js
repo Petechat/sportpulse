@@ -6,7 +6,7 @@ const GH_RAW_BASE = ['https://raw.', 'githubusercontent.com'].join('');
 export const CIRCUITS_DB = [
   {
     keys: ['sarthe', 'le mans', '24 heures du mans'],
-    trackAtlasSlug: 'le-mans',
+    trackAtlasSlug: 'circuit-de-la-sarthe',
     name: 'Circuit des 24 Heures du Mans (La Sarthe)',
     location: 'Le Mans, France',
     length: '13.626 km',
@@ -151,7 +151,6 @@ export const CIRCUITS_DB = [
   },
   {
     keys: ['detroit'],
-    trackAtlasSlug: 'detroit',
     name: 'Detroit Street Circuit',
     location: 'Detroit, Michigan, USA',
     length: '2.647 km',
@@ -164,7 +163,7 @@ export const CIRCUITS_DB = [
   },
   {
     keys: ['virginia', 'vir'],
-    trackAtlasSlug: 'vir',
+    trackAtlasSlug: 'virginia-international-raceway',
     name: 'Virginia International Raceway (VIR)',
     location: 'Alton, Virginie, USA',
     length: '5.263 km',
@@ -247,7 +246,7 @@ export const CIRCUITS_DB = [
   },
   {
     keys: ['lusail', 'qatar'],
-    trackAtlasSlug: 'lusail',
+    trackAtlasSlug: 'losail',
     f1CircuitId: 'qa-2004',
     name: 'Lusail International Circuit',
     location: 'Lusail, Qatar',
@@ -288,7 +287,7 @@ export const CIRCUITS_DB = [
   },
   {
     keys: ['cota', 'americas', 'austin', 'lone star'],
-    trackAtlasSlug: 'cota',
+    trackAtlasSlug: 'circuit-of-the-americas',
     f1CircuitId: 'us-2012',
     name: 'Circuit of the Americas (COTA)',
     location: 'Austin, Texas, USA',
@@ -382,7 +381,6 @@ export const CIRCUITS_DB = [
   },
   {
     keys: ['sepang'],
-    trackAtlasSlug: 'sepang',
     f1CircuitId: 'my-1999',
     name: 'Sepang International Circuit',
     location: 'Sepang, Malaisie',
@@ -396,7 +394,6 @@ export const CIRCUITS_DB = [
   },
   {
     keys: ['dubai', 'dubaï'],
-    trackAtlasSlug: 'dubai',
     name: 'Dubai Autodrome',
     location: 'Dubaï, Émirats Arabes Unis',
     length: '5.390 km',
@@ -423,7 +420,6 @@ export const CIRCUITS_DB = [
   },
   {
     keys: ['nurburgring', 'nürburgring'],
-    trackAtlasSlug: 'nurburgring',
     f1CircuitId: 'de-1927',
     name: 'Nürburgring (GP-Strecke)',
     location: 'Nürburg, Allemagne',
@@ -644,7 +640,7 @@ export async function loadRealCircuitTrack(circuitInfo) {
   const keySlug = circuitInfo.f1CircuitId || circuitInfo.trackAtlasSlug || circuitInfo.raceTracksSlug || circuitInfo.motoGpSlug;
   if (!keySlug) return null;
 
-  const cacheId = `circuit:real:v3:${keySlug}`;
+  const cacheId = `circuit:real:v4:${keySlug}`;
   const cached = await getCache(cacheId);
   if (cached) return cached;
 
@@ -654,8 +650,18 @@ export async function loadRealCircuitTrack(circuitInfo) {
     geoUrls.push(`${GH_RAW_BASE}/bacinger/f1-circuits/master/circuits/${circuitInfo.f1CircuitId}.geojson`);
   }
   if (circuitInfo.trackAtlasSlug) {
-    geoUrls.push(`${JSDELIVR_GH}/tobi/track-atlas@main/tracks/${circuitInfo.trackAtlasSlug}.geojson`);
-    geoUrls.push(`${GH_RAW_BASE}/tobi/track-atlas/main/tracks/${circuitInfo.trackAtlasSlug}.geojson`);
+    try {
+      const metaUrl = `${JSDELIVR_GH}/tobi/track-atlas@main/tracks/${circuitInfo.trackAtlasSlug}/track.json`;
+      const metaRes = await fetch(metaUrl);
+      if (metaRes.ok) {
+        const meta = await metaRes.json();
+        const m = JSON.stringify(meta).match(/(?:raw\/layers\/)?[a-z0-9_-]+\.geojson/i);
+        if (m) {
+          const rel = m[0].startsWith('raw/') ? m[0] : `raw/layers/${m[0]}`;
+          geoUrls.push(`${JSDELIVR_GH}/tobi/track-atlas@main/tracks/${circuitInfo.trackAtlasSlug}/${rel}`);
+        }
+      }
+    } catch { /* ignore */ }
   }
 
   for (const url of geoUrls) {

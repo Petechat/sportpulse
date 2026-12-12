@@ -38,9 +38,10 @@ export async function apiSportsFetch(sportId, endpoint, ttlMs = 600000, force = 
 }
 
 export async function checkApiSportsStatus(silent = false) {
-  const apiKey = (state.apiConfig.apiSportsKey || '').trim();
+  const apiKey = (state.apiConfig.apiSportsKey || '').trim().replace(/^["']|["']$/g, '');
   if (!apiKey) {
     state.quota = null;
+    state.lastApiStatusError = null;
     return null;
   }
   try {
@@ -48,16 +49,24 @@ export async function checkApiSportsStatus(silent = false) {
     headers.set('x-apisports-key', apiKey);
     const res = await fetch('https://v3.football.api-sports.io/status', { headers });
     const data = await res.json();
-    if (data?.response?.requests) {
+    const errs = data.errors && (Array.isArray(data.errors) ? data.errors.length > 0 : Object.keys(data.errors).length > 0);
+    if (data?.response?.requests && !errs) {
       state.quota = {
         current: data.response.requests.current,
         limit: data.response.requests.limit_day,
         plan: data.response.subscription?.plan || 'Free',
       };
+      state.lastApiStatusError = null;
+      state.lastApiError = null;
       return state.quota;
     }
-  } catch {
-    if (!silent) state.lastApiError = 'Vérification impossible';
+    const errMsg = errs ? Object.values(data.errors).join(' • ') : `HTTP ${res.status}`;
+    state.lastApiStatusError = errMsg;
+    if (!silent) state.lastApiError = errMsg;
+  } catch (e) {
+    const msg = e?.message || 'Vérification impossible';
+    state.lastApiStatusError = msg;
+    if (!silent) state.lastApiError = msg;
   }
   return null;
 }

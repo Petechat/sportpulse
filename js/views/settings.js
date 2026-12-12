@@ -147,8 +147,14 @@ export async function renderSettings() {
                 <label for="${f.id}" class="text-xs font-bold">${escapeHtml(f.label)}</label>
                 <a href="${f.link}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-blue-500 hover:underline">${escapeHtml(f.hint)} ↗</a>
               </div>
-              <input id="${f.id}" type="password" value="${escapeHtml(cfg[f.key] || '')}" placeholder="${escapeHtml(f.placeholder)}"
-                class="w-full px-3.5 py-2.5 rounded-2xl text-xs bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark focus:border-blue-500 focus:outline-none" />
+              <div class="relative flex items-center">
+                <input id="${f.id}" name="sp_${f.key}" type="password" autocomplete="off" data-lpignore="true" spellcheck="false" value="${escapeHtml(cfg[f.key] || '')}" placeholder="${escapeHtml(f.placeholder)}"
+                  class="w-full pl-3.5 pr-10 py-2.5 rounded-2xl text-xs bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark focus:border-blue-500 focus:outline-none" />
+                <button type="button" onclick="const el=document.getElementById('${f.id}');const ic=this.querySelector('span');if(el.type==='password'){el.type='text';ic.textContent='visibility_off';}else{el.type='password';ic.textContent='visibility';}"
+                  class="absolute right-2 p-1 text-slate-400 hover:text-slate-200" title="Afficher / Masquer">
+                  <span class="material-symbols-outlined text-[18px]">visibility</span>
+                </button>
+              </div>
             </div>
           `).join('')}
         </div>
@@ -162,19 +168,21 @@ export async function renderSettings() {
   `;
 }
 
+const cleanKey = (id) => (document.getElementById(id)?.value || '').trim().replace(/^["']|["']$/g, '').replace(/^Bearer\s+/i, '').trim();
+
 export async function saveSettingsForm(testKey = false) {
   const prevSap = state.apiConfig.sportsApiProKey || '';
   const prevApi = state.apiConfig.apiSportsKey || '';
   state.apiConfig = {
     ...state.apiConfig,
-    apiSportsKey: (document.getElementById('cfg-apisports')?.value || '').trim(),
-    balldontlieKey: (document.getElementById('cfg-balldontlie')?.value || '').trim(),
-    footballDataKey: (document.getElementById('cfg-footballdata')?.value || '').trim(),
-    liveTennisKey: (document.getElementById('cfg-livetennis')?.value || '').trim(),
-    mmaKey: (document.getElementById('cfg-mma')?.value || '').trim(),
-    pandascoreKey: (document.getElementById('cfg-pandascore')?.value || '').trim(),
-    wecApiKey: (document.getElementById('cfg-wecapi')?.value || '').trim(),
-    sportsApiProKey: (document.getElementById('cfg-sportsapipro')?.value || '').trim(),
+    apiSportsKey: cleanKey('cfg-apisports'),
+    balldontlieKey: cleanKey('cfg-balldontlie'),
+    footballDataKey: cleanKey('cfg-footballdata'),
+    liveTennisKey: cleanKey('cfg-livetennis'),
+    mmaKey: cleanKey('cfg-mma'),
+    pandascoreKey: cleanKey('cfg-pandascore'),
+    wecApiKey: cleanKey('cfg-wecapi'),
+    sportsApiProKey: cleanKey('cfg-sportsapipro'),
     autoDailyFootball: Boolean(document.getElementById('cfg-auto-fb')?.checked),
     autoDailyOthers: Boolean(document.getElementById('cfg-auto-other')?.checked),
   };
@@ -194,7 +202,7 @@ export async function saveSettingsForm(testKey = false) {
     const msgs = [];
     if (state.apiConfig.apiSportsKey) {
       const q = await checkApiSportsStatus(false);
-      msgs.push(q ? `API-Sports OK (${q.current}/${q.limit})` : 'API-Sports : clé invalide');
+      msgs.push(q ? `API-Sports OK (${q.current}/${q.limit})` : `API-Sports : ${state.lastApiStatusError || 'clé invalide'}`);
     }
     if (state.apiConfig.sportsApiProKey) {
       const sap = await testSportsApiProKey(state.apiConfig.sportsApiProKey);
