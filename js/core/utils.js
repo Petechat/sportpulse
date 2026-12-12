@@ -74,6 +74,58 @@ export function translateLabelFr(str) {
     [/\bRace\b/gi, 'Course'],
     [/\bHeat\s*(\d+)/gi, 'Série $1'],
     [/\bRun\s*(\d+)/gi, 'Manche $1'],
+    // Temps forts & événements de match
+    [/\bNormal Goal\b/gi, 'But'],
+    [/\bOwn Goal\b/gi, 'But contre son camp'],
+    [/\bGoal Disallowed\b/gi, 'But refusé'],
+    [/\bPenalty - Scored\b/gi, 'Penalty transformé'],
+    [/\bPenalty - Missed\b/gi, 'Penalty manqué'],
+    [/\bPenalty Shootout\b/gi, 'Tirs au but'],
+    [/\bPenalty\b/gi, 'Penalty'],
+    [/\bSecond Yellow Card\b/gi, '2e carton jaune'],
+    [/\bYellow\/Red Card\b/gi, 'Carton jaune/rouge'],
+    [/\bYellow Card\b/gi, 'Carton jaune'],
+    [/\bRed Card\b/gi, 'Carton rouge'],
+    [/\bSubstitution\b/gi, 'Remplacement'],
+    [/\bSubst\b/gi, 'Remplacement'],
+    [/\bVideo Assistant Referee\b/gi, 'Assistance vidéo (VAR)'],
+    [/\bKickoff\b/gi, 'Coup d\'envoi'],
+    [/\bEnd of Match\b/gi, 'Fin du match'],
+    [/\bShot on Target\b/gi, 'Tir cadré'],
+    [/\bCorner Kick\b/gi, 'Corner'],
+    [/\bOffside\b/gi, 'Hors-jeu'],
+    [/\bInjury\b/gi, 'Blessure'],
+    [/\bGoal\b/gi, 'But'],
+
+    // Statistiques de match
+    [/\bBall Possession\b/gi, 'Possession'],
+    [/\bPossession\b/gi, 'Possession'],
+    [/\bShots on Goal\b/gi, 'Tirs cadrés'],
+    [/\bShots on Target\b/gi, 'Tirs cadrés'],
+    [/\bShots off Goal\b/gi, 'Tirs non cadrés'],
+    [/\bTotal Shots\b/gi, 'Tirs totaux'],
+    [/\bBlocked Shots\b/gi, 'Tirs contrés'],
+    [/\bShots insidebox\b/gi, 'Tirs dans la surface'],
+    [/\bShots outsidebox\b/gi, 'Tirs hors surface'],
+    [/\bCorner Kicks\b/gi, 'Corners'],
+    [/\bCorners\b/gi, 'Corners'],
+    [/\bOffsides\b/gi, 'Hors-jeux'],
+    [/\bFouls\b/gi, 'Fautes'],
+    [/\bYellow Cards\b/gi, 'Cartons jaunes'],
+    [/\bRed Cards\b/gi, 'Cartons rouges'],
+    [/\bGoalkeeper Saves\b/gi, 'Arrêts du gardien'],
+    [/\bSaves\b/gi, 'Arrêts'],
+    [/\bTotal passes\b/gi, 'Passes totales'],
+    [/\bPasses accurate\b/gi, 'Passes réussies'],
+    [/\bPasses %\b/gi, 'Précision passes (%)'],
+    [/\bPass Accuracy\b/gi, 'Précision des passes'],
+    [/\bExpected Goals\b/gi, 'Buts attendus (xG)'],
+    [/\bBig Chances\b/gi, 'Grosses occasions'],
+    [/\bInterceptions\b/gi, 'Interceptions'],
+    [/\bTackles\b/gi, 'Tacles'],
+    [/\bFree Kicks\b/gi, 'Coups francs'],
+    [/\bThrow-ins\b/gi, 'Touches'],
+
   ];
 
   for (const [rx, rep] of replacements) {
@@ -159,4 +211,43 @@ export function formatRelativeTime(ts) {
   if (diffH < 24) return `Il y a ${diffH} h`;
   const diffD = Math.floor(diffH / 24);
   return `Il y a ${diffD} j`;
+}
+
+
+export function translateEventTextFr(str) {
+  if (!str) return '';
+  let s = String(str).trim();
+  const patterns = [
+    [/\bGoal!\s*/gi, 'But ! '],
+    [/\bAttempt saved\.\s*/gi, 'Tir arrêté. '],
+    [/\bAttempt missed\.\s*/gi, 'Tir non cadré. '],
+    [/\bAttempt blocked\.\s*/gi, 'Tir contré. '],
+    [/\bSubstitution,\s*/gi, 'Remplacement — '],
+    [/\breplaces\b/gi, 'remplace'],
+    [/\bAssisted by\b/gi, 'Passe décisive de'],
+    [/\bconverts the penalty\b/gi, 'transforme le penalty'],
+    [/\bwith a right footed shot\b/gi, 'd\'une frappe du pied droit'],
+    [/\bwith a left footed shot\b/gi, 'd\'une frappe du pied gauche'],
+    [/\bright footed shot\b/gi, 'frappe du pied droit'],
+    [/\bleft footed shot\b/gi, 'frappe du pied gauche'],
+    [/\bheader from the centre of the box\b/gi, 'tête depuis le centre de la surface'],
+    [/\bfrom the centre of the box\b/gi, 'depuis le centre de la surface'],
+    [/\bfrom outside the box\b/gi, 'de l\'extérieur de la surface'],
+    [/\bto the bottom left corner\b/gi, 'dans le petit filet gauche'],
+    [/\bto the bottom right corner\b/gi, 'dans le petit filet droit'],
+    [/\bto the top left corner\b/gi, 'dans la lucarne gauche'],
+    [/\bto the top right corner\b/gi, 'dans la lucarne droite'],
+    [/\bis shown the yellow card\b/gi, 'reçoit un carton jaune'],
+    [/\bis shown the red card\b/gi, 'reçoit un carton rouge'],
+    [/\bfor a bad foul\b/gi, 'pour une faute'],
+    [/\bfor unsporting behaviour\b/gi, 'pour comportement antisportif'],
+    [/\bSecond Half begins\b/gi, 'Début de la 2e mi-temps'],
+    [/\bFirst Half ends\b/gi, 'Fin de la 1re mi-temps'],
+    [/\bSecond Half ends\b/gi, 'Fin de la 2e mi-temps'],
+    [/\bMatch ends\b/gi, 'Fin du match'],
+  ];
+  for (const [rx, rep] of patterns) {
+    s = s.replace(rx, rep);
+  }
+  return translateLabelFr(s);
 }

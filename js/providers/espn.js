@@ -390,7 +390,18 @@ export async function fetchEspnSummary(esSp, esLg, eventId) {
       player: k.text || '',
       team: '',
     }));
-    const out = { stats, lineups, events, h2h: [] };
+    const videos = (r.videos || []).slice(0, 6).map((v) => ({
+      title: v.headline || v.title || 'Temps forts',
+      duration: v.duration || '',
+      thumb: v.thumbnail || '',
+      url: v.links?.web?.href || v.links?.source?.HD?.href || v.links?.source?.href || '',
+    })).filter((v) => v.url);
+    const broadcasts = [];
+    (r.header?.competitions?.[0]?.broadcasts || []).forEach((b) => {
+      if (b.media?.shortName) broadcasts.push(b.media.shortName);
+      else if (Array.isArray(b.names)) broadcasts.push(...b.names);
+    });
+    const out = { stats, lineups, events, h2h: [], videos, broadcasts: Array.from(new Set(broadcasts)) };
     await setCache(cacheId, out, 300000);
     return out;
   } catch {

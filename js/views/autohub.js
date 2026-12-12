@@ -1,5 +1,6 @@
 import { state, TODAY_ISO } from '../core/state.js';
 import { escapeHtml, escapeJsStr, formatDateFr } from '../core/utils.js';
+import { findCircuitInfo, hydrateCircuitSvg } from '../providers/circuits.js';
 import { COMPETITION_LOGOS, getConstructorMeta } from '../providers/entities.js';
 import { fetchF1RoundDetail } from '../providers/f1-history.js';
 import { NASCAR_2026_DATA } from '../providers/motorsport-history.js';
@@ -24,6 +25,7 @@ import {
   renderElmsTimingTower,
   renderF1BroadcastLive,
   renderFormulaEStandings,
+  renderMotorsportMediaButtons,
   renderGtwcTimingTower,
   renderNascarStandings,
   renderPastRoundDetailView,
@@ -490,10 +492,21 @@ export function renderAutoHub() {
         </div>
       ` : ''}
 
+      ${!state.autoSelectedRound ? `
+        <div class="px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-black uppercase text-slate-500">Diffusion — ${escapeHtml(activeBrand.label)}</span>
+          ${renderMotorsportMediaButtons(state.autoSeries, nextEv?.name || '', false)}
+        </div>
+      ` : ''}
       ${nextBannerHtml}
       ${bodyHtml}
     </div>
   `;
+  if (state.autoSelectedRound && state.autoSelectedRound.series === state.autoSeries) {
+    const ev = state.autoSelectedRound.ev;
+    const cInfo = findCircuitInfo(ev.circuit || ev.venue || '', ev.name || '');
+    hydrateCircuitSvg('past-circuit-svg', cInfo, 'past-circuit-badge');
+  }
 }
 
 export async function openRoundDetail(ctx) {

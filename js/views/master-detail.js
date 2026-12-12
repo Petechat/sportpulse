@@ -1,9 +1,62 @@
 import { SPORT_LIST, getService, getLeagueKey } from '../core/config.js';
 import { state } from '../core/state.js';
-import { escapeHtml, escapeJsStr, formatDateFr, normalizeText, renderTeamLogo, translateLabelFr } from '../core/utils.js';
+import { escapeHtml, escapeJsStr, formatDateFr, normalizeText, renderTeamLogo, translateEventTextFr, translateLabelFr } from '../core/utils.js';
 import { getLiveEventsList } from '../providers/aggregator.js';
-import { findCircuitInfo } from '../providers/circuits.js';
+import { findCircuitInfo, hydrateCircuitSvg } from '../providers/circuits.js';
 import { isEventFavorite } from './hub.js';
+
+
+function getMatchMediaMeta(ev, detail) {
+  const lg = String(ev?.leagueName || '').toLowerCase();
+  const sp = ev?.sportId || 'football';
+  const apiCh = Array.isArray(detail?.broadcasts) ? detail.broadcasts.filter(Boolean) : [];
+  const isCanal =
+    apiCh.some((c) => /canal/i.test(c)) ||
+    sp === 'formula1' ||
+    (sp === 'football' && /ligue des champions|champions league|premier league/i.test(lg)) ||
+    (sp === 'rugby' && /top 14|pro d2|champions cup/i.test(lg));
+
+  let freeUrl = '';
+  let freeLabel = '';
+  if (/lequipe|l'équipe|coupe de france/i.test(lg)) {
+    freeUrl = 'https://www.lequipe.fr/tv/';
+    freeLabel = "L'Équipe Live (Gratuit)";
+  } else if (sp === 'winter' || /biathlon|ski/i.test(lg)) {
+    freeUrl = 'https://www.eurovisionsports.tv/ibu/';
+    freeLabel = 'Eurovision Sport (Gratuit)';
+  } else if (/elms|european le mans/i.test(lg)) {
+    freeUrl = 'https://www.youtube.com/@EuropeanLeMansSeries';
+    freeLabel = 'YouTube Live (Gratuit)';
+  } else if (/alms|asian le mans/i.test(lg)) {
+    freeUrl = 'https://www.youtube.com/@AsianLeMansSeries';
+    freeLabel = 'YouTube Live (Gratuit)';
+  } else if (/gt world/i.test(lg)) {
+    freeUrl = 'https://www.youtube.com/@GTWorld';
+    freeLabel = 'YouTube Live (Gratuit)';
+  }
+
+  let channel = apiCh.join(' • ');
+  if (!channel) {
+    if (isCanal) channel = 'Canal+ / myCANAL';
+    else if (/ligue 1/i.test(lg)) channel = 'DAZN / beIN Sports';
+    else if (/liga|bundesliga|serie a/i.test(lg)) channel = 'beIN Sports';
+    else if (sp === 'basketball' && /nba/i.test(lg)) channel = 'beIN Sports / NBA League Pass';
+    else if (sp === 'tennis') channel = 'Eurosport / Prime Video';
+    else if (freeUrl) channel = freeLabel;
+  }
+
+  const qTitle = ev?.title || `${ev?.home?.name || ''} vs ${ev?.away?.name || ''}`.trim();
+  const ytQ = encodeURIComponent(`${qTitle} ${ev?.leagueName || ''} résumé highlights`.trim());
+  return {
+    freeUrl,
+    freeLabel,
+    isFree: Boolean(freeUrl),
+    channel,
+    canalUrl: isCanal ? 'https://www.canalplus.com/live/' : '',
+    ytSearchUrl: `https://www.youtube.com/results?search_query=${ytQ}`,
+    videos: Array.isArray(detail?.videos) ? detail.videos : [],
+  };
+}
 
 export function renderMatchCard(ev) {
   const selected = state.selectedEventId === ev.id;
@@ -478,7 +531,8 @@ export function renderDetailPane() {
         <div class="space-y-4">
           <div class="p-4 rounded-3xl bg-slate-950/90 border border-slate-800 flex flex-col items-center justify-center relative">
             <span class="absolute top-3 left-4 text-[10px] font-black uppercase tracking-wider text-slate-400">${escapeHtml(cInfo.name)}</span>
-            <svg viewBox="0 0 240 140" class="w-full max-w-[340px] h-36 mt-4">
+            <span id="md-circuit-badge" class="absolute top-3 right-4 text-[10px] text-slate-400 font-bold"></span>
+            <svg id="md-circuit-svg" viewBox="0 0 240 140" class="w-full max-w-[340px] h-36 mt-4">
               <path d="${cInfo.svgPath}" fill="none" stroke="${svc.color}" stroke-opacity="0.22" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
               <path d="${cInfo.svgPath}" fill="none" stroke="${svc.color}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
               <circle cx="${sx}" cy="${sy}" r="5" fill="#10B981" stroke="#0F172A" stroke-width="2" />
@@ -506,15 +560,15 @@ export function renderDetailPane() {
       tabBody = detail.events.length === 0
         ? `<p class="text-xs text-slate-500 p-4 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50">Aucun détail supplémentaire enregistré pour cet événement.</p>`
         : `<div class="space-y-2">${detail.events.map((e) => `
-            <div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50 border border-m3-outlineLight/70 dark:border-m3-outlineDark/70 flex items-center justify-between text-xs">
+            <div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/50 border border-m3-outlineLight/70 dark:border-m3-outlineDark/70 flex items-center justify-between gap-2 text-xs">
               <div class="flex items-center gap-3 min-w-0">
-                <span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 font-black tabular-nums">${escapeHtml(e.time)}</span>
+                <span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 font-black tabular-nums shrink-0">${escapeHtml(e.time)}</span>
                 <div class="min-w-0">
-                  <p class="font-bold truncate">${escapeHtml(e.player || e.type)}</p>
-                  <p class="text-[11px] text-slate-500 truncate">${escapeHtml(e.detail || e.team || '')}</p>
+                  <p class="font-bold leading-snug">${escapeHtml(translateEventTextFr(e.player || e.type))}</p>
+                  <p class="text-[11px] text-slate-500 truncate">${escapeHtml(translateEventTextFr(e.detail || e.team || ''))}</p>
                 </div>
               </div>
-              <span class="text-[10px] font-extrabold uppercase text-slate-400 shrink-0">${escapeHtml(e.type)}</span>
+              <span class="text-[10px] font-extrabold uppercase text-slate-400 shrink-0">${escapeHtml(translateLabelFr(e.type))}</span>
             </div>
           `).join('')}</div>`;
     }
@@ -541,7 +595,7 @@ export function renderDetailPane() {
             <div class="space-y-1">
               <div class="flex justify-between text-xs font-bold">
                 <span class="tabular-nums">${escapeHtml(s.home)}</span>
-                <span class="text-slate-500 text-[11px]">${escapeHtml(s.label)}</span>
+                <span class="text-slate-500 text-[11px]">${escapeHtml(translateLabelFr(s.label))}</span>
                 <span class="tabular-nums">${escapeHtml(s.away)}</span>
               </div>
               <div class="h-2 rounded-full bg-red-500/30 overflow-hidden flex">
@@ -580,6 +634,50 @@ export function renderDetailPane() {
 
       ${headerCardHtml}
 
+      ${(() => {
+        const media = getMatchMediaMeta(ev, detail);
+        const showHighlights = ev.status === 'finished' || media.videos.length > 0;
+        return `
+          <div class="p-3.5 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark/60 border border-m3-outlineLight/80 dark:border-m3-outlineDark/80 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap text-xs">
+                <span class="px-2.5 py-1 rounded-full font-black text-[10px] uppercase ${media.isFree ? 'bg-emerald-500/15 text-emerald-500' : 'bg-slate-500/15 text-slate-400'}">
+                  ${media.isFree ? 'Direct gratuit' : 'Diffusion TV / Abonnement'}
+                </span>
+                ${media.channel ? `<span class="font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">tv</span>${escapeHtml(media.channel)}</span>` : ''}
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                ${media.freeUrl ? `
+                  <a href="${escapeHtml(media.freeUrl)}" target="_blank" rel="noopener noreferrer" class="m3-touch px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black inline-flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[15px]">play_circle</span>${escapeHtml(media.freeLabel)}
+                  </a>
+                ` : ''}
+                ${media.canalUrl ? `
+                  <a href="${escapeHtml(media.canalUrl)}" target="_blank" rel="noopener noreferrer" class="m3-touch px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white text-[11px] font-black inline-flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[15px]">live_tv</span>Ouvrir Canal+ Live
+                  </a>
+                ` : ''}
+                ${showHighlights ? `
+                  <a href="${escapeHtml(media.ytSearchUrl)}" target="_blank" rel="noopener noreferrer" class="m3-touch px-3 py-1.5 rounded-full bg-red-600/15 hover:bg-red-600/25 text-red-500 border border-red-500/30 text-[11px] font-black inline-flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[15px]">smart_display</span>Vidéo / Temps forts YouTube
+                  </a>
+                ` : ''}
+              </div>
+            </div>
+            ${media.videos.length > 0 ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                ${media.videos.slice(0, 4).map((v) => `
+                  <a href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer" class="p-2 rounded-xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight/60 dark:border-m3-outlineDark/60 hover:border-blue-500 flex items-center gap-2.5">
+                    ${v.thumb ? `<img src="${escapeHtml(v.thumb)}" alt="" class="w-14 h-10 rounded-lg object-cover shrink-0" />` : `<span class="w-14 h-10 rounded-lg bg-red-500/15 text-red-500 flex items-center justify-center shrink-0"><span class="material-symbols-outlined">play_arrow</span></span>`}
+                    <span class="text-[11px] font-bold line-clamp-2">${escapeHtml(v.title)}</span>
+                  </a>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      })()}
+
       <div class="flex items-center gap-1.5 overflow-x-auto m3-hscroll pb-1">
         ${tabs.map((t) => `
           <button onclick="setDetailTab('${t.id}')" class="m3-touch shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold ${
@@ -591,4 +689,8 @@ export function renderDetailPane() {
       <div>${tabBody}</div>
     </div>
   `;
+  if (dtype === 'race') {
+    const cInfo = findCircuitInfo(ev.venue || '', ev.title || '');
+    hydrateCircuitSvg('md-circuit-svg', cInfo, 'md-circuit-badge');
+  }
 }

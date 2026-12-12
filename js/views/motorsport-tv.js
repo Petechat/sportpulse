@@ -1,8 +1,57 @@
 import { state } from '../core/state.js';
 import { escapeHtml, escapeJsStr, formatDateFr, translateLabelFr } from '../core/utils.js';
-import { findCircuitInfo } from '../providers/circuits.js';
+import { findCircuitInfo, hydrateCircuitSvg } from '../providers/circuits.js';
 import { COMPETITION_LOGOS, findOpenF1DriverMeta, getConstructorMeta } from '../providers/entities.js';
 import { getSeriesRoundDetail } from '../providers/motorsport-history.js';
+
+
+export function getMotorsportMediaMeta(series, roundName = '') {
+  const map = {
+    f1: { free: false, channel: 'Canal+ / F1 TV', canalUrl: 'https://www.canalplus.com/live/', ytQ: 'Formula 1 race highlights' },
+    wec: { free: false, channel: "FIA WEC TV / Eurosport / L'Équipe", wecUrl: 'https://fiawec.tv/', ytUrl: 'https://www.youtube.com/user/FIAWEC', ytQ: 'FIA WEC highlights' },
+    elms: { free: true, channel: 'Direct gratuit YouTube • FIA WEC TV', wecUrl: 'https://fiawec.tv/', ytUrl: 'https://www.youtube.com/user/EuropeanLeMansSeries', ytQ: 'ELMS race highlights' },
+    alms: { free: true, channel: 'Direct gratuit YouTube', ytUrl: 'https://www.youtube.com/results?search_query=Asian+Le+Mans+Series+live', ytQ: 'Asian Le Mans Series race' },
+    imsa: { free: true, channel: 'Direct gratuit YouTube (IMSA TV)', ytUrl: 'https://www.youtube.com/results?search_query=IMSA+WeatherTech+race+live', ytQ: 'IMSA WeatherTech highlights' },
+    gtwc: { free: true, channel: 'Direct gratuit YouTube (GTWorld)', ytUrl: 'https://www.youtube.com/user/gt1world', ytQ: 'GT World Challenge race' },
+    motogp: { free: false, channel: 'Canal+ / MotoGP VideoPass', canalUrl: 'https://www.canalplus.com/live/', ytQ: 'MotoGP race highlights' },
+    formulae: { free: false, channel: "L'Équipe / Eurosport", ytUrl: 'https://www.youtube.com/user/FIAFormulaE', ytQ: 'Formula E highlights' },
+    nascar: { free: false, channel: 'Automoto la chaîne / FOX', ytUrl: 'https://www.youtube.com/user/TheOfficialNASCAR', ytQ: 'NASCAR Cup highlights' },
+  };
+  const m = map[series] || { free: false, channel: '', ytQ: series };
+  const q = encodeURIComponent(`${m.ytQ} ${roundName || ''}`.trim());
+  return { ...m, ytSearchUrl: `https://www.youtube.com/results?search_query=${q}` };
+}
+
+export function renderMotorsportMediaButtons(series, roundName = '', showReplay = false) {
+  const m = getMotorsportMediaMeta(series, roundName);
+  return `
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${m.free ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-800 text-slate-300'}">
+        ${m.free ? 'Direct gratuit' : m.channel}
+      </span>
+      ${m.wecUrl ? `
+        <a href="${m.wecUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="m3-touch px-3 py-1 rounded-full bg-[#003B73] hover:bg-blue-700 text-white text-[11px] font-black inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[14px]">live_tv</span>FIA WEC TV
+        </a>
+      ` : ''}
+      ${m.ytUrl ? `
+        <a href="${m.ytUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="m3-touch px-3 py-1 rounded-full ${m.free ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-red-600/20 hover:bg-red-600/30 text-red-400 border border-red-500/30'} text-[11px] font-black inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[14px]">smart_display</span>${m.free ? 'YouTube Live (Gratuit)' : 'Chaîne YouTube'}
+        </a>
+      ` : ''}
+      ${m.canalUrl ? `
+        <a href="${m.canalUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="m3-touch px-3 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white text-[11px] font-black inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[14px]">tv</span>Ouvrir Canal+ Live
+        </a>
+      ` : ''}
+      ${showReplay ? `
+        <a href="${m.ytSearchUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="m3-touch px-3 py-1 rounded-full bg-red-600 hover:bg-red-500 text-white text-[11px] font-black inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[14px]">play_circle</span>Résumé vidéo YouTube
+        </a>
+      ` : ''}
+    </div>
+  `;
+}
 
 export function renderTyreCircle(compound) {
   const c = String(compound || '').toUpperCase();
@@ -587,13 +636,18 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
           <p class="text-xs text-slate-300">${escapeHtml(ev.circuit || '')} • ${escapeHtml(ev.isoDate ? formatDateFr(ev.isoDate) : ev.date)}</p>
           ${cInfo.lengthKm ? `<p class="text-[11px] text-slate-400">Longueur : ${cInfo.lengthKm} km • ${cInfo.corners || '-'} virages</p>` : ''}
           ${sessionsHtml}
+          <div class="pt-2">${renderMotorsportMediaButtons(series, ev.name, true)}</div>
         </div>
         <div class="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col items-center justify-center">
-          <svg viewBox="0 0 240 160" class="w-full h-28">
-            <path d="${cInfo.svgPath}" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+          <svg id="past-circuit-svg" viewBox="0 0 240 140" class="w-full h-28">
+            <path d="${cInfo.svgPath}" fill="none" stroke="#38BDF8" stroke-opacity="0.22" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="${cInfo.svgPath}" fill="none" stroke="#38BDF8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
             <circle cx="${sx}" cy="${sy}" r="5" fill="#EF4444" stroke="#FFFFFF" stroke-width="1.5" />
           </svg>
-          <span class="text-[10px] font-bold text-slate-400 mt-1">${escapeHtml(cInfo.name || ev.circuit || 'Tracé du circuit')}</span>
+          <div class="flex items-center justify-between w-full mt-1 gap-2">
+            <span class="text-[10px] font-bold text-slate-400 truncate">${escapeHtml(cInfo.name || ev.circuit || 'Tracé du circuit')}</span>
+            <span id="past-circuit-badge" class="text-[10px] text-slate-500 font-bold shrink-0"></span>
+          </div>
         </div>
       </div>
     </div>

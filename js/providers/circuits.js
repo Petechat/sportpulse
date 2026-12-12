@@ -624,25 +624,38 @@ function extractSvgTrackData(svgText) {
     if (paths.length > 0) {
       return { svgPath: paths[0], viewBox, startPoint: null, isReal: true };
     }
+    const polys = Array.from(svgEl.querySelectorAll('polyline, polygon'))
+      .map((p) => p.getAttribute('points') || '')
+      .filter((pts) => pts.length > 20)
+      .sort((a, b) => b.length - a.length);
+    if (polys.length > 0) {
+      const pairs = polys[0].trim().split(/\s+/);
+      const d = pairs.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt}`).join(' ') + ' Z';
+      return { svgPath: d, viewBox, startPoint: null, isReal: true };
+    }
   } catch {}
   return null;
 }
 
+const JSDELIVR_GH = 'https://cdn.jsdelivr.net/gh';
+
 export async function loadRealCircuitTrack(circuitInfo) {
   if (!circuitInfo) return null;
-  const keySlug = circuitInfo.trackAtlasSlug || circuitInfo.f1CircuitId || circuitInfo.raceTracksSlug || circuitInfo.motoGpSlug;
+  const keySlug = circuitInfo.f1CircuitId || circuitInfo.trackAtlasSlug || circuitInfo.raceTracksSlug || circuitInfo.motoGpSlug;
   if (!keySlug) return null;
 
-  const cacheId = `circuit:real:v2:${keySlug}`;
+  const cacheId = `circuit:real:v3:${keySlug}`;
   const cached = await getCache(cacheId);
   if (cached) return cached;
 
   const geoUrls = [];
-  if (circuitInfo.trackAtlasSlug) {
-    geoUrls.push(`${GH_RAW_BASE}/tobi/track-atlas/main/tracks/${circuitInfo.trackAtlasSlug}.geojson`);
-  }
   if (circuitInfo.f1CircuitId) {
+    geoUrls.push(`${JSDELIVR_GH}/bacinger/f1-circuits@master/circuits/${circuitInfo.f1CircuitId}.geojson`);
     geoUrls.push(`${GH_RAW_BASE}/bacinger/f1-circuits/master/circuits/${circuitInfo.f1CircuitId}.geojson`);
+  }
+  if (circuitInfo.trackAtlasSlug) {
+    geoUrls.push(`${JSDELIVR_GH}/tobi/track-atlas@main/tracks/${circuitInfo.trackAtlasSlug}.geojson`);
+    geoUrls.push(`${GH_RAW_BASE}/tobi/track-atlas/main/tracks/${circuitInfo.trackAtlasSlug}.geojson`);
   }
 
   for (const url of geoUrls) {
@@ -660,9 +673,11 @@ export async function loadRealCircuitTrack(circuitInfo) {
 
   const svgUrls = [];
   if (circuitInfo.raceTracksSlug) {
+    svgUrls.push(`${JSDELIVR_GH}/LigasAVBrasil/RaceTracksAPI@main/tracks/${circuitInfo.raceTracksSlug}.svg`);
     svgUrls.push(`${GH_RAW_BASE}/LigasAVBrasil/RaceTracksAPI/main/tracks/${circuitInfo.raceTracksSlug}.svg`);
   }
   if (circuitInfo.motoGpSlug) {
+    svgUrls.push(`${JSDELIVR_GH}/Steema/MotoGP@master/circuits/${circuitInfo.motoGpSlug}.svg`);
     svgUrls.push(`${GH_RAW_BASE}/Steema/MotoGP/master/circuits/${circuitInfo.motoGpSlug}.svg`);
   }
 
@@ -679,6 +694,33 @@ export async function loadRealCircuitTrack(circuitInfo) {
   }
 
   return null;
+}
+
+export function hydrateCircuitSvg(svgId, circuitInfo, badgeId = null) {
+  if (!circuitInfo || typeof document === 'undefined') return;
+  loadRealCircuitTrack(circuitInfo).then((real) => {
+    if (!real) return;
+    const svg = document.getElementById(svgId);
+    const badge = badgeId ? document.getElementById(badgeId) : null;
+    if (!svg) return;
+    if (real.viewBox) svg.setAttribute('viewBox', real.viewBox);
+    const paths = svg.querySelectorAll('path');
+    paths.forEach((p) => p.setAttribute('d', real.svgPath));
+    const dot = svg.querySelector('circle');
+    if (dot) {
+      if (real.startPoint) {
+        dot.setAttribute('cx', real.startPoint[0]);
+        dot.setAttribute('cy', real.startPoint[1]);
+        dot.style.display = '';
+      } else {
+        dot.style.display = 'none';
+      }
+    }
+    if (badge) {
+      badge.textContent = 'Tracé officiel GPS';
+      badge.className = 'text-[10px] text-emerald-400 font-bold';
+    }
+  });
 }
 
 export const findCircuitInfo = resolveCircuitInfo;

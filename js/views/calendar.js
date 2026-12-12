@@ -186,30 +186,73 @@ export function renderCalendar() {
       <div class="grid grid-cols-7 gap-2">${cells.join('')}</div>
 
       <div class="space-y-3 pt-2">
-        <div class="flex items-center justify-between">
-          <h2 class="font-black text-sm">Programme du ${formatDateFr(state.calSelectedDay)}</h2>
-          <span class="text-xs text-slate-500">${selectedDayEvents.length} événement(s)</span>
-        </div>
-        ${selectedDayEvents.length === 0 ? `<p class="text-xs text-slate-500">Aucun événement sélectionné pour ce jour.</p>` : `
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            ${selectedDayEvents.map((ev) => {
-              if (ev.displayType === 'race') {
-                const payload = JSON.stringify({
-                  title: ev.title || ev.leagueName,
-                  series: ev.leagueName,
-                  circuit: ev.venue || '',
-                  date: ev.date || '',
-                  round: ev.round || '',
-                  classes: ev.classes || '',
-                  seriesId: ev.seriesId || 'f1',
-                  color: '#EF4444',
-                }).replace(/"/g, '&quot;');
-                return `<div onclick="event.stopPropagation(); openMotorsportEventModal(${payload})" class="cursor-pointer">${renderMatchCard(ev)}</div>`;
-              }
-              return `<div onclick="openEventInResults('${escapeJsStr(ev.id)}', '${ev.date}')" class="cursor-pointer">${renderMatchCard(ev)}</div>`;
-            }).join('')}
-          </div>
-        `}
+        ${(() => {
+          const calGroups = {};
+          selectedDayEvents.forEach((ev) => {
+            const key = getLeagueKey(ev.sportId, ev.leagueId || ev.leagueName);
+            if (!calGroups[key]) calGroups[key] = { key, sportId: ev.sportId, leagueId: ev.leagueId, leagueName: ev.leagueName, events: [] };
+            calGroups[key].events.push(ev);
+          });
+          const groupList = Object.values(calGroups);
+          const allKeysJson = JSON.stringify(groupList.map((g) => g.key)).replace(/"/g, '&quot;');
+          const allCollapsed = groupList.length > 0 && groupList.every((g) => state.calCollapsedLeagues.has(g.key));
+
+          return `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="font-black text-sm">Programme du ${formatDateFr(state.calSelectedDay)}</h2>
+                <span class="text-xs text-slate-500">${selectedDayEvents.length} événement(s) • ${groupList.length} compétition(s)</span>
+              </div>
+              ${groupList.length > 0 ? `
+                <button onclick="toggleAllCalLeagues(${!allCollapsed}, '${allKeysJson}')" class="m3-touch px-3 py-1.5 rounded-full text-[11px] font-bold bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-600 dark:text-slate-300">
+                  ${allCollapsed ? 'Tout déplier' : 'Tout plier'}
+                </button>
+              ` : ''}
+            </div>
+            ${selectedDayEvents.length === 0 ? `<p class="text-xs text-slate-500">Aucun événement sélectionné pour ce jour.</p>` : `
+              <div class="space-y-2.5">
+                ${groupList.map((g) => {
+                  const svc = getService(g.sportId);
+                  const collapsed = state.calCollapsedLeagues.has(g.key);
+                  const isFavLg = state.favs.leagues.includes(g.key);
+                  return `
+                    <div class="rounded-2xl border border-m3-outlineLight/80 dark:border-m3-outlineDark/80 bg-m3-surfaceLight/60 dark:bg-m3-surfaceDark/60 overflow-hidden">
+                      <div class="flex items-center justify-between px-3.5 py-2.5 bg-m3-surfaceHighLight/70 dark:bg-m3-surfaceHighDark/70">
+                        <button onclick="toggleCalLeagueCollapse('${escapeJsStr(g.key)}')" class="flex-1 flex items-center gap-2 text-left min-w-0">
+                          <span class="material-symbols-outlined text-[17px]" style="color:${svc.color}">${svc.icon}</span>
+                          <span class="font-extrabold text-xs truncate">${escapeHtml(g.leagueName)}</span>
+                          <span class="text-[10px] text-slate-400 font-bold">(${g.events.length})</span>
+                          <span class="material-symbols-outlined text-[18px] text-slate-400 ml-auto">${collapsed ? 'expand_more' : 'expand_less'}</span>
+                        </button>
+                        <button onclick="toggleFavLeague('${escapeJsStr(g.key)}')" class="ml-2 text-sm ${isFavLg ? 'text-amber-400' : 'text-slate-400'}" title="Suivre cette ligue">★</button>
+                      </div>
+                      ${collapsed ? '' : `
+                        <div class="p-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+                          ${g.events.map((ev) => {
+                            if (ev.displayType === 'race') {
+                              const payload = JSON.stringify({
+                                title: ev.title || ev.leagueName,
+                                series: ev.leagueName,
+                                circuit: ev.venue || '',
+                                date: ev.date || '',
+                                round: ev.round || '',
+                                classes: ev.classes || '',
+                                seriesId: ev.seriesId || 'f1',
+                                color: '#EF4444',
+                              }).replace(/"/g, '&quot;');
+                              return `<div onclick="event.stopPropagation(); openMotorsportEventModal(${payload})" class="cursor-pointer">${renderMatchCard(ev)}</div>`;
+                            }
+                            return `<div onclick="openEventInResults('${escapeJsStr(ev.id)}', '${ev.date}')" class="cursor-pointer">${renderMatchCard(ev)}</div>`;
+                          }).join('')}
+                        </div>
+                      `}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          `;
+        })()}
       </div>
     </div>
   `;

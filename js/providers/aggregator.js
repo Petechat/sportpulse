@@ -252,6 +252,8 @@ export async function loadMatchDetails(ev, force = false) {
     events: [],
     h2h: [],
     standings: [],
+    videos: [],
+    broadcasts: [],
   };
 
   if (ev.detailRef?.type === 'apisports-football' && state.apiConfig.apiSportsKey) {
@@ -300,6 +302,8 @@ export async function loadMatchDetails(ev, force = false) {
       detail.stats = sum.stats;
       detail.lineups = sum.lineups;
       detail.events = sum.events;
+      detail.videos = sum.videos || [];
+      detail.broadcasts = sum.broadcasts || [];
     }
   }
 

@@ -185,6 +185,19 @@ Object.assign(window, {
   setCalStatusFilter: (v) => { state.calStatusFilter = v; renderCalendar(); },
   setCalOnlyFavs: (v) => { state.calOnlyFavs = v; renderCalendar(); },
   resetCalFilters: () => { state.calSportFilter = 'all'; state.calLeagueFilter = 'all'; state.calOnlyFavs = false; state.calStatusFilter = 'all'; renderCalendar(); },
+  toggleCalLeagueCollapse: (key) => {
+    if (state.calCollapsedLeagues.has(key)) state.calCollapsedLeagues.delete(key);
+    else state.calCollapsedLeagues.add(key);
+    renderCalendar();
+  },
+  toggleAllCalLeagues: (collapse, keysJson) => {
+    try {
+      const keys = JSON.parse(keysJson || '[]');
+      if (collapse) keys.forEach((k) => state.calCollapsedLeagues.add(k));
+      else state.calCollapsedLeagues.clear();
+    } catch {}
+    renderCalendar();
+  },
   refreshNews: () => loadAllNews(true, renderNews).then(() => { renderNews(); if (state.view === 'hub') renderHub(); showToast('Actualités mises à jour'); }),
   translateNewsItem: (artId) => { renderAll(); translateArticleEnToFr(artId).then((ok) => { renderAll(); if (!ok) showToast('Traduction indisponible pour cet article'); }); },
   translateAllNews: () => translateAllEnglishNews(renderNews).then((n) => { renderNews(); if (n > 0) showToast(`${n} article(s) traduit(s) en français`); }),

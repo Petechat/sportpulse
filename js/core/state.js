@@ -146,6 +146,7 @@ export const state = {
   calLeagueFilter: 'all',
   calOnlyFavs: false,
   calStatusFilter: 'all',
+  calCollapsedLeagues: new Set(),
   calCache: {},
   isLoadingCal: false,
 
