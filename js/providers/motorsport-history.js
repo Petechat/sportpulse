@@ -55,12 +55,39 @@ export const EXTRA_SERIES_DRIVERS = {
   nascar: NASCAR_2026_DATA.drivers,
 };
 
-function getSeriesRoster(series) {
-  if (series === 'wec') return WEC_2026_DATA.hypercarDrivers;
-  if (series === 'imsa') return IMSA_2026_DATA.standings;
-  if (series === 'elms') return ELMS_2026_DATA.standings;
-  if (series === 'alms') return ALMS_2026_DATA.standings;
-  if (series === 'gtwc') return GTWC_2026_DATA.standings;
+export function getSeriesClasses(series) {
+  if (series === 'wec') return ['Hypercar', 'LMGT3'];
+  if (series === 'imsa') return ['GTP', 'GTD Pro'];
+  if (series === 'elms') return ['LMP2', 'LMP2 PRO/AM', 'LMP3', 'LMGT3'];
+  if (series === 'alms') return ['LMP2', 'GT'];
+  if (series === 'gtwc') return ['Pro', 'Gold', 'Silver', 'Bronze'];
+  return [];
+}
+
+function getSeriesRoster(series, classFilter = '') {
+  if (series === 'wec') {
+    const hyp = WEC_2026_DATA.hypercarDrivers.map((d) => ({ ...d, cls: 'Hypercar' }));
+    const gt3 = WEC_2026_DATA.lmgt3Drivers.map((d) => ({ ...d, cls: 'LMGT3' }));
+    if (classFilter === 'LMGT3' || classFilter === 'lmgt3') return gt3;
+    if (classFilter === 'Hypercar' || classFilter === 'hypercar') return hyp;
+    return [...hyp, ...gt3];
+  }
+  if (series === 'imsa') {
+    const all = IMSA_2026_DATA.standings;
+    return classFilter ? all.filter((d) => d.cls === classFilter) : all;
+  }
+  if (series === 'elms') {
+    const all = ELMS_2026_DATA.standings;
+    return classFilter ? all.filter((d) => d.cls === classFilter) : all;
+  }
+  if (series === 'alms') {
+    const all = ALMS_2026_DATA.standings;
+    return classFilter ? all.filter((d) => d.cls === classFilter) : all;
+  }
+  if (series === 'gtwc') {
+    const all = GTWC_2026_DATA.standings;
+    return classFilter ? all.filter((d) => d.cls === classFilter) : all;
+  }
   if (series === 'formulae') return EXTRA_SERIES_DRIVERS.formulae;
   if (series === 'motogp') return EXTRA_SERIES_DRIVERS.motogp;
   if (series === 'nascar') return NASCAR_2026_DATA.drivers;
@@ -185,8 +212,10 @@ function buildSeriesTimeline(series, ev, results, grid) {
   ];
 }
 
-export function getSeriesRoundDetail(series, season = '2026', ev = {}) {
-  const roster = getSeriesRoster(series);
+export function getSeriesRoundDetail(series, season = '2026', ev = {}, classFilter = '') {
+  const classes = getSeriesClasses(series);
+  const activeClass = classFilter && classes.includes(classFilter) ? classFilter : (classes[0] || '');
+  const roster = getSeriesRoster(series, activeClass);
   if (roster.length === 0) return null;
 
   const targetRd = Number(ev.rd || 1);
@@ -222,7 +251,7 @@ export function getSeriesRoundDetail(series, season = '2026', ev = {}) {
     .sort((a, b) => b.pts - a.pts)
     .map((c, idx) => ({ ...c, pos: idx + 1 }));
 
-  return { grid, results, timeline, driverStandings, constructorStandings };
+  return { grid, results, timeline, driverStandings, constructorStandings, classes, activeClass };
 }
 
 export function getSeriesDriverOrCrewHistory(series, target, season = '2026', maxRound = null) {

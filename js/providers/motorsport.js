@@ -68,11 +68,18 @@ export const IMSA_2026_DATA = {
 
 export const ELMS_2026_DATA = {
   standings: [
-    { pos: 1, car: '#14', crew: 'Deletraz / Kubica / Edgar',      team: 'AO by TF',              chassis: 'Oreca 07 - Gibson (LMP2)', pts: 93, color: '#2563EB' },
-    { pos: 2, car: '#43', crew: 'Smiechowski / Dillmann / Ghiotto', team: 'Inter Europol Competition', chassis: 'Oreca 07 - Gibson (LMP2)', pts: 81, color: '#EAB308' },
-    { pos: 3, car: '#28', crew: 'Lafargue / Chatin / van Uitert', team: 'IDEC Sport',            chassis: 'Oreca 07 - Gibson (LMP2)', pts: 74, color: '#EF4444' },
-    { pos: 4, car: '#25', crew: 'Lomko / Kaiser / Chovet',        team: 'Algarve Pro Racing',    chassis: 'Oreca 07 - Gibson (LMP2)', pts: 68, color: '#10B981' },
-    { pos: 5, car: '#65', crew: 'Gommendy / Rojas / Binder',      team: 'Panis Racing',          chassis: 'Oreca 07 - Gibson (LMP2)', pts: 61, color: '#F97316' },
+    { cls: 'LMP2', pos: 1, car: '#14', crew: 'Deletraz / Kubica / Edgar',      team: 'AO by TF',              chassis: 'Oreca 07 - Gibson (LMP2)', pts: 93, color: '#2563EB' },
+    { cls: 'LMP2', pos: 2, car: '#43', crew: 'Smiechowski / Dillmann / Ghiotto', team: 'Inter Europol Competition', chassis: 'Oreca 07 - Gibson (LMP2)', pts: 81, color: '#EAB308' },
+    { cls: 'LMP2', pos: 3, car: '#28', crew: 'Lafargue / Chatin / van Uitert', team: 'IDEC Sport',            chassis: 'Oreca 07 - Gibson (LMP2)', pts: 74, color: '#EF4444' },
+    { cls: 'LMP2', pos: 4, car: '#25', crew: 'Lomko / Kaiser / Chovet',        team: 'Algarve Pro Racing',    chassis: 'Oreca 07 - Gibson (LMP2)', pts: 68, color: '#10B981' },
+    { cls: 'LMP2', pos: 5, car: '#65', crew: 'Gommendy / Rojas / Binder',      team: 'Panis Racing',          chassis: 'Oreca 07 - Gibson (LMP2)', pts: 61, color: '#F97316' },
+    { cls: 'LMP2 PRO/AM', pos: 1, car: '#83', crew: 'Perrodo / Vaxivière / Rovera', team: 'AF Corse',          chassis: 'Oreca 07 - Gibson', pts: 88, color: '#DC2626' },
+    { cls: 'LMP2 PRO/AM', pos: 2, car: '#20', crew: 'Lentoudis / Bradley / Quinn',  team: 'Algarve Pro Racing', chassis: 'Oreca 07 - Gibson', pts: 79, color: '#10B981' },
+    { cls: 'LMP3', pos: 1, car: '#17', crew: 'Gomes / Lemoine / Chila',        team: 'COOL Racing',           chassis: 'Ligier JS P325', pts: 96, color: '#7C3AED' },
+    { cls: 'LMP3', pos: 2, car: '#11', crew: 'Brossard / Lahaye / Heriau',     team: 'Eurointernational',     chassis: 'Ligier JS P325', pts: 82, color: '#2563EB' },
+    { cls: 'LMGT3', pos: 1, car: '#85', crew: 'Bovy / Frey / Gatting',         team: 'Iron Dames',            chassis: 'Porsche 911 GT3 R', pts: 90, color: '#EC4899' },
+    { cls: 'LMGT3', pos: 2, car: '#59', crew: 'Berry / Gilbert / Rigon',       team: 'Racing Spirit of Léman', chassis: 'Aston Martin Vantage GT3', pts: 84, color: '#10B981' },
+    { cls: 'LMGT3', pos: 3, car: '#63', crew: 'Hamaguchi / Hirose / Caldarelli', team: 'Iron Lynx',           chassis: 'Lamborghini Huracán GT3', pts: 76, color: '#EAB308' },
   ],
   calendar: [
     { rd: 1, name: '4 Heures de Barcelone',   circuit: 'Circuit de Barcelona-Catalunya', date: '12 Avr 2026',  isoDate: '2026-04-12', flag: 'ES', classes: 'LMP2 • LMP2 Pro/Am • LMP3 • LMGT3' },
@@ -86,10 +93,13 @@ export const ELMS_2026_DATA = {
 
 export const ALMS_2026_DATA = {
   standings: [
-    { pos: 1, car: '#25', crew: 'Kaiser / Rao / Caldwell',     team: 'Algarve Pro Racing',       chassis: 'Oreca 07 - Gibson (LMP2)', pts: 109, color: '#10B981' },
-    { pos: 2, car: '#83', crew: 'Perrodo / Vaxivière / Rovera', team: 'AF Corse',                 chassis: 'Oreca 07 - Gibson (LMP2)', pts: 98, color: '#DC2626' },
-    { pos: 3, car: '#91', crew: 'Beche / Malykhin / Sturm',    team: 'Pure Rxcing',              chassis: 'Oreca 07 - Gibson (LMP2)', pts: 86, color: '#EAB308' },
-    { pos: 4, car: '#3',  crew: 'res / Dries / Laurent',       team: 'DKR Engineering',          chassis: 'Oreca 07 - Gibson (LMP2)', pts: 72, color: '#3B82F6' },
+    { cls: 'LMP2', pos: 1, car: '#25', crew: 'Kaiser / Rao / Caldwell',      team: 'Algarve Pro Racing',       chassis: 'Oreca 07 - Gibson (LMP2)', pts: 109, color: '#10B981' },
+    { cls: 'LMP2', pos: 2, car: '#83', crew: 'Perrodo / Vaxivière / Rovera', team: 'AF Corse',                 chassis: 'Oreca 07 - Gibson (LMP2)', pts: 98, color: '#DC2626' },
+    { cls: 'LMP2', pos: 3, car: '#91', crew: 'Beche / Malykhin / Sturm',     team: 'Pure Rxcing',              chassis: 'Oreca 07 - Gibson (LMP2)', pts: 86, color: '#EAB308' },
+    { cls: 'LMP2', pos: 4, car: '#3',  crew: 'Dries / Laurent / Horr',       team: 'DKR Engineering',          chassis: 'Oreca 07 - Gibson (LMP2)', pts: 72, color: '#3B82F6' },
+    { cls: 'GT',   pos: 1, car: '#92', crew: 'Malykhin / Sturm / Bachler',   team: 'Manthey EMA',              chassis: 'Porsche 911 GT3 R', pts: 104, color: '#EAB308' },
+    { cls: 'GT',   pos: 2, car: '#27', crew: 'James / Riberas / Gunn',       team: 'Optimum Motorsport',       chassis: 'McLaren 720S GT3', pts: 91, color: '#F97316' },
+    { cls: 'GT',   pos: 3, car: '#88', crew: 'Al Harthy / Martin / Rossi',   team: 'Triple Eight JMR',         chassis: 'Mercedes-AMG GT3', pts: 82, color: '#14B8A6' },
   ],
   calendar: [
     { rd: 1, name: '4 Heures de Sepang (Course 1)',     circuit: 'Sepang International Circuit', date: '05 Déc 2026', isoDate: '2026-12-05', flag: 'MY', classes: 'LMP2 • LMP3 • GT' },

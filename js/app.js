@@ -181,6 +181,8 @@ Object.assign(window, {
   setAutoSubTab: (t) => { state.autoSubTab = t; renderAutoHub(); },
   setWecClass: (c) => { state.wecClassFilter = c; renderAutoHub(); },
   setImsaClass: (c) => { state.imsaClassFilter = c; renderAutoHub(); },
+  setPastRoundClass: (c) => { state.pastRoundClass = c; renderAutoHub(); },
+  setImsaClass: (c) => { state.imsaClassFilter = c; renderAutoHub(); },
   setElmsClass: (c) => { state.elmsClassFilter = c; renderAutoHub(); },
   openRoundDetail,
   closeRoundDetail,

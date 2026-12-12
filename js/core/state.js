@@ -128,6 +128,8 @@ export const state = {
   wecLiveData: null,
   wecSimLeMans: false,
   wecClassFilter: 'hypercar',
+  imsaClassFilter: 'ALL',
+  pastRoundClass: '',
   gtwcClassFilter: 'Pro',
   motoLive: null,
   feLive: null,

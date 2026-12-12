@@ -123,6 +123,7 @@ export function renderCalendar() {
     const active = state.calSelectedDay === iso;
     const isToday = iso === TODAY_ISO;
     const sportColors = Array.from(new Set(evs.map((e) => getService(e.sportId).color))).slice(0, 4);
+    const hasFavDay = evs.some(isEventFavorite);
 
     cells.push(`
       <button onclick="selectCalDay('${iso}')" class="m3-touch p-1.5 sm:p-2 rounded-xl sm:rounded-2xl border text-left min-h-[46px] sm:min-h-[62px] flex flex-col justify-between ${
@@ -130,11 +131,16 @@ export function renderCalendar() {
           ? 'bg-blue-600/15 border-blue-500'
           : isToday
             ? 'bg-emerald-500/10 border-emerald-500/50'
-            : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight/70 dark:border-m3-outlineDark/70 hover:border-blue-500/50'
+            : hasFavDay
+              ? 'bg-amber-500/[0.06] border-amber-400/60 hover:border-amber-400'
+              : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight/70 dark:border-m3-outlineDark/70 hover:border-blue-500/50'
       }">
         <div class="flex items-center justify-between w-full">
           <span class="text-xs font-black ${active ? 'text-blue-500' : isToday ? 'text-emerald-500' : ''}">${d}</span>
-          ${evs.length > 0 ? `<span class="text-[10px] font-extrabold text-slate-400">${evs.length}</span>` : ''}
+          <span class="flex items-center gap-0.5">
+            ${hasFavDay ? `<span class="text-[10px] text-amber-400 leading-none">★</span>` : ''}
+            ${evs.length > 0 ? `<span class="text-[10px] font-extrabold text-slate-400">${evs.length}</span>` : ''}
+          </span>
         </div>
         ${sportColors.length > 0 ? `
           <div class="flex items-center gap-1 flex-wrap pt-1">
@@ -193,7 +199,11 @@ export function renderCalendar() {
             if (!calGroups[key]) calGroups[key] = { key, sportId: ev.sportId, leagueId: ev.leagueId, leagueName: ev.leagueName, events: [] };
             calGroups[key].events.push(ev);
           });
-          const groupList = Object.values(calGroups);
+          const groupList = Object.values(calGroups).sort((a, b) => {
+            const fa = state.favs.leagues.includes(getLeagueKey(a.sportId, a.leagueId)) || a.events.some(isEventFavorite) ? 1 : 0;
+            const fb = state.favs.leagues.includes(getLeagueKey(b.sportId, b.leagueId)) || b.events.some(isEventFavorite) ? 1 : 0;
+            return fb - fa;
+          });
           window.__spCalGroupKeys = groupList.map((g) => g.key);
           const allCollapsed = groupList.length > 0 && groupList.every((g) => state.calCollapsedLeagues.has(g.key));
 
@@ -214,10 +224,12 @@ export function renderCalendar() {
                 ${groupList.map((g) => {
                   const svc = getService(g.sportId);
                   const collapsed = state.calCollapsedLeagues.has(g.key);
-                  const isFavLg = state.favs.leagues.includes(g.key);
+                  const lgKey = getLeagueKey(g.sportId, g.leagueId);
+                  const isFavLg = state.favs.leagues.includes(lgKey) || state.favs.leagues.includes(g.key);
+                  const hasFavGrp = isFavLg || g.events.some(isEventFavorite);
                   return `
-                    <div class="rounded-2xl border border-m3-outlineLight/80 dark:border-m3-outlineDark/80 bg-m3-surfaceLight/60 dark:bg-m3-surfaceDark/60 overflow-hidden">
-                      <div class="flex items-center justify-between px-3.5 py-2.5 bg-m3-surfaceHighLight/70 dark:bg-m3-surfaceHighDark/70">
+                    <div class="rounded-2xl border ${hasFavGrp ? 'border-amber-400/70 bg-amber-500/[0.04]' : 'border-m3-outlineLight/80 dark:border-m3-outlineDark/80 bg-m3-surfaceLight/60 dark:bg-m3-surfaceDark/60'} overflow-hidden">
+                      <div class="flex items-center justify-between px-3.5 py-2.5 ${hasFavGrp ? 'bg-amber-500/15' : 'bg-m3-surfaceHighLight/70 dark:bg-m3-surfaceHighDark/70'}">
                         <button onclick="toggleCalLeagueCollapse('${escapeJsStr(g.key)}')" class="flex-1 flex items-center gap-2 text-left min-w-0">
                           <span class="material-symbols-outlined text-[17px]" style="color:${svc.color}">${svc.icon}</span>
                           <span class="font-extrabold text-xs truncate">${escapeHtml(g.leagueName)}</span>

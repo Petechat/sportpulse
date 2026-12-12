@@ -103,6 +103,84 @@ export function renderHub() {
         </div>
       </div>
 
+      ${favEvents.length > 0 ? `
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="font-black text-xs uppercase tracking-wider text-amber-500 flex items-center gap-1.5">
+              <span>★</span>Vos Favoris du Jour (${favEvents.length})
+            </h2>
+            <button onclick="setView('favorites')" class="text-xs font-bold text-amber-500 hover:underline">Voir mes favoris →</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            ${favEvents.slice(0, 4).map((ev) => {
+              const svc = getService(ev.sportId);
+              return `
+                <div onclick="openEventInResults('${escapeJsStr(ev.id)}', '${ev.date}')" class="m3-touch cursor-pointer p-3.5 rounded-3xl bg-amber-500/[0.06] dark:bg-amber-500/[0.08] border border-amber-400/70 hover:border-amber-400 flex flex-col justify-between gap-2.5 shadow-sm">
+                  <div class="flex items-center justify-between text-[10px] font-extrabold">
+                    <span class="truncate max-w-[140px] flex items-center gap-1" style="color:${svc.color}"><span class="text-amber-400">★</span>${escapeHtml(ev.leagueName)}</span>
+                    <span class="${ev.status === 'live' ? 'text-red-500' : 'text-slate-400'}">${ev.status === 'live' ? `● ${escapeHtml(ev.clock)}` : escapeHtml(ev.clock)}</span>
+                  </div>
+                  ${(ev.displayType === 'race' || ev.displayType === 'tournament' || ev.displayType === 'leaderboard') ? `
+                    <p class="font-extrabold text-xs leading-snug">${escapeHtml(ev.title || ev.home.name)}</p>
+                    <p class="text-[10px] text-slate-500 truncate">${escapeHtml(ev.venue || ev.round || '')}</p>
+                  ` : `
+                    <div class="space-y-1.5">
+                      <div class="flex items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-1.5 min-w-0">${renderTeamLogo(ev.home, 'sm')}<span class="font-bold truncate">${escapeHtml(ev.home.name)}</span></div>
+                        <span class="font-black tabular-nums">${escapeHtml(ev.home.score)}</span>
+                      </div>
+                      <div class="flex items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-1.5 min-w-0">${renderTeamLogo(ev.away, 'sm')}<span class="font-bold truncate">${escapeHtml(ev.away.name)}</span></div>
+                        <span class="font-black tabular-nums">${escapeHtml(ev.away.score)}</span>
+                      </div>
+                    </div>
+                  `}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      ${favEvents.length > 0 ? `
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="font-black text-xs uppercase tracking-wider text-amber-500 flex items-center gap-1.5">
+              <span>★</span>Vos Favoris du Jour (${favEvents.length})
+            </h2>
+            <button onclick="setView('favorites')" class="text-xs font-bold text-amber-500 hover:underline">Voir mes favoris →</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            ${favEvents.slice(0, 4).map((ev) => {
+              const svc = getService(ev.sportId);
+              return `
+                <div onclick="openEventInResults('${escapeJsStr(ev.id)}', '${ev.date}')" class="m3-touch cursor-pointer p-3.5 rounded-3xl bg-amber-500/[0.06] dark:bg-amber-500/[0.08] border border-amber-400/70 hover:border-amber-400 flex flex-col justify-between gap-2.5 shadow-sm">
+                  <div class="flex items-center justify-between text-[10px] font-extrabold">
+                    <span class="truncate max-w-[140px] flex items-center gap-1" style="color:${svc.color}"><span class="text-amber-400">★</span>${escapeHtml(ev.leagueName)}</span>
+                    <span class="${ev.status === 'live' ? 'text-red-500' : 'text-slate-400'}">${ev.status === 'live' ? `● ${escapeHtml(ev.clock)}` : escapeHtml(ev.clock)}</span>
+                  </div>
+                  ${(ev.displayType === 'race' || ev.displayType === 'tournament' || ev.displayType === 'leaderboard') ? `
+                    <p class="font-extrabold text-xs leading-snug">${escapeHtml(ev.title || ev.home.name)}</p>
+                    <p class="text-[10px] text-slate-500 truncate">${escapeHtml(ev.venue || ev.round || '')}</p>
+                  ` : `
+                    <div class="space-y-1.5">
+                      <div class="flex items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-1.5 min-w-0">${renderTeamLogo(ev.home, 'sm')}<span class="font-bold truncate">${escapeHtml(ev.home.name)}</span></div>
+                        <span class="font-black tabular-nums">${escapeHtml(ev.home.score)}</span>
+                      </div>
+                      <div class="flex items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-1.5 min-w-0">${renderTeamLogo(ev.away, 'sm')}<span class="font-bold truncate">${escapeHtml(ev.away.name)}</span></div>
+                        <span class="font-black tabular-nums">${escapeHtml(ev.away.score)}</span>
+                      </div>
+                    </div>
+                  `}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
+
       <!-- À l'affiche & En direct -->
       <div class="space-y-2.5">
         <div class="flex items-center justify-between px-1">
@@ -117,10 +195,11 @@ export function renderHub() {
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             ${spotlight.map((ev) => {
               const svc = getService(ev.sportId);
+              const isFav = isEventFavorite(ev);
               return `
-                <div onclick="openEventInResults('${escapeJsStr(ev.id)}', '${ev.date}')" class="m3-touch cursor-pointer p-3.5 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500 flex flex-col justify-between gap-2.5">
+                <div onclick="openEventInResults('${escapeJsStr(ev.id)}', '${ev.date}')" class="m3-touch cursor-pointer p-3.5 rounded-3xl ${isFav ? 'bg-amber-500/[0.05] border-amber-400/70' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark'} border hover:border-blue-500 flex flex-col justify-between gap-2.5">
                   <div class="flex items-center justify-between text-[10px] font-extrabold">
-                    <span class="truncate max-w-[140px]" style="color:${svc.color}">${escapeHtml(ev.leagueName)}</span>
+                    <span class="truncate max-w-[140px]" style="color:${svc.color}">${isFav ? '<span class="text-amber-400 mr-1">★</span>' : ''}${escapeHtml(ev.leagueName)}</span>
                     <span class="${ev.status === 'live' ? 'text-red-500' : 'text-slate-400'}">${ev.status === 'live' ? `● ${escapeHtml(ev.clock)}` : escapeHtml(ev.clock)}</span>
                   </div>
                   ${(ev.displayType === 'race' || ev.displayType === 'tournament' || ev.displayType === 'leaderboard') ? `

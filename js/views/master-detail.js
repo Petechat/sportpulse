@@ -192,14 +192,17 @@ export function renderMatchCard(ev) {
     `;
   }
 
+  const isFavCard = isEventFavorite(ev);
   return `
     <div onclick="selectEvent('${escapeJsStr(ev.id)}', true)" class="m3-touch cursor-pointer p-3 rounded-2xl border transition ${
       selected
         ? 'bg-blue-600/10 border-blue-500 shadow-sm'
-        : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500/60'
+        : isFavCard
+          ? 'bg-amber-500/[0.06] dark:bg-amber-500/[0.08] border-amber-400/70 hover:border-amber-400 shadow-sm'
+          : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border-m3-outlineLight dark:border-m3-outlineDark hover:border-blue-500/60'
     }">
       <div class="flex items-center justify-between gap-2 text-[10px] font-bold mb-2">
-        <span class="truncate" style="color:${svc.color}">${escapeHtml(translateLabelFr(ev.round || ev.leagueName))}</span>
+        <span class="truncate flex items-center gap-1" style="color:${svc.color}">${isFavCard ? '<span class="text-amber-400">★</span>' : ''}${escapeHtml(translateLabelFr(ev.round || ev.leagueName))}</span>
         ${statusBadge}
       </div>
       ${bodyHtml}
@@ -308,13 +311,20 @@ export function renderMasterPane() {
     groups[key].events.push(ev);
   });
 
-  list.innerHTML = Object.values(groups).map((g) => {
+  const sortedGroups = Object.values(groups).sort((a, b) => {
+    const fa = state.favs.leagues.includes(a.key) || a.events.some(isEventFavorite) ? 1 : 0;
+    const fb = state.favs.leagues.includes(b.key) || b.events.some(isEventFavorite) ? 1 : 0;
+    return fb - fa;
+  });
+
+  list.innerHTML = sortedGroups.map((g) => {
     const svc = getService(g.sportId);
     const collapsed = state.collapsedLeagues.has(g.key);
     const isFavLg = state.favs.leagues.includes(g.key);
+    const hasFavEv = isFavLg || g.events.some(isEventFavorite);
     return `
       <div class="space-y-1.5">
-        <div class="flex items-center justify-between px-2 py-1.5 rounded-xl bg-m3-surfaceHighLight/70 dark:bg-m3-surfaceHighDark/70">
+        <div class="flex items-center justify-between px-2 py-1.5 rounded-xl ${hasFavEv ? 'bg-amber-500/15 border border-amber-400/60' : 'bg-m3-surfaceHighLight/70 dark:bg-m3-surfaceHighDark/70'}">
           <button onclick="toggleLeagueCollapse('${escapeJsStr(g.key)}')" class="flex-1 flex items-center gap-2 text-left min-w-0">
             <span class="material-symbols-outlined text-[16px]" style="color:${svc.color}">${svc.icon}</span>
             <span class="font-extrabold text-xs truncate">${escapeHtml(g.leagueName)}</span>

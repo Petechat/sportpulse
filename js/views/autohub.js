@@ -1,7 +1,8 @@
 import { state, TODAY_ISO } from '../core/state.js';
 import { escapeHtml, escapeJsStr, formatDateFr } from '../core/utils.js';
 import { findCircuitInfo, hydrateCircuitSvg } from '../providers/circuits.js';
-import { COMPETITION_LOGOS, getConstructorMeta } from '../providers/entities.js';
+import { renderUnifiedMotorsportLogo } from '../core/motorsport-logos.js';
+import { getConstructorMeta } from '../providers/entities.js';
 import { fetchF1RoundDetail } from '../providers/f1-history.js';
 import { NASCAR_2026_DATA } from '../providers/motorsport-history.js';
 import {
@@ -19,6 +20,7 @@ import {
   isSeriesSessionActive,
 } from '../providers/motorsport-cal.js';
 import {
+  getSeriesTvTheme,
   renderAlmsTimingTower,
   renderConstructorMini,
   renderDriverPortrait,
@@ -37,55 +39,55 @@ const SERIES_BRANDING = {
     label: 'Formule 1',
     color: '#E10600',
     headerClass: 'border-l-4 border-[#E10600]',
-    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.f1}" alt="Formule 1" class="h-6 w-auto object-contain" />`,
+    logoOnlyHtml: renderUnifiedMotorsportLogo('f1', 'h-6 w-auto'),
   },
   wec: {
     label: 'FIA WEC',
     color: '#002B5C',
     headerClass: 'border-l-4 border-[#10B981]',
-    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.wec}" alt="FIA WEC" class="h-6 w-auto object-contain" />`,
+    logoOnlyHtml: renderUnifiedMotorsportLogo('wec', 'h-6 w-auto'),
   },
   imsa: {
     label: 'IMSA WeatherTech',
     color: '#E31B23',
     headerClass: 'border-l-4 border-[#E31B23]',
-    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.imsa}" alt="IMSA" class="h-6 w-auto object-contain" />`,
+    logoOnlyHtml: renderUnifiedMotorsportLogo('imsa', 'h-6 w-auto'),
   },
   elms: {
     label: 'ELMS',
     color: '#2563EB',
     headerClass: 'border-l-4 border-[#2563EB]',
-    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.elms}" alt="ELMS" class="h-6 w-auto object-contain" />`,
+    logoOnlyHtml: renderUnifiedMotorsportLogo('elms', 'h-6 w-auto'),
   },
   alms: {
     label: 'ALMS',
     color: '#1D4ED8',
     headerClass: 'border-l-4 border-[#8B5CF6]',
-    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.alms}" alt="ALMS" class="h-6 w-auto object-contain" />`,
+    logoOnlyHtml: renderUnifiedMotorsportLogo('alms', 'h-6 w-auto'),
   },
   gtwc: {
     label: 'GT World Challenge',
     color: '#E30613',
     headerClass: 'border-l-4 border-[#E30613]',
-    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.gtwc}" alt="GT World Challenge" class="h-6 w-auto object-contain" />`,
+    logoOnlyHtml: renderUnifiedMotorsportLogo('gtwc', 'h-6 w-auto'),
   },
   motogp: {
     label: 'MotoGP',
     color: '#18181B',
     headerClass: 'border-l-4 border-zinc-400',
-    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.motogp}" alt="MotoGP" class="h-6 w-auto object-contain" />`,
+    logoOnlyHtml: renderUnifiedMotorsportLogo('motogp', 'h-6 w-auto'),
   },
   formulae: {
     label: 'Formula E',
     color: '#001489',
     headerClass: 'border-l-4 border-[#06B6D4]',
-    logoOnlyHtml: `<img src="${COMPETITION_LOGOS.formulae}" alt="Formula E" class="h-6 w-auto object-contain" />`,
+    logoOnlyHtml: renderUnifiedMotorsportLogo('formulae', 'h-6 w-auto'),
   },
   nascar: {
     label: 'NASCAR',
     color: '#EAB308',
     headerClass: 'border-l-4 border-[#FFD659]',
-    logoOnlyHtml: `<span class="inline-flex h-5 rounded overflow-hidden border border-slate-700"><span class="w-1.5 bg-[#FFD659]"></span><span class="w-1.5 bg-[#E4002B]"></span><span class="w-1.5 bg-[#007AC2]"></span><span class="px-1.5 bg-black text-white font-black text-[10px] flex items-center">NASCAR</span></span>`,
+    logoOnlyHtml: renderUnifiedMotorsportLogo('nascar', 'h-6 w-auto'),
   },
 };
 
@@ -139,26 +141,36 @@ function renderVerticalCalendarList(cal, series, yr, accentColor) {
           </div>
         ` : '';
 
+        const tvTheme = getSeriesTvTheme(series);
+        const sessHtml = Array.isArray(c.sessions) && c.sessions.length > 0 ? `
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            ${c.sessions.map((s) => `
+              <span class="px-2 py-0.5 rounded-lg border text-[10px] font-bold ${tvTheme.pill}">
+                ${escapeHtml(s.label)} : <span style="color:${tvTheme.accent}">${escapeHtml(s.timeLocal)}</span>
+              </span>
+            `).join('')}
+          </div>
+        ` : '';
         return `
           <div onclick='${isPast ? `openRoundDetail(${roundPayload})` : `openCircuitFromCard(${circuitPayload})`}'
-               class="m3-touch cursor-pointer p-3 sm:p-4 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border ${
-                 isToday ? 'border-red-500 ring-1 ring-red-500/40' : c.highlight ? 'border-amber-500/60' : 'border-m3-outlineLight dark:border-m3-outlineDark'
-               } hover:border-blue-500 transition flex items-center justify-between gap-2.5 sm:gap-3">
+               class="m3-touch cursor-pointer p-3 sm:p-4 rounded-2xl ${tvTheme.card} border ${
+                 isToday ? 'ring-2 ring-red-500' : c.highlight ? 'ring-1 ring-amber-400/70' : ''
+               } hover:brightness-110 transition flex items-center justify-between gap-2.5 sm:gap-3 shadow-md" style="border-left:4px solid ${tvTheme.accent}">
             <div class="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
               <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl font-black text-sm sm:text-base flex items-center justify-center shrink-0 text-white leading-none tabular-nums" style="background:${accentColor}">${escapeHtml(String(rd))}</span>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                   <p class="font-black text-xs sm:text-sm truncate">${escapeHtml(c.name)}</p>
-                  ${isPast ? `<span class="px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 text-[9px] font-black uppercase">Terminée</span>` : ''}
+                  ${isPast ? `<span class="px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-black uppercase">Terminée</span>` : ''}
                   ${isToday ? `<span class="px-1.5 sm:px-2 py-0.5 rounded-full bg-red-500 text-white text-[9px] font-black uppercase animate-pulse">Aujourd'hui</span>` : ''}
-                  ${!isPast && !isToday ? `<span class="px-1.5 sm:px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-500 text-[9px] font-black uppercase">À venir</span>` : ''}
+                  ${!isPast && !isToday ? `<span class="px-1.5 sm:px-2 py-0.5 rounded-full ${tvTheme.badge} text-[9px] font-black uppercase">À venir</span>` : ''}
                 </div>
-                <p class="text-[11px] sm:text-xs text-slate-500 truncate mt-0.5">${escapeHtml(c.circuit || '')}${c.isoDate ? ` • ${escapeHtml(formatDateFr(c.isoDate))}` : (c.date ? ` • ${escapeHtml(c.date)}` : '')}</p>
-                ${sessionsPreview}
+                <p class="text-[11px] sm:text-xs ${tvTheme.sub} truncate mt-0.5">${escapeHtml(c.circuit || '')}${c.isoDate ? ` • ${escapeHtml(formatDateFr(c.isoDate))}` : (c.date ? ` • ${escapeHtml(c.date)}` : '')}</p>
+                ${sessHtml}
               </div>
             </div>
             <div class="flex items-center shrink-0">
-              <span class="text-[11px] sm:text-xs font-bold ${isPast ? 'text-emerald-500' : 'text-blue-500'}">
+              <span class="text-[11px] sm:text-xs font-black" style="color:${tvTheme.accent}">
                 <span class="hidden sm:inline">${isPast ? 'Grille, Arrivée & Timeline' : 'Tracé & horaires'}</span>
                 <span class="sm:hidden">${isPast ? 'Détails' : 'Tracé'}</span> →
               </span>
@@ -180,7 +192,7 @@ function renderDriversStandingsTab(series, yr) {
       <div class="rounded-3xl bg-[#111319] border border-slate-800 overflow-hidden text-white">
         <div class="px-4 py-3 bg-[#191D28] border-b border-slate-800 flex items-center justify-between">
           <div class="flex items-center gap-2.5">
-            <img src="${COMPETITION_LOGOS.f1}" alt="F1" class="h-4 w-auto object-contain" />
+            ${renderUnifiedMotorsportLogo('f1', 'h-4 w-auto')}
             <span class="font-black text-xs uppercase tracking-wider">Classement Pilotes (${yr})</span>
           </div>
           <span class="text-[10px] font-black text-[#E10600]">JOLPICA F1</span>
@@ -308,7 +320,7 @@ function renderConstructorsStandingsTab(series, yr) {
       <div class="rounded-3xl bg-[#111319] border border-slate-800 overflow-hidden text-white">
         <div class="px-4 py-3 bg-[#191D28] border-b border-slate-800 flex items-center justify-between">
           <div class="flex items-center gap-2.5">
-            <img src="${COMPETITION_LOGOS.f1}" alt="F1" class="h-4 w-auto object-contain" />
+            ${renderUnifiedMotorsportLogo('f1', 'h-4 w-auto')}
             <span class="font-black text-xs uppercase tracking-wider">Classement Constructeurs (${yr})</span>
           </div>
           <span class="text-[10px] font-black text-[#E10600]">JOLPICA F1</span>
@@ -359,12 +371,17 @@ function renderConstructorsStandingsTab(series, yr) {
     return `<div class="p-8 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-center text-xs text-slate-500">Classement constructeurs en cours de synchronisation.</div>`;
   }
 
+  const cTheme = getSeriesTvTheme(series);
   return `
-    <div class="rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark overflow-hidden">
-      <div class="px-4 py-3 border-b border-m3-outlineLight dark:border-m3-outlineDark font-black text-xs uppercase text-slate-500">
-        Classement Constructeurs — ${escapeHtml(SERIES_BRANDING[series]?.label || series)}
+    <div class="rounded-3xl ${cTheme.card} border overflow-hidden shadow-xl">
+      <div class="px-4 py-3 ${cTheme.header} border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          ${renderUnifiedMotorsportLogo(series, 'h-4 w-auto')}
+          <span class="font-black text-xs uppercase tracking-wider">Classement Constructeurs</span>
+        </div>
+        <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded ${cTheme.badge}">${escapeHtml(SERIES_BRANDING[series]?.label || series)}</span>
       </div>
-      <div class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
+      <div class="divide-y divide-white/10">
         ${sorted.map((c, idx) => `
           <div class="px-4 py-3 flex items-center justify-between text-xs">
             <div class="flex items-center gap-3 min-w-0">
@@ -390,17 +407,18 @@ export function renderAutoHub() {
   const sessionActive = isSeriesSessionActive(state.autoSeries);
 
   const nextEv = getNextMotorsportEvent(state.autoSeries);
+  const activeTvTheme = getSeriesTvTheme(state.autoSeries);
   const nextBannerHtml = nextEv && !state.autoSelectedRound ? `
     <div onclick='openCircuitFromCard(${JSON.stringify({ title: nextEv.name, venue: nextEv.circuit, leagueName: activeBrand.label, seriesId: state.autoSeries, classes: nextEv.classes || '' }).replace(/'/g, "&#39;")})'
-         class="m3-touch cursor-pointer p-3.5 rounded-2xl bg-gradient-to-r from-blue-600/15 via-m3-surfaceLight dark:via-m3-surfaceDark to-emerald-500/10 border border-blue-500/30 ${activeBrand.headerClass} flex flex-wrap items-center justify-between gap-3">
+         class="m3-touch cursor-pointer p-3.5 rounded-2xl ${activeTvTheme.card} border ${activeBrand.headerClass} flex flex-wrap items-center justify-between gap-3 shadow-lg">
       <div class="flex items-center gap-3 min-w-0">
-        <span class="px-2.5 py-1 rounded-xl bg-blue-600 text-white text-xs font-black shrink-0">${nextEv.diffDays === 0 ? "AUJOURD'HUI" : `J-${nextEv.diffDays}`}</span>
+        <span class="px-2.5 py-1 rounded-xl ${activeTvTheme.badge} text-xs font-black shrink-0">${nextEv.diffDays === 0 ? "AUJOURD'HUI" : `J-${nextEv.diffDays}`}</span>
         <div class="min-w-0">
-          <p class="text-[10px] font-black uppercase text-blue-500">Prochaine épreuve • ${escapeHtml(activeBrand.label)}</p>
-          <p class="font-extrabold text-xs sm:text-sm truncate">${escapeHtml(nextEv.name)} <span class="text-slate-500 font-semibold">• ${escapeHtml(nextEv.circuit)}</span></p>
+          <p class="text-[10px] font-black uppercase" style="color:${activeTvTheme.accent}">Prochaine épreuve • ${escapeHtml(activeBrand.label)}</p>
+          <p class="font-extrabold text-xs sm:text-sm truncate">${escapeHtml(nextEv.name)} <span class="${activeTvTheme.sub} font-semibold">• ${escapeHtml(nextEv.circuit)}</span></p>
         </div>
       </div>
-      <span class="text-xs font-bold text-blue-500 shrink-0">${escapeHtml(nextEv.date)} • Tracé →</span>
+      <span class="text-xs font-black shrink-0" style="color:${activeTvTheme.accent}">${escapeHtml(nextEv.date)} • Tracé →</span>
     </div>
   ` : '';
 
@@ -512,6 +530,7 @@ export function renderAutoHub() {
 
 export async function openRoundDetail(ctx) {
   state.autoSelectedRound = ctx;
+  state.pastRoundClass = '';
   if (ctx.series === 'f1') {
     state.isLoadingRoundDetail = true;
     renderAutoHub();
