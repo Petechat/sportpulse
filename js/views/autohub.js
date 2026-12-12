@@ -231,8 +231,8 @@ function renderDriversStandingsTab(series, yr) {
     return `
       <div class="space-y-3">
         <div class="flex gap-2">
-          <button onclick="setWecClass('hypercar')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${state.wecClassFilter !== 'lmgt3' ? 'bg-[#E10600] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">HYPERCAR</button>
-          <button onclick="setWecClass('lmgt3')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${state.wecClassFilter === 'lmgt3' ? 'bg-[#00AE42] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMGT3</button>
+          <button onclick="setWecClass('hypercar')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${state.wecClassFilter !== 'lmgt3' ? 'bg-[#E30613] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">HYPERCAR</button>
+          <button onclick="setWecClass('lmgt3')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${state.wecClassFilter === 'lmgt3' ? 'bg-[#FF6B00] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMGT3</button>
         </div>
         ${renderWecTimingTower(entries, state.wecClassFilter, true)}
       </div>
@@ -345,12 +345,12 @@ function renderConstructorsStandingsTab(series, yr) {
     const isHyp = state.wecClassFilter !== 'lmgt3';
     filterHtml = `
       <div class="flex gap-2">
-        <button onclick="setWecClass('hypercar')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${isHyp ? 'bg-[#E10600] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">HYPERCAR</button>
-        <button onclick="setWecClass('lmgt3')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${!isHyp ? 'bg-[#00AE42] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMGT3</button>
+        <button onclick="setWecClass('hypercar')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${isHyp ? 'bg-[#E30613] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">HYPERCAR</button>
+        <button onclick="setWecClass('lmgt3')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${!isHyp ? 'bg-[#FF6B00] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMGT3</button>
       </div>
     `;
     subBarHtml = `
-      <div class="${isHyp ? 'bg-[#E10600]' : 'bg-[#00AE42]'} px-4 py-1.5 flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-white">
+      <div class="${isHyp ? 'bg-[#E30613]' : 'bg-[#FF6B00]'} px-4 py-1.5 flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-white">
         <span>CONSTRUCTEURS • ${isHyp ? 'HYPERCAR' : 'LMGT3'}</span>
         <span>POS • MARQUE • PTS</span>
       </div>
@@ -365,9 +365,9 @@ function renderConstructorsStandingsTab(series, yr) {
     `;
     subBarHtml = `<div class="bg-[#E31B23] px-4 py-1.5 flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-white"><span>CONSTRUCTEURS IMSA</span><span>POS • MARQUE • PTS</span></div>`;
   } else if (series === 'elms') {
-    subBarHtml = `<div class="bg-[#2563EB] px-4 py-1.5 text-white font-black italic text-[11px] uppercase flex justify-between"><span>ELMS — Constructeurs</span><span>PTS</span></div>`;
+    subBarHtml = `<div class="bg-[#0055A5] px-4 py-1.5 text-white font-black italic text-[11px] uppercase flex justify-between"><span>ELMS — Constructeurs</span><span>PTS</span></div>`;
   } else if (series === 'alms') {
-    subBarHtml = `<div class="bg-[#E10600] px-4 py-1 text-[10px] font-black uppercase tracking-wider text-white flex justify-between"><span>ALMS — CONSTRUCTEURS</span><span>PTS</span></div>`;
+    subBarHtml = `<div class="bg-[#E30613] px-4 py-1 text-[10px] font-black italic uppercase tracking-wider text-white flex justify-between"><span>ALMS — CONSTRUCTEURS</span><span>PTS</span></div>`;
   } else if (series === 'gtwc') {
     subBarHtml = `<div class="bg-[#E30613] px-4 py-1.5 text-white font-black italic text-[11px] uppercase flex justify-between"><span>GT WORLD CHALLENGE — MARQUES</span><span>PTS</span></div>`;
   } else if (series === 'motogp') {
