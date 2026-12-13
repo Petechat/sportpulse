@@ -118,6 +118,7 @@ export const state = {
   autoSeason: '2026',
   f1DriversList: [],
   openwecSeriesData: {},
+  openwecRoundCache: {},
   autoSubTab: 'calendar',
   elmsClassFilter: 'LMP2',
   autoSelectedRound: null,
