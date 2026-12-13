@@ -63,6 +63,14 @@ export async function renderSettings() {
       hint: 'Jusqu\'à 1 000 req/heure gratuites',
     },
     {
+      id: 'cfg-openwec-key',
+      key: 'openwecKey',
+      label: 'OpenWEC API (WEC, ELMS, ALMS, IMSA — chronométrage & résultats)',
+      placeholder: 'Clé API OpenWEC (optionnelle)...',
+      link: 'https://api.openwec.com/docs',
+      hint: 'Optionnel — MotoDB actif par défaut pour le WEC',
+    },
+    {
       id: 'cfg-wecapi',
       key: 'wecApiKey',
       label: 'WEC API — Blacktop (ocblacktop.com)',
@@ -140,6 +148,15 @@ export async function renderSettings() {
           <p class="text-xs text-slate-500 mt-1">L'application fonctionne sans aucune clé grâce aux flux publics gratuits (ESPN, OpenF1, Jolpica, OpenWEC sans clé, IBU, MLB, NHL). Ajoutez vos clés gratuites ci-dessous pour débloquer davantage de compétitions françaises (National 1, Pro D2, StarLigue) et de statistiques.</p>
         </div>
 
+        <div class="p-3.5 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark border border-m3-outlineLight dark:border-m3-outlineDark space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="cfg-worker-url" class="text-xs font-bold flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px] text-sky-500">cloud_sync</span>URL Relais Cloudflare Worker (Biathlon IBU, Fléchettes PDC, RSS, OpenWEC)</label>
+            <span class="text-[11px] font-bold text-sky-500">Gratuit (100 000 req/jour)</span>
+          </div>
+          <input id="cfg-worker-url" name="sp_workerUrl" type="url" autocomplete="off" spellcheck="false" value="${escapeHtml(cfg.workerUrl || '')}" placeholder="https://mon-relais.workers.dev"
+            class="w-full px-3.5 py-2.5 rounded-2xl text-xs bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark focus:border-blue-500 focus:outline-none" />
+        </div>
+
         <div class="space-y-4">
           ${keyFields.map((f) => `
             <div class="space-y-1">
@@ -173,8 +190,13 @@ const cleanKey = (id) => (document.getElementById(id)?.value || '').trim().repla
 export async function saveSettingsForm(testKey = false) {
   const prevSap = state.apiConfig.sportsApiProKey || '';
   const prevApi = state.apiConfig.apiSportsKey || '';
+  const prevWorker = state.apiConfig.workerUrl || '';
+  const prevOwec = state.apiConfig.openwecKey || '';
+  const rawWorker = (document.getElementById('cfg-worker-url')?.value || '').trim().replace(/\/+$/, '');
   state.apiConfig = {
     ...state.apiConfig,
+    workerUrl: rawWorker,
+    openwecKey: cleanKey('cfg-openwec-key'),
     apiSportsKey: cleanKey('cfg-apisports'),
     balldontlieKey: cleanKey('cfg-balldontlie'),
     footballDataKey: cleanKey('cfg-footballdata'),
@@ -189,7 +211,8 @@ export async function saveSettingsForm(testKey = false) {
   saveApiConfig(state.apiConfig);
 
   // Réinitialiser le cache en mémoire dès qu'une clé change
-  if (prevSap !== state.apiConfig.sportsApiProKey || prevApi !== state.apiConfig.apiSportsKey) {
+  if (prevSap !== state.apiConfig.sportsApiProKey || prevApi !== state.apiConfig.apiSportsKey || prevWorker !== state.apiConfig.workerUrl || prevOwec !== state.apiConfig.openwecKey) {
+    state.winterData = { biathlon: null, alpine: null };
     await clearAllCache();
     state.eventsByDate = {};
     state.detailCache = {};
@@ -200,6 +223,19 @@ export async function saveSettingsForm(testKey = false) {
 
   if (testKey) {
     const msgs = [];
+    if (state.apiConfig.workerUrl) {
+      try {
+        const wr = await fetch(`${state.apiConfig.workerUrl}/health`);
+        if (wr.ok) {
+          const wj = await wr.json();
+          msgs.push(`Relais Worker OK (v${wj.version || 2})`);
+        } else {
+          msgs.push(`Relais Worker : HTTP ${wr.status}`);
+        }
+      } catch {
+        msgs.push('Relais Worker : inaccessible');
+      }
+    }
     if (state.apiConfig.apiSportsKey) {
       const q = await checkApiSportsStatus(false);
       msgs.push(q ? `API-Sports OK (${q.current}/${q.limit})` : `API-Sports : ${state.lastApiStatusError || 'clé invalide'}`);

@@ -1,7 +1,48 @@
 import { state } from '../core/state.js';
 import { escapeHtml, escapeJsStr } from '../core/utils.js';
-import { WINTER_FALLBACK_DATA, loadWinterData } from '../providers/winter.js';
+import { WINTER_FALLBACK_DATA, loadWinterData, fetchIbuCompetitions, fetchIbuResults } from '../providers/winter.js';
 import { openModal } from './modals.js';
+
+export function openWinterRaceResults(raceId, raceTitle, stageTitle) {
+  const boxId = `winter-res-${Date.now()}`;
+  openModal(`
+    <div class="space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-black uppercase text-sky-500">Biathlon IBU • ${escapeHtml(stageTitle)}</span>
+          <h3 class="font-black text-lg leading-tight">${escapeHtml(raceTitle)}</h3>
+        </div>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-full hover:bg-slate-500/20 flex items-center justify-center shrink-0"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div id="${boxId}" class="space-y-1.5 max-h-[60vh] overflow-y-auto pr-1">
+        <p class="text-xs text-slate-500">Chargement du classement officiel...</p>
+      </div>
+    </div>
+  `);
+  fetchIbuResults(raceId).then((data) => {
+    const el = document.getElementById(boxId);
+    if (!el) return;
+    const rows = data?.Results || [];
+    if (!rows.length) {
+      el.innerHTML = '<p class="text-xs text-slate-500">Résultats non encore disponibles pour cette course.</p>';
+      return;
+    }
+    el.innerHTML = rows.slice(0, 30).map((r) => `
+      <div class="p-2.5 rounded-xl bg-m3-bgLight dark:bg-m3-surfaceHighDark flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-6 text-center font-black tabular-nums ${Number(r.Rank) <= 3 ? 'text-amber-500' : 'text-slate-400'}">${escapeHtml(r.Rank || '-')}</span>
+          <span class="px-1.5 py-0.5 rounded bg-slate-500/15 text-[10px] font-bold">${escapeHtml(r.Nat || '')}</span>
+          <span class="font-bold truncate">${escapeHtml(r.Name || r.ShortName || 'Athlète')}</span>
+        </div>
+        <div class="flex items-center gap-3 shrink-0 tabular-nums">
+          ${r.Shootings ? `<span class="text-[10px] font-semibold text-slate-400">${escapeHtml(r.Shootings)} (${escapeHtml(r.ShootingTotal ?? '-')})</span>` : ''}
+          <span class="font-black text-sky-500">${escapeHtml(r.TotalTime || r.Behind || '-')}</span>
+        </div>
+      </div>
+    `).join('');
+  });
+}
+window.openWinterRaceResults = openWinterRaceResults;
 
 export function openWinterStageModal(title, sub = '', dates = '', eventId = '') {
   const boxId = `winter-stage-${Date.now()}`;
@@ -16,13 +57,13 @@ export function openWinterStageModal(title, sub = '', dates = '', eventId = '') 
         </div>
         <button onclick="closeModal()" class="w-8 h-8 rounded-full hover:bg-slate-500/20 flex items-center justify-center shrink-0"><span class="material-symbols-outlined">close</span></button>
       </div>
-      <div id="${boxId}" class="space-y-2">
+      <div id="${boxId}" class="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
         ${eventId ? '<p class="text-xs text-slate-500">Chargement des épreuves IBU...</p>' : `<p class="text-xs text-slate-500">Épreuves au programme : ${escapeHtml(sub || 'Coupe du Monde')}.</p>`}
       </div>
     </div>
   `);
-  if (eventId && window.__fetchIbuComps) {
-    window.__fetchIbuComps(eventId).then((comps) => {
+  if (eventId) {
+    fetchIbuCompetitions(eventId).then((comps) => {
       const el = document.getElementById(boxId);
       if (!el) return;
       if (!Array.isArray(comps) || comps.length === 0) {
@@ -30,12 +71,13 @@ export function openWinterStageModal(title, sub = '', dates = '', eventId = '') 
         return;
       }
       el.innerHTML = comps.map((c) => `
-        <div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark flex items-center justify-between gap-2 text-xs">
+        <div onclick="openWinterRaceResults('${escapeJsStr(c.RaceId || '')}', '${escapeJsStr(c.ShortDescription || c.Description || 'Épreuve')}', '${escapeJsStr(title)}')"
+          class="m3-touch cursor-pointer hover:border hover:border-sky-500 p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark flex items-center justify-between gap-2 text-xs">
           <div class="min-w-0">
             <p class="font-bold truncate">${escapeHtml(c.ShortDescription || c.Description || 'Épreuve')}</p>
             <p class="text-[10px] text-slate-500">${escapeHtml((c.StartTime || '').slice(0, 16).replace('T', ' '))}</p>
           </div>
-          <span class="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-500 text-[10px] font-black shrink-0">${escapeHtml(c.StatusText || 'Programme')}</span>
+          <span class="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-500 text-[10px] font-black shrink-0">${escapeHtml(c.StatusText || 'Résultats →')}</span>
         </div>
       `).join('');
     });

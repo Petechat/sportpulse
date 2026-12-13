@@ -432,9 +432,27 @@ export async function loadAutoHubData(force = false) {
     state.isLoadingF1 = false;
   }
 
+  if (state.autoSeries === 'wec' && (force || !state.wecMotoDb)) {
+    try {
+      const yr = state.autoSeason || '2026';
+      const cdn = `https://cdn.jsdelivr.net/gh/vishwapramuditha/moto-db@main/data/wec/${encodeURIComponent(yr)}`;
+      const [schR, stR] = await Promise.allSettled([
+        fetchTimeoutMs(`${cdn}/schedule.json`, 4500),
+        fetchTimeoutMs(`${cdn}/standings.json`, 4500),
+      ]);
+      const schedule = schR.status === 'fulfilled' && schR.value.ok ? await schR.value.json() : null;
+      const standings = stR.status === 'fulfilled' && stR.value.ok ? await stR.value.json() : null;
+      if (schedule || standings) state.wecMotoDb = { season: yr, schedule, standings };
+    } catch {}
+  }
+
   if (['wec', 'imsa', 'elms', 'alms'].includes(state.autoSeries) && (force || !state.wecLiveData)) {
     try {
-      const r = await fetchTimeoutMs('https://api.openwec.com/v1/sessions/latest');
+      const workerBase = (state.apiConfig.workerUrl || '').trim().replace(/\/+$/, '');
+      const owecKey = (state.apiConfig.openwecKey || '').trim();
+      const target = workerBase ? `${workerBase}/openwec/v1/sessions/latest` : 'https://api.openwec.com/v1/sessions/latest';
+      const headers = owecKey ? { 'x-api-key': owecKey } : {};
+      const r = await fetch(target, { headers });
       if (r.ok) state.wecLiveData = await r.json();
     } catch {}
   }

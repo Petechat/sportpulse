@@ -22,6 +22,11 @@ export const WINTER_FALLBACK_DATA = {
   ],
 };
 
+function getIbuBase() {
+  const w = (state.apiConfig.workerUrl || '').trim().replace(/\/+$/, '');
+  return w || 'https://biathlonresults.com';
+}
+
 export async function loadWinterData(force = false) {
   state.isLoadingWinter = true;
   const cacheId = 'winter:ibu:events:2627';
@@ -35,7 +40,7 @@ export async function loadWinterData(force = false) {
   }
 
   try {
-    const base = 'https://biathlonresults.com';
+    const base = getIbuBase();
     const res = await fetch(`${base}/modules/sportapi/api/Events?SeasonId=2627&Level=1`);
     if (res.ok) {
       const data = await res.json();
@@ -46,6 +51,44 @@ export async function loadWinterData(force = false) {
     }
   } catch {}
   state.isLoadingWinter = false;
+}
+
+export async function fetchIbuCompetitions(eventId) {
+  if (!eventId) return [];
+  const cacheId = `winter:ibu:comps:${eventId}`;
+  const cached = await getCache(cacheId);
+  if (cached) return cached;
+
+  try {
+    const base = getIbuBase();
+    const res = await fetch(`${base}/modules/sportapi/api/Competitions?EventId=${encodeURIComponent(eventId)}`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (Array.isArray(data) && data.length) {
+      await setCache(cacheId, data, 1800000);
+      return data;
+    }
+  } catch {}
+  return [];
+}
+
+export async function fetchIbuResults(raceId) {
+  if (!raceId) return null;
+  const cacheId = `winter:ibu:results:${raceId}`;
+  const cached = await getCache(cacheId);
+  if (cached) return cached;
+
+  try {
+    const base = getIbuBase();
+    const res = await fetch(`${base}/modules/sportapi/api/Results?RaceId=${encodeURIComponent(raceId)}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data && Array.isArray(data.Results)) {
+      await setCache(cacheId, data, 900000);
+      return data;
+    }
+  } catch {}
+  return null;
 }
 
 export async function fetchWinterCalendarForMonth(ym) {

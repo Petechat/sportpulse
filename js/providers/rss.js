@@ -106,6 +106,17 @@ async function fetchWithTimeout(url, ms = 6500, noStore = false) {
 
 async function fetchSingleRssFeed(feed, force = false) {
   const targetUrl = force ? `${feed.url}${feed.url.includes('?') ? '&' : '?'}_ts=${Date.now()}` : feed.url;
+  // 0. Relais Cloudflare Worker personnel (si configuré)
+  const workerBase = (state.apiConfig?.workerUrl || '').trim().replace(/\/+$/, '');
+  if (workerBase) {
+    try {
+      const wRes = await fetchWithTimeout(`${workerBase}/rss?id=${encodeURIComponent(feed.id)}`, 5500, force);
+      if (wRes.ok) {
+        const parsed = parseXmlFeed(await wRes.text(), feed);
+        if (parsed.length > 0) return parsed;
+      }
+    } catch { /* fallback proxys publics */ }
+  }
   // 1. Lecteur JSON rss2json
   try {
     const res = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(targetUrl)}`, 6000);

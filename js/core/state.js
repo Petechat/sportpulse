@@ -20,6 +20,8 @@ const DEFAULT_CONFIG = {
   liveTennisKey: '',
   mmaKey: '',
   pandascoreKey: '',
+  workerUrl: 'https://ibu-proxy.pierre-madrolles.workers.dev',
+  openwecKey: '',
   wecApiKey: '',
   sportsApiProKey: '',
   autoDailyFootball: true,
@@ -141,6 +143,7 @@ export const state = {
 
   winterTab: 'biathlon',
   winterData: { biathlon: null, alpine: null },
+  wecMotoDb: null,
   isLoadingWinter: false,
 
   calYear: nowObj.getFullYear(),

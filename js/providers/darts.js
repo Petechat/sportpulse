@@ -278,7 +278,8 @@ export async function fetchDartsLiveMatches(force = false) {
 }
 
 export async function fetchDartsStandings(season = '2026') {
-  const cacheId = `darts:standings:${season}:${state.apiConfig.sportsApiProKey ? 'sap' : 'tsdb'}`;
+  const workerBase = (state.apiConfig.workerUrl || '').trim().replace(/\/+$/, '');
+  const cacheId = `darts:standings:${season}:${state.apiConfig.sportsApiProKey ? 'sap' : workerBase ? 'worker' : 'tsdb'}`;
   const cached = await getCache(cacheId);
   if (cached) return cached;
 
@@ -300,6 +301,31 @@ export async function fetchDartsStandings(season = '2026') {
       await setCache(cacheId, rows, 6 * 3600 * 1000);
       return rows;
     }
+  }
+
+  if (workerBase) {
+    try {
+      const wRes = await fetch(`${workerBase}/darts/rankings`);
+      if (wRes.ok) {
+        const wData = await wRes.json();
+        const list = wData?.rankings || [];
+        if (Array.isArray(list) && list.length > 0) {
+          const rows = list.map((r, idx) => ({
+            rank: r.rank || idx + 1,
+            team: r.player || 'Joueur',
+            logo: '',
+            played: 'PDC',
+            won: '-',
+            draw: '-',
+            lost: '-',
+            diff: r.country || '-',
+            points: r.prize || '-',
+          }));
+          await setCache(cacheId, rows, 3600 * 1000);
+          return rows;
+        }
+      }
+    } catch { /* fallback TSDB */ }
   }
 
   try {
