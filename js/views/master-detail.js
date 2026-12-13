@@ -347,6 +347,36 @@ export function renderStandingsTable(standings, ev = null, sportId = null, leagu
   const lid = ev?.leagueId || leagueId || state.expLeagueId || null;
   const hName = ev ? normalizeText(ev.home?.name || '') : '';
   const aName = ev ? normalizeText(ev.away?.name || '') : '';
+  if (sp === 'darts') {
+    return `
+      <div class="overflow-x-auto rounded-2xl border border-m3-outlineLight dark:border-m3-outlineDark">
+        <table class="w-full text-xs">
+          <thead class="bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-slate-500 font-extrabold text-[10px] uppercase">
+            <tr>
+              <th class="py-2.5 px-3 text-left">#</th>
+              <th class="py-2.5 px-3 text-left">Joueur (PDC)</th>
+              <th class="py-2.5 px-2 text-center">Évol. / Pays</th>
+              <th class="py-2.5 px-3 text-right">Gains (Order of Merit)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-m3-outlineLight/60 dark:divide-m3-outlineDark/60">
+            ${standings.map((r) => {
+              const dVal = String(r.diff || '-');
+              const dCls = dVal.startsWith('+') ? 'text-emerald-500' : dVal.startsWith('-') && dVal !== '-' ? 'text-red-500' : 'text-slate-400';
+              return `
+                <tr class="hover:bg-amber-500/10 transition">
+                  <td class="py-2.5 px-3 font-black tabular-nums ${Number(r.rank) <= 3 ? 'text-amber-500' : 'text-slate-400'}">${escapeHtml(r.rank)}</td>
+                  <td class="py-2.5 px-3 font-bold">${escapeHtml(r.team)}</td>
+                  <td class="py-2.5 px-2 text-center font-bold tabular-nums ${dCls}">${escapeHtml(dVal)}</td>
+                  <td class="py-2.5 px-3 text-right font-black tabular-nums text-amber-600 dark:text-amber-400">${escapeHtml(r.points)}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
   return `
     <div class="overflow-x-auto rounded-2xl border border-m3-outlineLight dark:border-m3-outlineDark">
       <table class="w-full text-xs">

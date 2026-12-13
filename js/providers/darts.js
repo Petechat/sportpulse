@@ -6,6 +6,46 @@ const TSDB_BASE = 'https://www.thesportsdb.com/api/v1/json/123';
 const PDC_LEAGUE_ID = '4554';
 const SAP_DARTS_BASE = 'https://api.sportsapipro.com/v2/darts';
 
+
+const PDC_MAJOR_CALENDAR = [
+  { id: 'pdc-wc-2026', name: 'PDC World Darts Championship 2026/27', start: '2026-12-11', end: '2027-01-03', venue: 'Alexandra Palace, Londres (GBR)', round: 'Major • 2 500 000 £' },
+  { id: 'pdc-masters-2026', name: 'Winmau World Masters', start: '2026-01-29', end: '2026-02-01', venue: 'Milton Keynes (GBR)', round: 'Major PDC' },
+  { id: 'pdc-pl-2026', name: 'Premier League Darts', start: '2026-02-05', end: '2026-05-28', venue: 'Europe & Royaume-Uni', round: 'Ligue PDC (17 soirées)' },
+  { id: 'pdc-ukopen-2026', name: 'UK Open Darts', start: '2026-03-06', end: '2026-03-08', venue: 'Butlin\'s Minehead (GBR)', round: 'Major PDC' },
+  { id: 'pdc-worldcup-2026', name: 'World Cup of Darts', start: '2026-06-11', end: '2026-06-14', venue: 'Eissporthalle, Francfort (GER)', round: 'Équipes nationales' },
+  { id: 'pdc-matchplay-2026', name: 'Betfred World Matchplay', start: '2026-07-18', end: '2026-07-26', venue: 'Winter Gardens, Blackpool (GBR)', round: 'Major PDC' },
+  { id: 'pdc-wgp-2026', name: 'BoyleSports World Grand Prix', start: '2026-10-05', end: '2026-10-11', venue: 'Mattioli Arena, Leicester (GBR)', round: 'Major PDC' },
+  { id: 'pdc-euro-2026', name: 'European Championship', start: '2026-10-22', end: '2026-10-25', venue: 'Westfalenhalle, Dortmund (GER)', round: 'Major PDC' },
+  { id: 'pdc-grandslam-2026', name: 'Grand Slam of Darts', start: '2026-11-14', end: '2026-11-22', venue: 'WV Active Aldersley, Wolverhampton (GBR)', round: 'Major PDC' },
+  { id: 'pdc-pcf-2026', name: 'Players Championship Finals', start: '2026-11-27', end: '2026-11-29', venue: 'Butlin\'s Minehead (GBR)', round: 'Major PDC' },
+];
+
+function mapPdcCalendarEvent(c, dateOverride = null) {
+  const today = new Date().toISOString().slice(0, 10);
+  const dt = dateOverride || c.start;
+  const isLive = today >= c.start && today <= c.end;
+  const isFinished = today > c.end;
+  const status = isLive ? 'live' : isFinished ? 'finished' : 'scheduled';
+  return {
+    id: `pdc:cal:${c.id}${dateOverride ? `:${dateOverride}` : ''}`,
+    rawId: c.id,
+    sportId: 'darts',
+    leagueId: 1501,
+    leagueName: 'PDC Darts — Tournois Majeurs',
+    date: dt,
+    dateTime: `${dt}T19:00:00Z`,
+    status,
+    clock: isLive ? 'En cours' : isFinished ? 'Terminé' : `${c.start.slice(8, 10)}/${c.start.slice(5, 7)}`,
+    venue: c.venue,
+    round: `${c.round} (${c.start} → ${c.end})`,
+    displayType: 'tournament',
+    title: c.name,
+    home: { id: null, name: c.name, logo: '', score: '-', winner: false },
+    away: { id: null, name: c.venue, logo: '', score: '-', winner: false },
+    detailRef: { type: 'darts-pdc-cal', eventId: c.id, start: c.start, end: c.end },
+  };
+}
+
 const PDC_ORDER_OF_MERIT_FALLBACK = [
   { rank: 1,  team: 'Luke Humphries',     played: 'PDC', won: '-', draw: '-', lost: '-', diff: 'ENG', points: '1 845 000 GBP' },
   { rank: 2,  team: 'Luke Littler',       played: 'PDC', won: '-', draw: '-', lost: '-', diff: 'ENG', points: '1 620 000 GBP' },
@@ -209,7 +249,13 @@ export async function fetchDartsSeasonEvents(season = '2026', force = false) {
     if (pastRes.status === 'fulfilled') pushRaw(pastRes.value?.events);
   } catch { /* ignore */ }
 
-  all.sort((a, b) => (a.dateTime || a.date || '').localeCompare(b.dateTime || b.date || ''));
+  PDC_MAJOR_CALENDAR.forEach((c) => {
+    const ev = mapPdcCalendarEvent(c);
+    if (!all.some((x) => (x.title || '').toLowerCase().includes(c.name.slice(0, 12).toLowerCase()))) {
+      all.push(ev);
+    }
+  });
+  all.sort((a, b) => (b.dateTime || b.date || '').localeCompare(a.dateTime || a.date || ''));
   if (all.length > 0) await setCache(cacheId, all, 6 * 3600 * 1000);
   return all;
 }
@@ -257,6 +303,17 @@ export async function fetchDartsEventsByDate(dateIso) {
     if (!seen.has(k)) {
       seen.add(k);
       out.push(ev);
+    }
+  });
+
+  PDC_MAJOR_CALENDAR.forEach((c) => {
+    if (dateIso >= c.start && dateIso <= c.end) {
+      const ev = mapPdcCalendarEvent(c, dateIso);
+      const k = `${ev.home.name}:${ev.away.name}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        out.push(ev);
+      }
     }
   });
 

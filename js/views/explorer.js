@@ -96,7 +96,7 @@ export function renderExplorer() {
   if (state.isLoadingExp) {
     bodyHtml = `<div class="p-10 text-center text-xs text-slate-500">Chargement des données de la compétition...</div>`;
   } else if (state.expTab === 'standings') {
-    bodyHtml = renderStandingsTable(payload);
+    bodyHtml = renderStandingsTable(payload, null, state.expSport, state.expLeagueId);
   } else if (state.expTab === 'topscorers') {
     bodyHtml = payload.length === 0
       ? `<div class="p-8 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-center text-xs text-slate-500">Classement des buteurs indisponible pour cette compétition.</div>`

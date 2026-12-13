@@ -91,6 +91,44 @@ export async function fetchIbuResults(raceId) {
   return null;
 }
 
+
+export async function fetchIbuCupStandings(seasonId = '2627') {
+  const cacheId = `winter:ibu:cups:${seasonId}`;
+  const cached = await getCache(cacheId);
+  if (cached) return cached;
+
+  try {
+    const base = getIbuBase();
+    const cupsRes = await fetch(`${base}/modules/sportapi/api/Cups?SeasonId=${encodeURIComponent(seasonId)}`);
+    if (!cupsRes.ok) return null;
+    const cups = await cupsRes.json();
+    if (!Array.isArray(cups) || !cups.length) return null;
+
+    const findTotal = (cat) => cups.find((c) =>
+      c.Level === 1 &&
+      c.CatId === cat &&
+      (c.DisciplineId === 'TS' || String(c.Description || '').toLowerCase().includes('total score'))
+    );
+    const menCup = findTotal('SM');
+    const womenCup = findTotal('SW');
+
+    const loadRows = async (cup) => {
+      if (!cup?.CupId) return [];
+      const r = await fetch(`${base}/modules/sportapi/api/CupResults?CupId=${encodeURIComponent(cup.CupId)}`);
+      if (!r.ok) return [];
+      const d = await r.json();
+      return Array.isArray(d?.Rows) ? d.Rows.slice(0, 25) : [];
+    };
+
+    const [men, women] = await Promise.all([loadRows(menCup), loadRows(womenCup)]);
+    const out = { men, women, menTitle: menCup?.Description || 'Général Hommes', womenTitle: womenCup?.Description || 'Général Femmes' };
+    if (men.length || women.length) await setCache(cacheId, out, 1800000);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchWinterCalendarForMonth(ym) {
   if (!state.winterData.biathlon) {
     await loadWinterData(false);
