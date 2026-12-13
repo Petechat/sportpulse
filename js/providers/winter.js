@@ -123,3 +123,21 @@ export async function fetchWinterCalendarForMonth(ym) {
 
   return out;
 }
+
+export async function fetchWinterEventsByDate(dateIso) {
+  if (!dateIso) return [];
+  const all = await fetchWinterCalendarForMonth(dateIso.slice(0, 7));
+  const targetMs = new Date(`${dateIso}T12:00:00Z`).getTime();
+  return all.filter((ev) => {
+    if (!ev.date) return false;
+    if (ev.date === dateIso) return true;
+    const evMs = new Date(`${ev.date}T12:00:00Z`).getTime();
+    const diffDays = (targetMs - evMs) / 86400000;
+    return diffDays >= 0 && diffDays <= 2;
+  }).map((ev) => ({
+    ...ev,
+    date: dateIso,
+    status: dateIso === TODAY_ISO ? 'live' : ev.status,
+    clock: dateIso === TODAY_ISO ? 'En cours (Étape)' : ev.clock,
+  }));
+}

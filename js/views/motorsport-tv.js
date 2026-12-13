@@ -284,10 +284,9 @@ export function renderF1BroadcastLive(f1, yr) {
 export function renderWecTimingTower(entries, activeClass = 'hypercar', showDuel = true, maxRound = null) {
   const cls = String(activeClass || 'hypercar').toLowerCase();
   const isLmgt3 = cls === 'lmgt3';
-  const isLmp2 = cls === 'lmp2';
-  const catLabel = isLmgt3 ? 'LMGT3' : isLmp2 ? 'LMP2' : 'HYPERCAR';
-  const catHex = isLmgt3 ? '#009B3A' : isLmp2 ? '#0055A5' : '#E30613';
-  const bannerPng = isLmgt3 ? WEC_PACK_ASSETS.classLmgt3 : isLmp2 ? WEC_PACK_ASSETS.classLmp2 : WEC_PACK_ASSETS.classHypercar;
+  const catLabel = isLmgt3 ? 'LMGT3' : 'HYPERCAR';
+  const catHex = isLmgt3 ? '#009B3A' : '#E30613';
+  const bannerPng = isLmgt3 ? WEC_PACK_ASSETS.classLmgt3 : WEC_PACK_ASSETS.classHypercar;
   const top1 = entries[0];
   const top2 = entries[1];
   const fmtCar = (c) => String(c || '').replace(/^#+/, '');

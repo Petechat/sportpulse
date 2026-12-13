@@ -8,6 +8,7 @@ import { fetchOpenLigaMatches, fetchOpenLigaStandings } from './openligadb.js';
 import { fetchMlbGames, fetchNhlStandings } from './us-leagues.js';
 import { fetchOpenDotaProMatches, fetchLichessBroadcasts, fetchFootballDataStandings, fetchBalldontlieNbaFallback } from './extra-sports.js';
 import { fetchDartsEventsByDate, fetchDartsLiveMatches, fetchDartsStandings, fetchDartsMatchDetails } from './darts.js';
+import { fetchWinterEventsByDate } from './winter.js';
 
 export async function loadDailyMatches(force = false) {
   const dateIso = state.selectedDate;
@@ -62,6 +63,7 @@ export async function loadDailyMatches(force = false) {
   freeTasks.push(fetchMlbGames(dateIso));
   freeTasks.push(fetchOpenDotaProMatches(dateIso));
   freeTasks.push(fetchDartsEventsByDate(dateIso));
+  freeTasks.push(fetchWinterEventsByDate(dateIso));
   if (dateIso === TODAY_ISO) freeTasks.push(fetchLichessBroadcasts(dateIso));
   if (state.apiConfig.balldontlieKey) freeTasks.push(fetchBalldontlieNbaFallback(dateIso));
 

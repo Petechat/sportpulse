@@ -5,7 +5,8 @@ import { apiSportsFetch, parseFootballFixture, parseGenericApiGame, parseF1ApiRa
 import { fetchEspnScoreboard } from '../providers/espn.js';
 import { fetchOpenLigaMatches } from '../providers/openligadb.js';
 import { fetchStandings } from '../providers/aggregator.js';
-import { fetchDartsSeasonEvents } from '../providers/darts.js';
+import { fetchDartsSeasonEvents, fetchDartsEventsByDate } from '../providers/darts.js';
+import { fetchOpenDotaProMatches, fetchLichessBroadcasts } from '../providers/extra-sports.js';
 import { renderMatchCard, renderStandingsTable } from './master-detail.js';
 
 export async function loadExplorerData(force = false) {
@@ -56,6 +57,11 @@ export async function loadExplorerData(force = false) {
     }
     if (sp === 'darts') {
       data = await fetchDartsSeasonEvents(yr, force);
+      if (data.length === 0) data = await fetchDartsEventsByDate(state.selectedDate);
+    } else if (sp === 'esports') {
+      data = await fetchOpenDotaProMatches(state.selectedDate);
+    } else if (sp === 'chess') {
+      data = await fetchLichessBroadcasts(state.selectedDate);
     }
     if (data.length === 0 && lgMeta.openLiga) {
       data = await fetchOpenLigaMatches(sp, lgMeta, '');

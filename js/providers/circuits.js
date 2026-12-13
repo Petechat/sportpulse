@@ -529,6 +529,170 @@ export const CIRCUITS_DB = [
     startPoint: [62, 100],
   },
   {
+    keys: ['jeddah', 'djeddah', 'corniche'],
+    trackAtlasSlug: 'jeddah',
+    f1CircuitId: 'sa-2021',
+    name: 'Jeddah Corniche Circuit',
+    location: 'Djeddah, Arabie Saoudite',
+    length: '6.174 km',
+    turns: 27,
+    direction: 'Anti-horaire',
+    record: '1:30.734 (Lewis Hamilton)',
+    description: 'Circuit urbain ultra-rapide le long de la mer Rouge avec 27 virages fluides.',
+    svgPath: 'M 28,96 L 65,94 L 98,74 L 145,52 L 195,30 L 214,42 L 192,68 L 152,86 L 108,104 L 58,112 Z',
+    startPoint: [72, 95],
+  },
+  {
+    keys: ['miami'],
+    trackAtlasSlug: 'miami',
+    f1CircuitId: 'us-2022',
+    name: 'Miami International Autodrome',
+    location: 'Miami Gardens, Floride, USA',
+    length: '5.412 km',
+    turns: 19,
+    direction: 'Anti-horaire',
+    record: '1:29.708 (Max Verstappen)',
+    description: 'Tracé semi-urbain autour du Hard Rock Stadium combinant longues lignes droites et chicane technique.',
+    svgPath: 'M 32,78 L 88,42 L 168,38 L 208,65 L 188,104 L 122,94 L 78,108 L 36,98 Z',
+    startPoint: [98, 42],
+  },
+  {
+    keys: ['hungaroring', 'budapest', 'hongrie'],
+    trackAtlasSlug: 'hungaroring',
+    f1CircuitId: 'hu-1986',
+    name: 'Hungaroring',
+    location: 'Mogyoród, Hongrie',
+    length: '4.381 km',
+    turns: 14,
+    direction: 'Horaire',
+    record: '1:16.627 (Lewis Hamilton)',
+    description: 'Circuit sinueux et technique surnommé le Monaco sans murets.',
+    svgPath: 'M 40,86 L 105,36 L 176,42 L 205,74 L 172,108 L 118,92 L 72,110 L 38,98 Z',
+    startPoint: [72, 62],
+  },
+  {
+    keys: ['red bull ring', 'spielberg', 'autriche', 'austria'],
+    trackAtlasSlug: 'red-bull-ring',
+    f1CircuitId: 'at-1969',
+    name: 'Red Bull Ring',
+    location: 'Spielberg, Autriche',
+    length: '4.318 km',
+    turns: 10,
+    direction: 'Horaire',
+    record: '1:05.619 (Carlos Sainz)',
+    description: 'Tracé alpin rapide à fort dénivelé avec trois zones DRS et de gros freinages.',
+    svgPath: 'M 36,92 L 62,36 L 146,34 L 204,64 L 184,104 L 112,96 L 54,110 Z',
+    startPoint: [76, 102],
+  },
+  {
+    keys: ['baku', 'bakou', 'azerbaidjan', 'azerbaijan'],
+    trackAtlasSlug: 'baku',
+    f1CircuitId: 'az-2016',
+    name: 'Baku City Circuit',
+    location: 'Bakou, Azerbaïdjan',
+    length: '6.003 km',
+    turns: 20,
+    direction: 'Anti-horaire',
+    record: '1:43.009 (Charles Leclerc)',
+    description: 'Circuit urbain célèbre pour sa section étroite autour de la vieille ville et sa ligne droite de 2,2 km.',
+    svgPath: 'M 32,96 L 165,96 L 205,78 L 208,42 L 154,32 L 108,52 L 68,48 L 36,68 Z',
+    startPoint: [110, 96],
+  },
+  {
+    keys: ['singapore', 'singapour', 'marina bay'],
+    trackAtlasSlug: 'singapore',
+    f1CircuitId: 'sg-2008',
+    name: 'Marina Bay Street Circuit',
+    location: 'Singapour',
+    length: '4.940 km',
+    turns: 19,
+    direction: 'Anti-horaire',
+    record: '1:34.486 (Daniel Ricciardo)',
+    description: 'Course nocturne urbaine exigeante sous les projecteurs de Marina Bay.',
+    svgPath: 'M 34,88 L 84,46 L 152,36 L 204,58 L 194,102 L 136,108 L 78,94 L 42,106 Z',
+    startPoint: [96, 102],
+  },
+  {
+    keys: ['las vegas'],
+    trackAtlasSlug: 'las-vegas',
+    f1CircuitId: 'us-2023',
+    name: 'Las Vegas Strip Circuit',
+    location: 'Las Vegas, Nevada, USA',
+    length: '6.201 km',
+    turns: 17,
+    direction: 'Anti-horaire',
+    record: '1:34.876 (Lando Norris)',
+    description: 'Tracé nocturne à haute vitesse empruntant le célèbre Las Vegas Boulevard (The Strip).',
+    svgPath: 'M 34,88 L 78,44 L 188,36 L 210,72 L 178,108 L 88,104 L 44,98 Z',
+    startPoint: [104, 105],
+  },
+  {
+    keys: ['mexico', 'hermanos rodriguez'],
+    trackAtlasSlug: 'mexico-city',
+    f1CircuitId: 'mx-1962',
+    name: 'Autódromo Hermanos Rodríguez',
+    location: 'Mexico, Mexique',
+    length: '4.304 km',
+    turns: 17,
+    direction: 'Horaire',
+    record: '1:17.774 (Valtteri Bottas)',
+    description: 'Circuit en haute altitude (2 200 m) traversant le stade Foro Sol.',
+    svgPath: 'M 32,84 L 152,34 L 206,56 L 196,98 L 138,108 L 88,92 L 42,106 Z',
+    startPoint: [92, 58],
+  },
+  {
+    keys: ['shanghai', 'chine', 'china'],
+    trackAtlasSlug: 'shanghai',
+    f1CircuitId: 'cn-2004',
+    name: 'Shanghai International Circuit',
+    location: 'Shanghai, Chine',
+    length: '5.451 km',
+    turns: 16,
+    direction: 'Horaire',
+    record: '1:32.238 (Michael Schumacher)',
+    description: 'Célèbre pour son premier virage en escargot et sa longue ligne droite arrière de 1,17 km.',
+    svgPath: 'M 36,92 L 62,38 L 128,44 L 194,34 L 208,68 L 166,106 L 98,96 L 52,110 Z',
+    startPoint: [72, 98],
+  },
+  {
+    keys: ['buriram', 'chang'],
+    motoGpSlug: 'buriram',
+    name: 'Chang International Circuit',
+    location: 'Buriram, Thaïlande',
+    length: '4.554 km',
+    turns: 12,
+    direction: 'Horaire',
+    record: '1:28.700 (MotoGP)',
+    description: 'Circuit rapide combinant deux longues lignes droites et un secteur sinueux technique.',
+    svgPath: 'M 34,84 L 138,34 L 204,56 L 188,106 L 106,96 L 44,106 Z',
+    startPoint: [82, 62],
+  },
+  {
+    keys: ['phillip island'],
+    motoGpSlug: 'phillip-island',
+    name: 'Phillip Island Grand Prix Circuit',
+    location: 'Victoria, Australie',
+    length: '4.448 km',
+    turns: 12,
+    direction: 'Anti-horaire',
+    record: '1:27.246 (MotoGP)',
+    description: 'Tracé côtier spectaculaire et ultra-rapide surplombant l’océan.',
+    svgPath: 'M 32,76 L 86,36 L 178,42 L 210,76 L 168,108 L 78,104 Z',
+    startPoint: [110, 38],
+  },
+  {
+    keys: ['charlotte', 'talladega', 'darlington', 'martinsville', 'phoenix', 'bristol', 'kansas', 'pocono', 'homestead'],
+    name: 'Ovale / Superspeedway NASCAR',
+    location: 'États-Unis',
+    length: '2.4 - 4.2 km',
+    turns: 4,
+    direction: 'Anti-horaire',
+    record: 'Vitesse moyenne > 300 km/h',
+    description: 'Ovale incliné NASCAR Cup Series avec virages relevés (banking) et relances en peloton.',
+    svgPath: 'M 55,34 L 185,34 C 214,34 214,106 185,106 L 55,106 C 26,106 26,34 55,34 Z',
+    startPoint: [120, 106],
+  },
+  {
     keys: ['valencia', 'valence', 'ricardo tormo'],
     motoGpSlug: 'valencia',
     name: 'Circuit Ricardo Tormo',
@@ -651,15 +815,21 @@ export async function loadRealCircuitTrack(circuitInfo) {
   }
   if (circuitInfo.trackAtlasSlug) {
     try {
-      const metaUrl = `${JSDELIVR_GH}/tobi/track-atlas@main/tracks/${circuitInfo.trackAtlasSlug}/track.json`;
-      const metaRes = await fetch(metaUrl);
-      if (metaRes.ok) {
-        const meta = await metaRes.json();
-        const m = JSON.stringify(meta).match(/(?:raw\/layers\/)?[a-z0-9_-]+\.geojson/i);
-        if (m) {
-          const rel = m[0].startsWith('raw/') ? m[0] : `raw/layers/${m[0]}`;
-          geoUrls.push(`${JSDELIVR_GH}/tobi/track-atlas@main/tracks/${circuitInfo.trackAtlasSlug}/${rel}`);
+      let atlasIdx = await getCache('trackatlas:index:v1');
+      if (!atlasIdx) {
+        const idxRes = await fetch(`${JSDELIVR_GH}/tobi/track-atlas@main/tracks/index.json`);
+        if (idxRes.ok) {
+          atlasIdx = await idxRes.json();
+          await setCache('trackatlas:index:v1', atlasIdx, 7 * 86400 * 1000);
         }
+      }
+      const list = Array.isArray(atlasIdx) ? atlasIdx : (atlasIdx?.tracks || Object.values(atlasIdx || {}));
+      const found = Array.isArray(list)
+        ? list.find((t) => String(t.slug || t.id || '').toLowerCase() === circuitInfo.trackAtlasSlug.toLowerCase())
+        : null;
+      const layout = found?.defaultLayout || found?.layouts?.[0]?.id || found?.layouts?.[0]?.slug || '';
+      if (layout) {
+        geoUrls.push(`${JSDELIVR_GH}/tobi/track-atlas@main/tracks/${circuitInfo.trackAtlasSlug}/raw/layers/${layout}.geojson`);
       }
     } catch { /* ignore */ }
   }

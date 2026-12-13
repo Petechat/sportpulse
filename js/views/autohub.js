@@ -227,17 +227,12 @@ function renderDriversStandingsTab(series, yr) {
   }
 
   if (series === 'wec') {
-    const wf = state.wecClassFilter || 'hypercar';
-    const entries = wf === 'lmgt3'
-      ? WEC_2026_DATA.lmgt3Drivers
-      : wf === 'lmp2'
-        ? (WEC_2026_DATA.lmp2Drivers || [])
-        : WEC_2026_DATA.hypercarDrivers;
+    const wf = state.wecClassFilter === 'lmgt3' ? 'lmgt3' : 'hypercar';
+    const entries = wf === 'lmgt3' ? WEC_2026_DATA.lmgt3Drivers : WEC_2026_DATA.hypercarDrivers;
     return `
       <div class="space-y-3">
         <div class="flex flex-wrap gap-2">
           <button onclick="setWecClass('hypercar')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${wf === 'hypercar' ? 'bg-[#E30613] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">HYPERCAR</button>
-          <button onclick="setWecClass('lmp2')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${wf === 'lmp2' ? 'bg-[#0055A5] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMP2</button>
           <button onclick="setWecClass('lmgt3')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${wf === 'lmgt3' ? 'bg-[#009B3A] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMGT3</button>
         </div>
         ${renderWecTimingTower(entries, wf, true)}
@@ -332,8 +327,8 @@ function renderConstructorsStandingsTab(series, yr) {
   // Agrégation par constructeur/écurie pour les séries Endurance & GT & Monoplace
   let rawRows = [];
   if (series === 'wec') {
-    const wf = state.wecClassFilter || 'hypercar';
-    rawRows = wf === 'lmgt3' ? WEC_2026_DATA.lmgt3Drivers : wf === 'lmp2' ? (WEC_2026_DATA.lmp2Drivers || []) : WEC_2026_DATA.hypercarDrivers;
+    const wf = state.wecClassFilter === 'lmgt3' ? 'lmgt3' : 'hypercar';
+    rawRows = wf === 'lmgt3' ? WEC_2026_DATA.lmgt3Drivers : WEC_2026_DATA.hypercarDrivers;
   } else if (series === 'imsa') {
     rawRows = IMSA_2026_DATA.standings.filter((s) => !state.imsaClassFilter || state.imsaClassFilter === 'ALL' || s.cls === state.imsaClassFilter);
   } else if (series === 'elms') {
@@ -371,12 +366,11 @@ function renderConstructorsStandingsTab(series, yr) {
   let subBarHtml = '';
   let filterHtml = '';
   if (series === 'wec') {
-    const wf = state.wecClassFilter || 'hypercar';
-    const wHex = wf === 'lmgt3' ? '#009B3A' : wf === 'lmp2' ? '#0055A5' : '#E30613';
+    const wf = state.wecClassFilter === 'lmgt3' ? 'lmgt3' : 'hypercar';
+    const wHex = wf === 'lmgt3' ? '#009B3A' : '#E30613';
     filterHtml = `
       <div class="flex flex-wrap gap-2">
         <button onclick="setWecClass('hypercar')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${wf === 'hypercar' ? 'bg-[#E30613] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">HYPERCAR</button>
-        <button onclick="setWecClass('lmp2')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${wf === 'lmp2' ? 'bg-[#0055A5] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMP2</button>
         <button onclick="setWecClass('lmgt3')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${wf === 'lmgt3' ? 'bg-[#009B3A] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">LMGT3</button>
       </div>
     `;

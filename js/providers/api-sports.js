@@ -15,6 +15,9 @@ export async function apiSportsFetch(sportId, endpoint, ttlMs = 600000, force = 
     const cached = await getCache(cacheId);
     if (cached) return { ok: true, cached: true, response: cached };
   }
+  if (state.apiSportsQuotaBlocked || (state.quota && state.quota.limit && state.quota.current >= state.quota.limit)) {
+    return { ok: false, error: 'Quota journalier API-Sports atteint', response: [] };
+  }
 
   try {
     const headers = new Headers();
@@ -24,6 +27,7 @@ export async function apiSportsFetch(sportId, endpoint, ttlMs = 600000, force = 
     const errs = data.errors && (Array.isArray(data.errors) ? data.errors.length > 0 : Object.keys(data.errors).length > 0);
     if (!res.ok || errs) {
       const msg = errs ? Object.values(data.errors).join(' • ') : `HTTP ${res.status}`;
+      if (/requests|limit|quota/i.test(msg)) state.apiSportsQuotaBlocked = true;
       state.lastApiError = msg;
       return { ok: false, error: msg, response: [] };
     }
@@ -56,6 +60,7 @@ export async function checkApiSportsStatus(silent = false) {
         limit: data.response.requests.limit_day,
         plan: data.response.subscription?.plan || 'Free',
       };
+      state.apiSportsQuotaBlocked = state.quota.current >= state.quota.limit;
       state.lastApiStatusError = null;
       state.lastApiError = null;
       return state.quota;
