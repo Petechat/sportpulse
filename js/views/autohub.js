@@ -4,6 +4,7 @@ import { findCircuitInfo, hydrateCircuitSvg } from '../providers/circuits.js';
 import { renderUnifiedMotorsportLogo } from '../core/motorsport-logos.js';
 import { getConstructorMeta } from '../providers/entities.js';
 import { fetchF1RoundDetail } from '../providers/f1-history.js';
+import { fetchOpenWecRoundDetail } from '../providers/openwec.js';
 import { NASCAR_2026_DATA } from '../providers/motorsport-history.js';
 import {
   ALMS_2026_DATA,
@@ -173,7 +174,7 @@ function renderVerticalCalendarList(cal, series, yr, accentColor) {
             </div>
             <div class="flex items-center shrink-0">
               <span class="text-[11px] sm:text-xs font-black" style="color:${tvTheme.accent}">
-                <span class="hidden sm:inline">${isPast ? 'Grille, Arrivée & Timeline' : 'Tracé & horaires'}</span>
+                <span class="hidden sm:inline">${isPast ? 'Grille & Arrivée' : 'Tracé & horaires'}</span>
                 <span class="sm:hidden">${isPast ? 'Détails' : 'Tracé'}</span> →
               </span>
             </div>
@@ -502,8 +503,12 @@ export function renderAutoHub() {
   let bodyHtml = '';
   if (state.autoSelectedRound && state.autoSelectedRound.series === state.autoSeries) {
     const rdKey = `${state.autoSelectedRound.season}:${state.autoSelectedRound.ev.rd}`;
-    const detailData = state.autoSeries === 'f1' ? state.f1RoundDetailCache[rdKey] : null;
-    const isLoading = state.autoSeries === 'f1' && !detailData && state.isLoadingRoundDetail;
+    const owecKey = `${state.autoSeries}:${state.autoSelectedRound.season}:${state.autoSelectedRound.ev.rd || state.autoSelectedRound.ev.openwecEventId || state.autoSelectedRound.ev.name}`;
+    const isOwecSeries = ['wec', 'imsa', 'elms', 'alms'].includes(state.autoSeries);
+    const detailData = state.autoSeries === 'f1'
+      ? state.f1RoundDetailCache[rdKey]
+      : (isOwecSeries ? state.openwecRoundCache?.[owecKey] : null);
+    const isLoading = (state.autoSeries === 'f1' || isOwecSeries) && !detailData && state.isLoadingRoundDetail;
     bodyHtml = renderPastRoundDetailView(state.autoSelectedRound, detailData, isLoading);
   } else if (activeTab === 'live') {
     if (state.autoSeries === 'f1') bodyHtml = renderF1BroadcastLive(state.f1Live, yr);
@@ -599,6 +604,11 @@ export async function openRoundDetail(ctx) {
     renderAutoHub();
     await fetchF1RoundDetail(ctx.season, ctx.ev.rd);
     state.isLoadingRoundDetail = false;
+  } else if (['wec', 'imsa', 'elms', 'alms'].includes(ctx.series)) {
+    state.isLoadingRoundDetail = true;
+    renderAutoHub();
+    await fetchOpenWecRoundDetail(ctx.series, ctx.season, ctx.ev);
+    state.isLoadingRoundDetail = false;
   }
   renderAutoHub();
 }
@@ -612,6 +622,7 @@ export async function refreshAutoHub() {
   state.f1Live = null;
   state.f1Jolpica = null;
   state.openwecSeriesData = {};
+  state.openwecRoundCache = {};
   state.nascarLive = null;
   state.f1RoundDetailCache = {};
   await loadAutoHubData(true);

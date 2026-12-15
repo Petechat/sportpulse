@@ -1,4 +1,5 @@
 import { getCache, setCache } from '../core/cache.js';
+import { loadOpenWecSeriesData } from './openwec.js';
 import { state, TODAY_ISO } from '../core/state.js';
 
 export const WEC_2026_DATA = {
@@ -446,14 +447,10 @@ export async function loadAutoHubData(force = false) {
     } catch {}
   }
 
-  if (['wec', 'imsa', 'elms', 'alms'].includes(state.autoSeries) && (force || !state.wecLiveData)) {
+  if (['wec', 'imsa', 'elms', 'alms'].includes(state.autoSeries)) {
     try {
-      const workerBase = (state.apiConfig.workerUrl || '').trim().replace(/\/+$/, '');
-      const owecKey = (state.apiConfig.openwecKey || '').trim();
-      const target = workerBase ? `${workerBase}/openwec/v1/sessions/latest` : 'https://api.openwec.com/v1/sessions/latest';
-      const headers = owecKey ? { 'x-api-key': owecKey } : {};
-      const r = await fetch(target, { headers });
-      if (r.ok) state.wecLiveData = await r.json();
+      const yr = state.autoSeason || '2026';
+      await loadOpenWecSeriesData(state.autoSeries, yr, force);
     } catch {}
   }
 

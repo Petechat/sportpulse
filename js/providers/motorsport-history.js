@@ -247,7 +247,7 @@ export function getSeriesRoundDetail(series, season = '2026', ev = {}, classFilt
 
   const targetRd = Number(ev.rd || 1);
   const { grid, results } = computeRoundOrder(roster, series, season, targetRd);
-  const timeline = buildSeriesTimeline(series, ev, results, grid);
+  const timeline = [];
 
   // Cumul des points de la manche 1 jusqu'à la manche targetRd
   const driverMap = new Map();

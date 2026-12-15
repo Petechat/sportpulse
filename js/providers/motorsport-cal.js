@@ -19,10 +19,27 @@ export function getSeriesCalendar(series, season = '2026') {
     isoDate: c.isoDate.replace('2026-', '2027-'),
   }));
 
-  if (series === 'wec') return yr === '2027' ? WEC_2026_DATA.calendar2027 : WEC_2026_DATA.calendar;
-  if (series === 'imsa') return yr === '2027' ? shiftYear(IMSA_2026_DATA.calendar) : IMSA_2026_DATA.calendar;
-  if (series === 'elms') return yr === '2027' ? shiftYear(ELMS_2026_DATA.calendar) : ELMS_2026_DATA.calendar;
-  if (series === 'alms') return yr === '2027' ? shiftYear(ALMS_2026_DATA.calendar) : ALMS_2026_DATA.calendar;
+  if (['wec', 'imsa', 'elms', 'alms'].includes(series)) {
+    const baseCal = series === 'wec'
+      ? (yr === '2027' ? WEC_2026_DATA.calendar2027 : WEC_2026_DATA.calendar)
+      : series === 'imsa'
+        ? (yr === '2027' ? shiftYear(IMSA_2026_DATA.calendar) : IMSA_2026_DATA.calendar)
+        : series === 'elms'
+          ? (yr === '2027' ? shiftYear(ELMS_2026_DATA.calendar) : ELMS_2026_DATA.calendar)
+          : (yr === '2027' ? shiftYear(ALMS_2026_DATA.calendar) : ALMS_2026_DATA.calendar);
+    const owec = state.openwecSeriesData?.[`${series}:${yr}`];
+    if (owec?.ok && Array.isArray(owec.events) && owec.events.length > 0) {
+      return baseCal.map((c, idx) => {
+        const cNorm = normalizeText(c.name || '');
+        const match = owec.events.find((e) =>
+          Number(e.rd) === Number(c.rd || idx + 1) ||
+          (cNorm && normalizeText(e.name).includes(cNorm.slice(0, 7)))
+        );
+        return match ? { ...c, openwecEventId: match.openwecEventId, isoDate: match.isoDate || c.isoDate } : c;
+      });
+    }
+    return baseCal;
+  }
   if (series === 'gtwc') return yr === '2027' ? shiftYear(GTWC_2026_DATA.calendar) : GTWC_2026_DATA.calendar;
   if (series === 'nascar') return yr === '2027' ? shiftYear(NASCAR_2026_DATA.calendar) : NASCAR_2026_DATA.calendar;
   const stSlug = ST_SLUGS[series];

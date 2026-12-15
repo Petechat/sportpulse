@@ -962,24 +962,26 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
       <div class="space-y-5">
         ${headerHtml}
 
-        <!-- Grille de départ + Timeline verticale -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div class="lg:col-span-2">
-            ${renderF1StartingGrid(grid, season, ev.rd)}
-          </div>
-          <div class="rounded-3xl bg-[#111319] border border-slate-800 p-4 text-white space-y-3">
-            <h3 class="font-black text-xs uppercase tracking-wider text-slate-300 border-b border-slate-800 pb-2">Timeline — Moments Clés</h3>
-            <div class="relative pl-5 space-y-3 before:content-[''] before:absolute before:left-1.5 before:top-1 before:bottom-1 before:w-0.5 before:bg-slate-700">
-              ${(timeline || []).map((t) => `
-                <div class="relative">
-                  <span class="absolute -left-[18px] top-1 w-2.5 h-2.5 rounded-full ${flagColor(t.flag)} ring-2 ring-[#111319]"></span>
-                  <p class="text-[10px] font-black text-blue-400 uppercase">${escapeHtml(t.lap)}</p>
-                  <p class="text-xs text-slate-200 leading-snug">${escapeHtml(t.text)}</p>
-                </div>
-              `).join('')}
+        <!-- Grille de départ (+ Timeline verticale uniquement si disponible) -->
+        ${(timeline && timeline.length > 0) ? `
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2">
+              ${renderF1StartingGrid(grid, season, ev.rd)}
+            </div>
+            <div class="rounded-3xl bg-[#111319] border border-slate-800 p-4 text-white space-y-3">
+              <h3 class="font-black text-xs uppercase tracking-wider text-slate-300 border-b border-slate-800 pb-2">Timeline — Moments Clés</h3>
+              <div class="relative pl-5 space-y-3 before:content-[''] before:absolute before:left-1.5 before:top-1 before:bottom-1 before:w-0.5 before:bg-slate-700">
+                ${timeline.map((t) => `
+                  <div class="relative">
+                    <span class="absolute -left-[18px] top-1 w-2.5 h-2.5 rounded-full ${flagColor(t.flag)} ring-2 ring-[#111319]"></span>
+                    <p class="text-[10px] font-black text-blue-400 uppercase">${escapeHtml(t.lap)}</p>
+                    <p class="text-xs text-slate-200 leading-snug">${escapeHtml(t.text)}</p>
+                  </div>
+                `).join('')}
+              </div>
             </div>
           </div>
-        </div>
+        ` : renderF1StartingGrid(grid, season, ev.rd)}
 
         <!-- Arrivée & Points de la manche -->
         <div class="rounded-3xl bg-[#111319] border border-slate-800 overflow-hidden text-white">
@@ -1089,6 +1091,15 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
     return `${headerHtml}<div class="p-6 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-center text-xs text-slate-500">Aucune donnée disponible pour cette manche.</div>`;
   }
   const activeCls = gen.activeClass || '';
+  const hasOwecResults = detailData?.source === 'openwec' && Array.isArray(detailData.results) && detailData.results.length > 0;
+  const effectiveResults = hasOwecResults
+    ? (activeCls
+        ? detailData.results.filter((r) => !r.cls || r.cls.toLowerCase().includes(activeCls.toLowerCase()))
+        : detailData.results)
+    : gen.results;
+  const effectiveTimeline = (detailData && Array.isArray(detailData.timeline) && detailData.timeline.length > 0)
+    ? detailData.timeline
+    : (gen.timeline || []);
   const classTabsHtml = Array.isArray(gen.classes) && gen.classes.length > 1 ? `
     <div class="flex flex-wrap items-center gap-2">
       <span class="text-[10px] font-black uppercase text-slate-400">Catégorie :</span>
@@ -1109,7 +1120,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
   };
 
   let arrivalHtml = '';
-  const arrivalRows = gen.results.map((r) => ({ ...r, seriesId: series, season, maxRound: Number(ev.rd || 1) }));
+  const arrivalRows = (effectiveResults.length > 0 ? effectiveResults : gen.results).map((r) => ({ ...r, seriesId: series, season, maxRound: Number(ev.rd || 1) }));
   if (series === 'wec') arrivalHtml = renderWecTimingTower(arrivalRows, (activeCls || 'hypercar').toLowerCase(), false, ev.rd);
   else if (series === 'formulae') arrivalHtml = renderFormulaEStandings(arrivalRows, ev.rd);
   else if (series === 'alms') arrivalHtml = renderAlmsTimingTower(arrivalRows, ev.rd);
@@ -1162,23 +1173,25 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
       ${headerHtml}
       ${classTabsHtml}
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div class="lg:col-span-2">
-          ${renderSeriesStartingGrid(series, gen.grid, season, ev.rd)}
-        </div>
-        <div class="rounded-3xl ${tvTheme.card} border p-4 space-y-3">
-          <h3 class="font-black text-xs uppercase tracking-wider text-slate-300 border-b border-slate-800 pb-2">Timeline — Moments Clés</h3>
-          <div class="relative pl-5 space-y-3 before:content-[''] before:absolute before:left-1.5 before:top-1 before:bottom-1 before:w-0.5 before:bg-slate-700">
-            ${gen.timeline.map((t) => `
-              <div class="relative">
-                <span class="absolute -left-[18px] top-1 w-2.5 h-2.5 rounded-full ${flagColor(t.flag)} ring-2 ring-[#111319]"></span>
-                <p class="text-[10px] font-black text-blue-400 uppercase">${escapeHtml(t.lap)}</p>
-                <p class="text-xs text-slate-200 leading-snug">${escapeHtml(t.text)}</p>
-              </div>
-            `).join('')}
+      ${effectiveTimeline.length > 0 ? `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2">
+            ${renderSeriesStartingGrid(series, gen.grid, season, ev.rd)}
+          </div>
+          <div class="rounded-3xl ${tvTheme.card} border p-4 space-y-3">
+            <h3 class="font-black text-xs uppercase tracking-wider text-slate-300 border-b border-slate-800 pb-2">Timeline — Moments Clés</h3>
+            <div class="relative pl-5 space-y-3 before:content-[''] before:absolute before:left-1.5 before:top-1 before:bottom-1 before:w-0.5 before:bg-slate-700">
+              ${effectiveTimeline.map((t) => `
+                <div class="relative">
+                  <span class="absolute -left-[18px] top-1 w-2.5 h-2.5 rounded-full ${flagColor(t.flag)} ring-2 ring-[#111319]"></span>
+                  <p class="text-[10px] font-black text-blue-400 uppercase">${escapeHtml(t.lap)}</p>
+                  <p class="text-xs text-slate-200 leading-snug">${escapeHtml(t.text)}</p>
+                </div>
+              `).join('')}
+            </div>
           </div>
         </div>
-      </div>
+      ` : renderSeriesStartingGrid(series, gen.grid, season, ev.rd)}
 
       ${arrivalHtml}
 
