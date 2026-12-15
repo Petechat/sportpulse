@@ -451,24 +451,45 @@ export function renderFormulaEStandings(standings = [], maxRound = null) {
   `;
 }
 
-export function renderAlmsTimingTower(standings = [], maxRound = null) {
-  const hasExplicitCls = standings.some((r) => r.cls);
+export function renderAlmsTimingTower(standings = [], maxRound = null, activeClass = 'ALL', tableKey = null) {
+  const almsCats = [
+    { id: 'ALL', label: 'Toutes', bg: '#E30613' },
+    { id: 'Hypercar', label: 'Hypercar', bg: '#E30613' },
+    { id: 'LMP2', label: 'LMP2', bg: '#00A3E0' },
+    { id: 'LMP3', label: 'LMP3', bg: '#6A0DAD' },
+    { id: 'GT', label: 'GT', bg: '#009B3A' },
+  ];
+  const curCls = activeClass || 'ALL';
+  const scoped = curCls === 'ALL'
+    ? standings
+    : standings.filter((r) => {
+        const rc = String(r.cls || '').toLowerCase();
+        if (curCls === 'GT') return rc === 'gt' || rc.includes('gt3');
+        return rc === curCls.toLowerCase() || rc.includes(curCls.toLowerCase());
+      });
+  const hasExplicitCls = scoped.some((r) => r.cls);
   const blocks = hasExplicitCls ? [
-    { label: 'HYPERCAR', hex: '#E30613', rows: standings.filter((r) => r.cls === 'Hypercar') },
-    { label: 'LMP2', hex: '#00A3E0', rows: standings.filter((r) => r.cls === 'LMP2') },
-    { label: 'LMP3', hex: '#6A0DAD', rows: standings.filter((r) => r.cls === 'LMP3') },
-    { label: 'GT3 / LMGT3', hex: '#009B3A', rows: standings.filter((r) => r.cls === 'GT' || r.cls === 'LMGT3') },
+    { label: 'HYPERCAR', hex: '#E30613', rows: scoped.filter((r) => String(r.cls || '').toLowerCase().includes('hyper')) },
+    { label: 'LMP2', hex: '#00A3E0', rows: scoped.filter((r) => String(r.cls || '').toLowerCase().includes('lmp2')) },
+    { label: 'LMP3', hex: '#6A0DAD', rows: scoped.filter((r) => String(r.cls || '').toLowerCase().includes('lmp3')) },
+    { label: 'GT3 / LMGT3', hex: '#009B3A', rows: scoped.filter((r) => { const c = String(r.cls || '').toLowerCase(); return c === 'gt' || c.includes('gt3'); }) },
   ].filter((b) => b.rows.length > 0) : [
-    { label: 'CLASSEMENT', hex: '#E30613', rows: standings },
+    { label: curCls === 'ALL' ? 'CLASSEMENT' : curCls.toUpperCase(), hex: '#E30613', rows: scoped },
   ];
   return `
     <div class="rounded-3xl bg-[#0C1438] border border-[#1B2B65] overflow-hidden text-white shadow-2xl">
-      <div class="px-4 py-3 bg-[#070D26] flex items-center justify-between border-b border-[#1B2B65]">
+      <div class="px-4 py-3 bg-[#070D26] flex flex-wrap items-center justify-between gap-2 border-b border-[#1B2B65]">
         <div class="flex items-center gap-3">
           ${renderUnifiedMotorsportLogo('alms', 'h-5 w-auto')}
-          <span class="font-black italic text-sm uppercase tracking-wider">ALMS</span>
+          <span class="font-black italic text-sm uppercase tracking-wider">ALMS${maxRound ? ` • M${maxRound}` : ''}</span>
         </div>
-        <span class="font-mono font-black text-xs text-cyan-300">${maxRound ? `MANCHE ${maxRound}` : 'ASIAN LE MANS'}</span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          ${almsCats.map((c) => `
+            <button onclick="${tableKey ? `setTableClass('${tableKey}', '${c.id}')` : `setAlmsClass('${c.id}')`}" class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase transition ${
+              curCls === c.id ? 'text-white shadow' : 'bg-[#0C1438] text-blue-200/70 border border-[#1B2B65]'
+            }" style="${curCls === c.id ? `background:${c.bg}` : ''}">${c.label}</button>
+          `).join('')}
+        </div>
       </div>
       ${blocks.map((b) => `
         <div>
@@ -966,22 +987,20 @@ function renderSeriesStartingGrid(series, gridRows, season, maxRound, gridOpts =
         <button onclick="setTableClass('${gridOpts.tableKey}', 'LMGT3')" class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase transition ${isLmgt3 ? 'bg-[#009B3A] text-white shadow' : 'bg-[#0C1438] text-blue-200/70 border border-[#1B2B65]'}">LMGT3</button>
       </div>
     `;
-  } else if (series === 'elms' && gridOpts.tableKey) {
-    const elmsGridCats = [
-      { id: 'LMP2 + PRO/AM', label: 'LMP2 + PRO/AM', bg: '#0055A5' },
-      { id: 'LMP2', label: 'LMP2', bg: '#0055A5' },
-      { id: 'LMP2 PRO/AM', label: 'LMP2 PRO/AM', bg: '#00A3E0' },
+  } else if (series === 'alms' && gridOpts.tableKey) {
+    const almsGridCats = [
+      { id: 'ALL', label: 'Toutes', bg: '#E30613' },
+      { id: 'Hypercar', label: 'Hypercar', bg: '#E30613' },
+      { id: 'LMP2', label: 'LMP2', bg: '#00A3E0' },
       { id: 'LMP3', label: 'LMP3', bg: '#6A0DAD' },
-      { id: 'LMGT3', label: 'LMGT3', bg: '#009B3A' },
+      { id: 'GT', label: 'GT', bg: '#009B3A' },
     ];
     headerRight = `
       <div class="flex flex-wrap items-center gap-1.5">
-        ${elmsGridCats.map((c) => `
-          <button onclick="setTableClass('${gridOpts.tableKey}', '${c.id}')" class="px-2 py-1 text-[10px] font-black italic uppercase -skew-x-12 transition ${
-            activeCls === c.id ? 'text-white shadow' : 'bg-[#0C1438] text-blue-200/70 border border-[#1B2B65]'
-          }" style="${activeCls === c.id ? `background:${c.bg}` : ''}">
-            <span class="inline-block skew-x-12">${c.label}</span>
-          </button>
+        ${almsGridCats.map((c) => `
+          <button onclick="setTableClass('${gridOpts.tableKey}', '${c.id}')" class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase transition ${
+            (activeCls || 'ALL') === c.id ? 'text-white shadow' : 'bg-[#0C1438] text-blue-200/70 border border-[#1B2B65]'
+          }" style="${(activeCls || 'ALL') === c.id ? `background:${c.bg}` : ''}">${c.label}</button>
         `).join('')}
       </div>
     `;
@@ -1197,13 +1216,13 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
   }
 
   const tFilters = state.tableClassFilters || {};
-  const isPerTable = series === 'wec' || series === 'elms';
-  const defaultCls = series === 'wec' ? 'Hypercar' : series === 'elms' ? 'LMP2' : state.pastRoundClass;
+  const isPerTable = series === 'wec' || series === 'elms' || series === 'alms';
+  const defaultCls = series === 'wec' ? 'Hypercar' : series === 'elms' ? 'LMP2' : series === 'alms' ? 'ALL' : state.pastRoundClass;
 
   const gridCls = series === 'gtwc'
     ? 'ALL'
     : series === 'elms'
-      ? (tFilters['elms:grid'] || 'LMP2 + PRO/AM')
+      ? 'LMP2 + PRO/AM'
       : isPerTable
         ? (tFilters[`${series}:grid`] || defaultCls)
         : state.pastRoundClass;
@@ -1220,13 +1239,43 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
   const driversDetail = driversCls === arrivalCls ? gen : (getSeriesRoundDetail(series, season, ev, driversCls) || gen);
   const consDetail = consCls === arrivalCls ? gen : (getSeriesRoundDetail(series, season, ev, consCls) || gen);
 
-  const activeCls = gen.activeClass || '';
+  const activeCls = series === 'alms' ? (arrivalCls || 'ALL') : (gen.activeClass || '');
+  const matchesSeriesClass = (rowCls, targetCls) => {
+    const rc = String(rowCls || '').trim().toLowerCase();
+    const tc = String(targetCls || '').trim().toLowerCase();
+    if (!tc || tc === 'all') return true;
+    if (!rc) return false;
+    if (series === 'wec') {
+      if (tc === 'hypercar') return (rc.includes('hyper') || rc.includes('lmh') || rc.includes('lmdh')) && !rc.includes('gt');
+      if (tc === 'lmgt3') return rc.includes('gt3') || rc.includes('gte') || rc.includes('gt');
+    }
+    if (series === 'elms') {
+      if (tc === 'lmp2') return rc.includes('lmp2') && !rc.includes('pro');
+      if (tc.includes('pro')) return rc.includes('lmp2') && rc.includes('pro');
+      if (tc === 'lmp3') return rc.includes('lmp3');
+      if (tc === 'lmgt3') return rc.includes('gt3') || rc.includes('gt');
+    }
+    if (series === 'alms') {
+      if (tc === 'gt') return rc === 'gt' || rc.includes('gt3');
+      return rc.includes(tc);
+    }
+    return rc.includes(tc);
+  };
   const hasOwecResults = detailData?.source === 'openwec' && Array.isArray(detailData.results) && detailData.results.length > 0;
-  const effectiveResults = hasOwecResults
-    ? (activeCls
-        ? detailData.results.filter((r) => !r.cls || r.cls.toLowerCase().includes(activeCls.toLowerCase()))
-        : detailData.results)
-    : gen.results;
+  let effectiveResults = gen.results;
+  if (hasOwecResults) {
+    const filteredOwec = activeCls && activeCls !== 'ALL'
+      ? detailData.results.filter((r) => matchesSeriesClass(r.cls, activeCls))
+      : detailData.results;
+    if (filteredOwec.length > 0) {
+      const allZero = filteredOwec.every((r) => !r.roundPts && !r.pts);
+      const acoPts = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+      effectiveResults = filteredOwec.map((r, idx) => {
+        const computedPts = allZero && !r.isDnf ? (acoPts[idx] || 0) : (r.roundPts ?? r.pts ?? 0);
+        return { ...r, pos: idx + 1, roundPts: computedPts, pts: computedPts };
+      });
+    }
+  }
   const effectiveTimeline = (detailData && Array.isArray(detailData.timeline) && detailData.timeline.length > 0)
     ? detailData.timeline
     : (gen.timeline || []);
@@ -1255,7 +1304,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
   const arrivalRows = (effectiveResults.length > 0 ? effectiveResults : gen.results).map((r) => ({ ...r, seriesId: series, season, maxRound: Number(ev.rd || 1) }));
   if (series === 'wec') arrivalHtml = renderWecTimingTower(arrivalRows, (activeCls || 'hypercar').toLowerCase(), false, ev.rd, 'wec:arrival');
   else if (series === 'formulae') arrivalHtml = renderFormulaEStandings(arrivalRows, ev.rd);
-  else if (series === 'alms') arrivalHtml = renderAlmsTimingTower(arrivalRows, ev.rd);
+  else if (series === 'alms') arrivalHtml = renderAlmsTimingTower(arrivalRows, ev.rd, activeCls || 'ALL', 'alms:arrival');
   else if (series === 'elms') arrivalHtml = renderElmsTimingTower(arrivalRows, activeCls || 'LMP2', ev.rd, 'elms:arrival');
   else if (series === 'gtwc') arrivalHtml = renderGtwcTimingTower(arrivalRows, activeCls || 'Pro');
   else if (series === 'imsa') arrivalHtml = renderImsaTimingTower(arrivalRows, activeCls || 'ALL');
@@ -1299,9 +1348,11 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
   }
 
   const isCrewSeries = ['wec', 'imsa', 'elms', 'alms', 'gtwc'].includes(series);
-  const gridOptions = isPerTable
-    ? { activeClass: gridDetail.activeClass || gridCls, tableKey: `${series}:grid` }
-    : { activeClass: gridDetail.activeClass || '' };
+  const gridOptions = series === 'elms'
+    ? { activeClass: 'LMP2 + PRO/AM' }
+    : isPerTable
+      ? { activeClass: series === 'alms' ? (gridCls || 'ALL') : (gridDetail.activeClass || gridCls), tableKey: `${series}:grid` }
+      : { activeClass: gridDetail.activeClass || '' };
 
   const renderWecTableSelector = (tableKey, curCls) => {
     const isLm = String(curCls).toLowerCase() === 'lmgt3';
@@ -1332,13 +1383,34 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
     `;
   };
 
-  const drvActiveCls = driversDetail.activeClass || activeCls || series.toUpperCase();
+  const renderAlmsTableSelector = (tableKey, curCls) => {
+    const almsCats = [
+      { id: 'ALL', label: 'Toutes', bg: '#E30613' },
+      { id: 'Hypercar', label: 'Hypercar', bg: '#E30613' },
+      { id: 'LMP2', label: 'LMP2', bg: '#00A3E0' },
+      { id: 'LMP3', label: 'LMP3', bg: '#6A0DAD' },
+      { id: 'GT', label: 'GT', bg: '#009B3A' },
+    ];
+    return `
+      <div class="flex flex-wrap items-center gap-1">
+        ${almsCats.map((c) => `
+          <button onclick="setTableClass('${tableKey}', '${c.id}')" class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase transition ${
+            (curCls || 'ALL') === c.id ? 'text-white shadow' : 'bg-[#0C1438] text-blue-200/70 border border-[#1B2B65]'
+          }" style="${(curCls || 'ALL') === c.id ? `background:${c.bg}` : ''}">${c.label}</button>
+        `).join('')}
+      </div>
+    `;
+  };
+
+  const drvActiveCls = series === 'alms' ? (driversCls || 'ALL') : (driversDetail.activeClass || activeCls || series.toUpperCase());
   const consActiveCls = consDetail.activeClass || activeCls || series.toUpperCase();
   const drvHeaderRight = series === 'wec'
     ? renderWecTableSelector('wec:drivers', drvActiveCls)
     : series === 'elms'
       ? renderElmsTableSelector('elms:drivers', drvActiveCls)
-      : `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded ${tvTheme.badge}">${escapeHtml(drvActiveCls)}</span>`;
+      : series === 'alms'
+        ? renderAlmsTableSelector('alms:drivers', drvActiveCls)
+        : `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded ${tvTheme.badge}">${escapeHtml(drvActiveCls)}</span>`;
   const consHeaderRight = series === 'wec'
     ? renderWecTableSelector('wec:cons', consActiveCls)
     : series === 'elms'
@@ -1488,8 +1560,9 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
       </div>
     `;
   } else {
+    const hideConstructors = series === 'elms' || series === 'alms';
     bottomTablesHtml = `
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 ${hideConstructors ? '' : 'lg:grid-cols-2'} gap-4">
         <div class="rounded-3xl ${tvTheme.card} border overflow-hidden shadow-xl">
           <div class="px-4 py-3 ${tvTheme.header} border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
@@ -1522,6 +1595,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
           </div>
         </div>
 
+        ${!hideConstructors ? `
         <div class="rounded-3xl ${tvTheme.card} border overflow-hidden shadow-xl">
           <div class="px-4 py-3 ${tvTheme.header} border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
@@ -1544,6 +1618,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
             `).join('')}
           </div>
         </div>
+        ` : ''}
       </div>
     `;
   }

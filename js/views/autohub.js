@@ -236,15 +236,7 @@ function renderDriversStandingsTab(series, yr) {
   if (series === 'formulae') return renderFormulaEStandings(EXTRA_SERIES_DRIVERS.formulae);
   if (series === 'alms') {
     const af = state.almsClassFilter || 'ALL';
-    const filtered = ALMS_2026_DATA.standings.filter((s) => af === 'ALL' || s.cls === af);
-    return `
-      <div class="space-y-3">
-        <div class="flex flex-wrap gap-2">
-          ${['ALL', 'Hypercar', 'LMP2', 'LMP3', 'GT'].map((c) => `<button onclick="setAlmsClass('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${af === c ? 'bg-[#E30613] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">${c === 'ALL' ? 'Toutes classes' : c}</button>`).join('')}
-        </div>
-        ${renderAlmsTimingTower(filtered)}
-      </div>
-    `;
+    return renderAlmsTimingTower(ALMS_2026_DATA.standings, null, af);
   }
   if (series === 'elms') {
     const ef = state.elmsClassFilter || 'LMP2';
@@ -532,8 +524,10 @@ export function renderAutoHub() {
   navTabs.push(
     { id: 'calendar', label: 'Calendrier' },
     { id: 'drivers', label: 'Classement Pilotes' },
-    { id: 'constructors', label: 'Classement Constructeurs' },
   );
+  if (!['elms', 'alms'].includes(state.autoSeries)) {
+    navTabs.push({ id: 'constructors', label: 'Classement Constructeurs' });
+  }
 
   const validTabIds = navTabs.map((t) => t.id);
   const activeTab = validTabIds.includes(state.autoSubTab) ? state.autoSubTab : (sessionActive ? 'live' : 'calendar');
@@ -552,7 +546,7 @@ export function renderAutoHub() {
     if (state.autoSeries === 'f1') bodyHtml = renderF1BroadcastLive(state.f1Live, yr);
     else if (state.autoSeries === 'wec') bodyHtml = renderWecTimingTower(WEC_2026_DATA.hypercarDrivers, 'hypercar', true);
     else if (state.autoSeries === 'formulae') bodyHtml = renderFormulaEStandings(EXTRA_SERIES_DRIVERS.formulae);
-    else if (state.autoSeries === 'alms') bodyHtml = renderAlmsTimingTower(ALMS_2026_DATA.standings);
+    else if (state.autoSeries === 'alms') bodyHtml = renderAlmsTimingTower(ALMS_2026_DATA.standings, null, state.almsClassFilter || 'ALL');
     else if (state.autoSeries === 'elms') bodyHtml = renderElmsTimingTower(ELMS_2026_DATA.standings, state.elmsClassFilter);
     else if (state.autoSeries === 'gtwc') bodyHtml = renderGtwcTimingTower(GTWC_2026_DATA.standings.filter((s) => s.cls === state.gtwcClassFilter), state.gtwcClassFilter);
     else bodyHtml = renderDriversStandingsTab(state.autoSeries, yr);

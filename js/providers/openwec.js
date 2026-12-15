@@ -177,7 +177,27 @@ export async function loadOpenWecSeriesData(series, year = '2026', force = false
   return payload;
 }
 
-function mapOpenWecResultRow(r, idx) {
+function inferOpenWecClass(rawCls, chassis, team, series) {
+  const c = String(rawCls || '').trim();
+  if (c) return c;
+  const hay = `${chassis} ${team}`.toLowerCase();
+  if (series === 'wec') {
+    if (/gt3|296|911|vantage|corvette|z06|m4|720s|mustang|rc f|amg|tf sport|manthey|iron lynx|akkodis|vista|heart of racing|garage 59|proton/.test(hay)) {
+      return 'LMGT3';
+    }
+    if (/499p|963|tr010|gr010|v-series|hybrid v8|a424|9x8|valkyrie|gmr-001|sc63|toyota|ferrari af|cadillac|bmw m team|alpine|peugeot|aston martin thor/.test(hay)) {
+      return 'Hypercar';
+    }
+  }
+  if (series === 'elms' || series === 'alms') {
+    if (/lmp3|ligier js p3|duqueine|ginetta/.test(hay)) return 'LMP3';
+    if (/gt3|296|911|vantage|corvette|m4|720s|mustang|amg|lamborghini|hurac/.test(hay)) return series === 'alms' ? 'GT' : 'LMGT3';
+    if (/oreca 07|dallara p2/.test(hay)) return 'LMP2';
+  }
+  return '';
+}
+
+function mapOpenWecResultRow(r, idx, series = '') {
   const carRaw = String(r.car_number || r.number || r.car || '').trim();
   const car = carRaw ? (carRaw.startsWith('#') ? carRaw : `#${carRaw}`) : '';
   const team = r.team_name || r.team || r.entrant || 'Équipe';
@@ -187,10 +207,11 @@ function mapOpenWecResultRow(r, idx) {
     : [];
   const crew = r.crew || driversArr.join(' / ') || r.driver_name || r.driver || '';
   const meta = getConstructorMeta(`${team} ${chassis}`);
+  const cls = inferOpenWecClass(r.class_name || r.category || r.cls || r.class || '', chassis, team, series);
 
   return {
     pos: Number(r.position || r.pos || r.rank || idx + 1),
-    cls: r.class_name || r.category || r.cls || '',
+    cls,
     car,
     crew: crew || team,
     driver: driversArr[0] || r.driver_name || crew || team,
@@ -256,7 +277,7 @@ export async function fetchOpenWecRoundDetail(series, season = '2026', ev = {}, 
 
   if (!resOut.ok || !resOut.results.length) return null;
 
-  const mappedResults = resOut.results.map(mapOpenWecResultRow);
+  const mappedResults = resOut.results.map((r, idx) => mapOpenWecResultRow(r, idx, series));
   const timeline = mapOpenWecRaceControlToTimeline(rcOut);
   const sessions = sessRes.sessions.map((s) => ({
     id: s.session_id || s.id,
