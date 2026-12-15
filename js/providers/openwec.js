@@ -192,6 +192,7 @@ function inferOpenWecClass(rawCls, chassis, team, series) {
   if (series === 'elms' || series === 'alms') {
     if (/lmp3|ligier js p3|duqueine|ginetta/.test(hay)) return 'LMP3';
     if (/gt3|296|911|vantage|corvette|m4|720s|mustang|amg|lamborghini|hurac/.test(hay)) return series === 'alms' ? 'GT' : 'LMGT3';
+    if (/pro[\s/-]*am/.test(hay)) return 'LMP2 PRO/AM';
     if (/oreca 07|dallara p2/.test(hay)) return 'LMP2';
   }
   return '';
@@ -207,7 +208,7 @@ function mapOpenWecResultRow(r, idx, series = '') {
     : [];
   const crew = r.crew || driversArr.join(' / ') || r.driver_name || r.driver || '';
   const meta = getConstructorMeta(`${team} ${chassis}`);
-  const cls = inferOpenWecClass(r.class_name || r.category || r.cls || r.class || '', chassis, team, series);
+  const cls = inferOpenWecClass(r.class_name || r.car_class || r.category || r.cls || r.class || r.division || '', chassis, team, series);
 
   return {
     pos: Number(r.position || r.pos || r.rank || idx + 1),

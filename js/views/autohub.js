@@ -235,7 +235,7 @@ function renderDriversStandingsTab(series, yr) {
 
   if (series === 'formulae') return renderFormulaEStandings(EXTRA_SERIES_DRIVERS.formulae);
   if (series === 'alms') {
-    const af = state.almsClassFilter || 'ALL';
+    const af = state.almsClassFilter && state.almsClassFilter !== 'ALL' ? state.almsClassFilter : 'Hypercar';
     return renderAlmsTimingTower(ALMS_2026_DATA.standings, null, af);
   }
   if (series === 'elms') {
@@ -244,15 +244,9 @@ function renderDriversStandingsTab(series, yr) {
     return renderElmsTimingTower(filtered, ef);
   }
   if (series === 'gtwc') {
-    const filtered = GTWC_2026_DATA.standings.filter((s) => s.cls === state.gtwcClassFilter);
-    return `
-      <div class="space-y-3">
-        <div class="flex flex-wrap gap-2">
-          ${['Pro', 'Gold', 'Silver', 'Bronze'].map((c) => `<button onclick="setGtwcClass('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${state.gtwcClassFilter === c ? 'bg-[#E30613] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">${c}</button>`).join('')}
-        </div>
-        ${renderGtwcTimingTower(filtered, state.gtwcClassFilter)}
-      </div>
-    `;
+    const gf = state.gtwcClassFilter || 'Pro';
+    const filtered = GTWC_2026_DATA.standings.filter((s) => s.cls === gf);
+    return renderGtwcTimingTower(filtered, gf);
   }
 
   if (series === 'imsa') {
@@ -320,7 +314,7 @@ function renderConstructorsStandingsTab(series, yr) {
     const ef = state.elmsClassFilter || 'LMP2';
     rawRows = ELMS_2026_DATA.standings.filter((s) => s.cls === ef);
   } else if (series === 'alms') {
-    const af = state.almsClassFilter || 'ALL';
+    const af = state.almsClassFilter && state.almsClassFilter !== 'ALL' ? state.almsClassFilter : 'Hypercar';
     rawRows = ALMS_2026_DATA.standings.filter((s) => af === 'ALL' || s.cls === af);
   } else if (series === 'gtwc') {
     const gf = state.gtwcClassFilter || 'Pro';
@@ -350,11 +344,13 @@ function renderConstructorsStandingsTab(series, yr) {
   // Bandeau catégorie spécifique à la charte TV de la série
   if (series === 'gtwc') {
     const gf = state.gtwcClassFilter || 'Pro';
+    const gtwcCats = [
+      { id: 'Pro', cls: 'bg-white text-slate-950' },
+      { id: 'Gold', cls: 'bg-amber-400 text-slate-950' },
+      { id: 'Silver', cls: 'bg-slate-300 text-slate-950' },
+      { id: 'Bronze', cls: 'bg-amber-800 text-white' },
+    ];
     return `
-      <div class="space-y-3">
-        <div class="flex flex-wrap gap-2">
-          ${['Pro', 'Gold', 'Silver', 'Bronze'].map((c) => `<button onclick="setGtwcClass('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${gf === c ? 'bg-[#E30613] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">${c}</button>`).join('')}
-        </div>
         <div class="rounded-3xl bg-zinc-900 border border-zinc-700 overflow-hidden text-white shadow-xl">
           <div class="grid grid-cols-3">
             <div class="col-span-2 bg-[#E30613] px-4 py-2.5 flex items-center gap-2.5">
@@ -365,9 +361,15 @@ function renderConstructorsStandingsTab(series, yr) {
               SRO • ${escapeHtml(gf)}
             </div>
           </div>
-          <div class="bg-black px-4 py-1.5 flex items-center justify-between text-[10px] font-black uppercase text-zinc-300 border-y border-zinc-800">
-            <span>Catégorie : ${escapeHtml(gf)}</span>
-            <span>POS • MARQUE • PTS</span>
+          <div class="bg-black px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[10px] font-black uppercase text-zinc-300 border-y border-zinc-800">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${gtwcCats.map((c) => `
+                <button onclick="setGtwcClass('${c.id}')" class="px-2.5 py-0.5 rounded text-[10px] font-black uppercase transition ${
+                  gf === c.id ? `${c.cls} shadow` : 'bg-zinc-900 text-zinc-400 border border-zinc-700 hover:text-white'
+                }">${c.id}</button>
+              `).join('')}
+            </div>
+            <span class="hidden sm:inline">POS • MARQUE • PTS</span>
           </div>
           <div class="divide-y divide-zinc-800">
             ${sorted.map((c, idx) => `
@@ -384,7 +386,6 @@ function renderConstructorsStandingsTab(series, yr) {
             `).join('')}
           </div>
         </div>
-      </div>
     `;
   }
 
@@ -438,7 +439,7 @@ function renderConstructorsStandingsTab(series, yr) {
     `;
     subBarHtml = `<div class="px-4 py-1.5 text-white font-black italic text-[11px] uppercase flex justify-between" style="background:${eHex}"><span>ELMS • ${escapeHtml(ef)} — Constructeurs</span><span>PTS</span></div>`;
   } else if (series === 'alms') {
-    const af = state.almsClassFilter || 'ALL';
+    const af = state.almsClassFilter && state.almsClassFilter !== 'ALL' ? state.almsClassFilter : 'Hypercar';
     filterHtml = `
       <div class="flex flex-wrap gap-2">
         ${['ALL', 'Hypercar', 'LMP2', 'LMP3', 'GT'].map((c) => `<button onclick="setAlmsClass('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-black ${af === c ? 'bg-[#E30613] text-white' : 'bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark'}">${c === 'ALL' ? 'Toutes classes' : c}</button>`).join('')}
@@ -546,7 +547,7 @@ export function renderAutoHub() {
     if (state.autoSeries === 'f1') bodyHtml = renderF1BroadcastLive(state.f1Live, yr);
     else if (state.autoSeries === 'wec') bodyHtml = renderWecTimingTower(WEC_2026_DATA.hypercarDrivers, 'hypercar', true);
     else if (state.autoSeries === 'formulae') bodyHtml = renderFormulaEStandings(EXTRA_SERIES_DRIVERS.formulae);
-    else if (state.autoSeries === 'alms') bodyHtml = renderAlmsTimingTower(ALMS_2026_DATA.standings, null, state.almsClassFilter || 'ALL');
+    else if (state.autoSeries === 'alms') bodyHtml = renderAlmsTimingTower(ALMS_2026_DATA.standings, null, state.almsClassFilter && state.almsClassFilter !== 'ALL' ? state.almsClassFilter : 'Hypercar');
     else if (state.autoSeries === 'elms') bodyHtml = renderElmsTimingTower(ELMS_2026_DATA.standings, state.elmsClassFilter);
     else if (state.autoSeries === 'gtwc') bodyHtml = renderGtwcTimingTower(GTWC_2026_DATA.standings.filter((s) => s.cls === state.gtwcClassFilter), state.gtwcClassFilter);
     else bodyHtml = renderDriversStandingsTab(state.autoSeries, yr);

@@ -133,7 +133,7 @@ export const state = {
   wecSimLeMans: false,
   wecClassFilter: 'hypercar',
   imsaClassFilter: 'ALL',
-  almsClassFilter: 'ALL',
+  almsClassFilter: 'Hypercar',
   pastRoundClass: '',
   tableClassFilters: {},
   gtwcClassFilter: 'Pro',

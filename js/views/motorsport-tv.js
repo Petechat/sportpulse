@@ -451,15 +451,14 @@ export function renderFormulaEStandings(standings = [], maxRound = null) {
   `;
 }
 
-export function renderAlmsTimingTower(standings = [], maxRound = null, activeClass = 'ALL', tableKey = null) {
+export function renderAlmsTimingTower(standings = [], maxRound = null, activeClass = 'Hypercar', tableKey = null) {
   const almsCats = [
-    { id: 'ALL', label: 'Toutes', bg: '#E30613' },
     { id: 'Hypercar', label: 'Hypercar', bg: '#E30613' },
     { id: 'LMP2', label: 'LMP2', bg: '#00A3E0' },
     { id: 'LMP3', label: 'LMP3', bg: '#6A0DAD' },
     { id: 'GT', label: 'GT', bg: '#009B3A' },
   ];
-  const curCls = activeClass || 'ALL';
+  const curCls = activeClass && activeClass !== 'ALL' ? activeClass : 'Hypercar';
   const scoped = curCls === 'ALL'
     ? standings
     : standings.filter((r) => {
@@ -533,6 +532,18 @@ export function renderElmsTimingTower(standings = [], activeClass = 'LMP2', maxR
     { id: 'LMGT3', label: 'LMGT3', bg: '#009B3A' },
   ];
   const active = classes.find((c) => c.id === activeClass) || classes[0];
+  const hasCls = standings.some((r) => r.cls);
+  const visibleStandings = hasCls
+    ? standings.filter((r) => {
+        const rc = String(r.cls || '').trim().toLowerCase();
+        const tc = active.id.toLowerCase();
+        if (tc === 'lmp2') return rc === 'lmp2' || (rc.includes('lmp2') && !rc.includes('pro') && !rc.includes('am'));
+        if (tc.includes('pro')) return rc.includes('lmp2') && (rc.includes('pro') || rc.includes('am'));
+        if (tc === 'lmp3') return rc.includes('lmp3');
+        if (tc === 'lmgt3') return rc.includes('gt3') || rc === 'gt' || rc.includes('lmgt');
+        return true;
+      })
+    : standings;
   const ord = (n) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`);
 
   return `
@@ -557,7 +568,7 @@ export function renderElmsTimingTower(standings = [], activeClass = 'LMP2', maxR
         <span>POS • # • ÉCURIE • PTS</span>
       </div>
       <div class="divide-y divide-[#1B2B65]/80">
-        ${standings.map((d) => `
+        ${visibleStandings.map((d) => `
           <div onclick='openCrewFromCard(${JSON.stringify({ ...d, seriesId: 'elms', seriesName: `ELMS ${active.label}` }).replace(/'/g, "&#39;")})'
                class="m3-touch cursor-pointer px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-white/10">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -585,7 +596,7 @@ export function renderElmsTimingTower(standings = [], activeClass = 'LMP2', maxR
   `;
 }
 
-export function renderGtwcTimingTower(standings = [], activeClass = 'Pro') {
+export function renderGtwcTimingTower(standings = [], activeClass = 'Pro', tableKey = null) {
   const plateStyle = (cls) => {
     const c = String(cls || '').toUpperCase();
     if (c === 'PRO') return 'bg-white text-slate-950 border border-slate-300';
@@ -593,6 +604,13 @@ export function renderGtwcTimingTower(standings = [], activeClass = 'Pro') {
     if (c === 'SILVER') return 'bg-slate-300 text-slate-950';
     return 'bg-amber-800 text-white';
   };
+  const gtwcCats = [
+    { id: 'Pro', cls: 'bg-white text-slate-950' },
+    { id: 'Gold', cls: 'bg-amber-400 text-slate-950' },
+    { id: 'Silver', cls: 'bg-slate-300 text-slate-950' },
+    { id: 'Bronze', cls: 'bg-amber-800 text-white' },
+  ];
+  const curCls = activeClass || 'Pro';
   return `
     <div class="rounded-3xl bg-zinc-900 border border-zinc-700 overflow-hidden text-white shadow-xl">
       <div class="grid grid-cols-3">
@@ -601,12 +619,18 @@ export function renderGtwcTimingTower(standings = [], activeClass = 'Pro') {
           <span class="font-black uppercase text-xs tracking-wider">GT World Challenge</span>
         </div>
         <div class="bg-white text-slate-950 px-4 py-2.5 flex items-center justify-center font-black uppercase text-xs">
-          SRO • ${escapeHtml(activeClass)}
+          SRO • ${escapeHtml(curCls)}
         </div>
       </div>
-      <div class="bg-black px-4 py-1.5 flex items-center justify-between text-[10px] font-black uppercase text-zinc-300 border-y border-zinc-800">
-        <span>Catégorie : ${escapeHtml(activeClass)}</span>
-        <span>POS • CONSTRUCTEUR • ÉQUIPAGE • # • PTS</span>
+      <div class="bg-black px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[10px] font-black uppercase text-zinc-300 border-y border-zinc-800">
+        <div class="flex flex-wrap items-center gap-1.5">
+          ${gtwcCats.map((c) => `
+            <button onclick="${tableKey ? `setTableClass('${tableKey}', '${c.id}')` : `setGtwcClass('${c.id}')`}" class="px-2.5 py-0.5 rounded text-[10px] font-black uppercase transition ${
+              curCls === c.id ? `${c.cls} shadow` : 'bg-zinc-900 text-zinc-400 border border-zinc-700 hover:text-white'
+            }">${c.id}</button>
+          `).join('')}
+        </div>
+        <span class="hidden sm:inline">POS • CONSTRUCTEUR • ÉQUIPAGE • # • PTS</span>
       </div>
       <div class="divide-y divide-zinc-800">
         ${standings.map((d) => `
@@ -987,20 +1011,37 @@ function renderSeriesStartingGrid(series, gridRows, season, maxRound, gridOpts =
         <button onclick="setTableClass('${gridOpts.tableKey}', 'LMGT3')" class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase transition ${isLmgt3 ? 'bg-[#009B3A] text-white shadow' : 'bg-[#0C1438] text-blue-200/70 border border-[#1B2B65]'}">LMGT3</button>
       </div>
     `;
+  } else if (series === 'elms' && gridOpts.tableKey) {
+    const elmsGridCats = [
+      { id: 'LMP2 + PRO/AM', label: 'LMP2 + PRO/AM', bg: '#0055A5' },
+      { id: 'LMP3', label: 'LMP3', bg: '#6A0DAD' },
+      { id: 'LMGT3', label: 'GT3', bg: '#009B3A' },
+    ];
+    headerRight = `
+      <div class="flex flex-wrap items-center gap-1.5">
+        ${elmsGridCats.map((c) => `
+          <button onclick="setTableClass('${gridOpts.tableKey}', '${c.id}')" class="px-2 py-1 text-[10px] font-black italic uppercase -skew-x-12 transition ${
+            (activeCls || 'LMP2 + PRO/AM') === c.id ? 'text-white shadow' : 'bg-[#0C1438] text-blue-200/70 border border-[#1B2B65]'
+          }" style="${(activeCls || 'LMP2 + PRO/AM') === c.id ? `background:${c.bg}` : ''}">
+            <span class="inline-block skew-x-12">${c.label}</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
   } else if (series === 'alms' && gridOpts.tableKey) {
     const almsGridCats = [
-      { id: 'ALL', label: 'Toutes', bg: '#E30613' },
       { id: 'Hypercar', label: 'Hypercar', bg: '#E30613' },
       { id: 'LMP2', label: 'LMP2', bg: '#00A3E0' },
       { id: 'LMP3', label: 'LMP3', bg: '#6A0DAD' },
       { id: 'GT', label: 'GT', bg: '#009B3A' },
     ];
+    const curAlmsGrid = activeCls && activeCls !== 'ALL' ? activeCls : 'Hypercar';
     headerRight = `
       <div class="flex flex-wrap items-center gap-1.5">
         ${almsGridCats.map((c) => `
           <button onclick="setTableClass('${gridOpts.tableKey}', '${c.id}')" class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase transition ${
-            (activeCls || 'ALL') === c.id ? 'text-white shadow' : 'bg-[#0C1438] text-blue-200/70 border border-[#1B2B65]'
-          }" style="${(activeCls || 'ALL') === c.id ? `background:${c.bg}` : ''}">${c.label}</button>
+            curAlmsGrid === c.id ? 'text-white shadow' : 'bg-[#0C1438] text-blue-200/70 border border-[#1B2B65]'
+          }" style="${curAlmsGrid === c.id ? `background:${c.bg}` : ''}">${c.label}</button>
         `).join('')}
       </div>
     `;
@@ -1216,13 +1257,13 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
   }
 
   const tFilters = state.tableClassFilters || {};
-  const isPerTable = series === 'wec' || series === 'elms' || series === 'alms';
-  const defaultCls = series === 'wec' ? 'Hypercar' : series === 'elms' ? 'LMP2' : series === 'alms' ? 'ALL' : state.pastRoundClass;
+  const isPerTable = series === 'wec' || series === 'elms' || series === 'alms' || series === 'gtwc';
+  const defaultCls = series === 'wec' ? 'Hypercar' : series === 'elms' ? 'LMP2' : series === 'alms' ? 'Hypercar' : series === 'gtwc' ? 'Pro' : state.pastRoundClass;
 
   const gridCls = series === 'gtwc'
     ? 'ALL'
     : series === 'elms'
-      ? 'LMP2 + PRO/AM'
+      ? (tFilters['elms:grid'] || 'LMP2 + PRO/AM')
       : isPerTable
         ? (tFilters[`${series}:grid`] || defaultCls)
         : state.pastRoundClass;
@@ -1239,7 +1280,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
   const driversDetail = driversCls === arrivalCls ? gen : (getSeriesRoundDetail(series, season, ev, driversCls) || gen);
   const consDetail = consCls === arrivalCls ? gen : (getSeriesRoundDetail(series, season, ev, consCls) || gen);
 
-  const activeCls = series === 'alms' ? (arrivalCls || 'ALL') : (gen.activeClass || '');
+  const activeCls = series === 'alms' ? (arrivalCls && arrivalCls !== 'ALL' ? arrivalCls : 'Hypercar') : (gen.activeClass || '');
   const matchesSeriesClass = (rowCls, targetCls) => {
     const rc = String(rowCls || '').trim().toLowerCase();
     const tc = String(targetCls || '').trim().toLowerCase();
@@ -1250,8 +1291,8 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
       if (tc === 'lmgt3') return rc.includes('gt3') || rc.includes('gte') || rc.includes('gt');
     }
     if (series === 'elms') {
-      if (tc === 'lmp2') return rc.includes('lmp2') && !rc.includes('pro');
-      if (tc.includes('pro')) return rc.includes('lmp2') && rc.includes('pro');
+      if (tc === 'lmp2') return rc.includes('lmp2') && !rc.includes('pro') && !rc.includes('am');
+      if (tc.includes('pro')) return rc.includes('lmp2') && (rc.includes('pro') || rc.includes('am'));
       if (tc === 'lmp3') return rc.includes('lmp3');
       if (tc === 'lmgt3') return rc.includes('gt3') || rc.includes('gt');
     }
@@ -1304,9 +1345,9 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
   const arrivalRows = (effectiveResults.length > 0 ? effectiveResults : gen.results).map((r) => ({ ...r, seriesId: series, season, maxRound: Number(ev.rd || 1) }));
   if (series === 'wec') arrivalHtml = renderWecTimingTower(arrivalRows, (activeCls || 'hypercar').toLowerCase(), false, ev.rd, 'wec:arrival');
   else if (series === 'formulae') arrivalHtml = renderFormulaEStandings(arrivalRows, ev.rd);
-  else if (series === 'alms') arrivalHtml = renderAlmsTimingTower(arrivalRows, ev.rd, activeCls || 'ALL', 'alms:arrival');
+  else if (series === 'alms') arrivalHtml = renderAlmsTimingTower(arrivalRows, ev.rd, activeCls && activeCls !== 'ALL' ? activeCls : 'Hypercar', 'alms:arrival');
   else if (series === 'elms') arrivalHtml = renderElmsTimingTower(arrivalRows, activeCls || 'LMP2', ev.rd, 'elms:arrival');
-  else if (series === 'gtwc') arrivalHtml = renderGtwcTimingTower(arrivalRows, activeCls || 'Pro');
+  else if (series === 'gtwc') arrivalHtml = renderGtwcTimingTower(arrivalRows, activeCls || 'Pro', 'gtwc:arrival');
   else if (series === 'imsa') arrivalHtml = renderImsaTimingTower(arrivalRows, activeCls || 'ALL');
   else if (series === 'motogp') arrivalHtml = renderMotoGpStandings(arrivalRows, season, ev.rd);
   else if (series === 'nascar') arrivalHtml = renderNascarStandings(arrivalRows, season, ev.rd);
@@ -1348,11 +1389,9 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
   }
 
   const isCrewSeries = ['wec', 'imsa', 'elms', 'alms', 'gtwc'].includes(series);
-  const gridOptions = series === 'elms'
-    ? { activeClass: 'LMP2 + PRO/AM' }
-    : isPerTable
-      ? { activeClass: series === 'alms' ? (gridCls || 'ALL') : (gridDetail.activeClass || gridCls), tableKey: `${series}:grid` }
-      : { activeClass: gridDetail.activeClass || '' };
+  const gridOptions = isPerTable
+    ? { activeClass: series === 'alms' ? (gridCls && gridCls !== 'ALL' ? gridCls : 'Hypercar') : (gridDetail.activeClass || gridCls), tableKey: `${series}:grid` }
+    : { activeClass: gridDetail.activeClass || '' };
 
   const renderWecTableSelector = (tableKey, curCls) => {
     const isLm = String(curCls).toLowerCase() === 'lmgt3';
@@ -1385,24 +1424,24 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
 
   const renderAlmsTableSelector = (tableKey, curCls) => {
     const almsCats = [
-      { id: 'ALL', label: 'Toutes', bg: '#E30613' },
       { id: 'Hypercar', label: 'Hypercar', bg: '#E30613' },
       { id: 'LMP2', label: 'LMP2', bg: '#00A3E0' },
       { id: 'LMP3', label: 'LMP3', bg: '#6A0DAD' },
       { id: 'GT', label: 'GT', bg: '#009B3A' },
     ];
+    const activeC = curCls && curCls !== 'ALL' ? curCls : 'Hypercar';
     return `
       <div class="flex flex-wrap items-center gap-1">
         ${almsCats.map((c) => `
           <button onclick="setTableClass('${tableKey}', '${c.id}')" class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase transition ${
-            (curCls || 'ALL') === c.id ? 'text-white shadow' : 'bg-[#0C1438] text-blue-200/70 border border-[#1B2B65]'
-          }" style="${(curCls || 'ALL') === c.id ? `background:${c.bg}` : ''}">${c.label}</button>
+            activeC === c.id ? 'text-white shadow' : 'bg-[#0C1438] text-blue-200/70 border border-[#1B2B65]'
+          }" style="${activeC === c.id ? `background:${c.bg}` : ''}">${c.label}</button>
         `).join('')}
       </div>
     `;
   };
 
-  const drvActiveCls = series === 'alms' ? (driversCls || 'ALL') : (driversDetail.activeClass || activeCls || series.toUpperCase());
+  const drvActiveCls = series === 'alms' ? (driversCls && driversCls !== 'ALL' ? driversCls : 'Hypercar') : (driversDetail.activeClass || activeCls || series.toUpperCase());
   const consActiveCls = consDetail.activeClass || activeCls || series.toUpperCase();
   const drvHeaderRight = series === 'wec'
     ? renderWecTableSelector('wec:drivers', drvActiveCls)
@@ -1426,6 +1465,24 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
   };
 
   let bottomTablesHtml = '';
+  const renderGtwcTableSelector = (tableKey, curCls) => {
+    const gtwcCats = [
+      { id: 'Pro', cls: 'bg-white text-slate-950' },
+      { id: 'Gold', cls: 'bg-amber-400 text-slate-950' },
+      { id: 'Silver', cls: 'bg-slate-300 text-slate-950' },
+      { id: 'Bronze', cls: 'bg-amber-800 text-white' },
+    ];
+    return `
+      <div class="flex flex-wrap items-center gap-1">
+        ${gtwcCats.map((c) => `
+          <button onclick="setTableClass('${tableKey}', '${c.id}')" class="px-2 py-0.5 rounded text-[10px] font-black uppercase transition ${
+            curCls === c.id ? `${c.cls} shadow` : 'bg-zinc-900 text-zinc-400 border border-zinc-700 hover:text-white'
+          }">${c.id}</button>
+        `).join('')}
+      </div>
+    `;
+  };
+
   if (series === 'gtwc') {
     bottomTablesHtml = `
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -1439,9 +1496,9 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
               SRO • ${escapeHtml(drvActiveCls)}
             </div>
           </div>
-          <div class="bg-black px-4 py-1.5 flex items-center justify-between text-[10px] font-black uppercase text-zinc-300 border-y border-zinc-800">
-            <span>Catégorie : ${escapeHtml(drvActiveCls)}</span>
-            <span>POS • ÉQUIPAGE • # • PTS</span>
+          <div class="bg-black px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] font-black uppercase text-zinc-300 border-y border-zinc-800">
+            ${renderGtwcTableSelector('gtwc:drivers', drvActiveCls)}
+            <span class="hidden sm:inline">POS • ÉQUIPAGE • # • PTS</span>
           </div>
           <div class="divide-y divide-zinc-800">
             ${driversDetail.driverStandings.map((d) => `
@@ -1474,9 +1531,9 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
               SRO • ${escapeHtml(consActiveCls)}
             </div>
           </div>
-          <div class="bg-black px-4 py-1.5 flex items-center justify-between text-[10px] font-black uppercase text-zinc-300 border-y border-zinc-800">
-            <span>Catégorie : ${escapeHtml(consActiveCls)}</span>
-            <span>POS • MARQUE • PTS</span>
+          <div class="bg-black px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] font-black uppercase text-zinc-300 border-y border-zinc-800">
+            ${renderGtwcTableSelector('gtwc:cons', consActiveCls)}
+            <span class="hidden sm:inline">POS • MARQUE • PTS</span>
           </div>
           <div class="divide-y divide-zinc-800">
             ${consDetail.constructorStandings.map((c) => `
