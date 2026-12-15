@@ -135,6 +135,7 @@ export const state = {
   imsaClassFilter: 'ALL',
   almsClassFilter: 'ALL',
   pastRoundClass: '',
+  tableClassFilters: {},
   gtwcClassFilter: 'Pro',
   motoLive: null,
   feLive: null,

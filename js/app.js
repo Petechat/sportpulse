@@ -182,6 +182,7 @@ Object.assign(window, {
   setWecClass: (c) => { state.wecClassFilter = c; renderAutoHub(); },
   setImsaClass: (c) => { state.imsaClassFilter = c; renderAutoHub(); },
   setPastRoundClass: (c) => { state.pastRoundClass = c; renderAutoHub(); },
+  setTableClass: (key, val) => { if (!state.tableClassFilters) state.tableClassFilters = {}; state.tableClassFilters[key] = val; renderAutoHub(); },
   setImsaClass: (c) => { state.imsaClassFilter = c; renderAutoHub(); },
   setElmsClass: (c) => { state.elmsClassFilter = c; renderAutoHub(); },
   setAlmsClass: (c) => { state.almsClassFilter = c; renderAutoHub(); },

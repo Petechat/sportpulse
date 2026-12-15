@@ -105,6 +105,9 @@ function getSeriesRoster(series, classFilter = '') {
   }
   if (series === 'elms') {
     const all = ELMS_2026_DATA.standings;
+    if (classFilter === 'LMP2 + PRO/AM') {
+      return all.filter((d) => d.cls === 'LMP2' || d.cls === 'LMP2 PRO/AM');
+    }
     return classFilter ? all.filter((d) => d.cls === classFilter) : all;
   }
   if (series === 'alms') {
@@ -113,7 +116,8 @@ function getSeriesRoster(series, classFilter = '') {
   }
   if (series === 'gtwc') {
     const all = GTWC_2026_DATA.standings;
-    return classFilter ? all.filter((d) => d.cls === classFilter) : all;
+    if (!classFilter || classFilter === 'ALL') return all;
+    return all.filter((d) => d.cls === classFilter);
   }
   if (series === 'formulae') return EXTRA_SERIES_DRIVERS.formulae;
   if (series === 'motogp') return EXTRA_SERIES_DRIVERS.motogp;
@@ -241,7 +245,10 @@ function buildSeriesTimeline(series, ev, results, grid) {
 
 export function getSeriesRoundDetail(series, season = '2026', ev = {}, classFilter = '') {
   const classes = getSeriesClasses(series);
-  const activeClass = classFilter && classes.includes(classFilter) ? classFilter : (classes[0] || '');
+  const isSpecialMix = (series === 'elms' && classFilter === 'LMP2 + PRO/AM') || (series === 'gtwc' && classFilter === 'ALL');
+  const activeClass = isSpecialMix
+    ? classFilter
+    : (classFilter && classes.includes(classFilter) ? classFilter : (classes[0] || ''));
   const roster = getSeriesRoster(series, activeClass);
   if (roster.length === 0) return null;
 
