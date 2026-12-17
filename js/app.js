@@ -176,7 +176,8 @@ Object.assign(window, {
     document.getElementById('detail-pane')?.classList.remove('flex');
     document.getElementById('master-pane')?.classList.remove('hidden');
   },
-  setAutoSeries: (s) => { state.autoSeries = s; state.autoSelectedRound = null; state.autoSubTab = isSeriesSessionActive(s) ? 'live' : 'calendar'; renderAutoHub(); Promise.allSettled([loadAutoHubData(false), ensureF1DriversAndSeason(false)]).then(renderAutoHub); },
+  setAutoSeries: (s) => { state.autoShowGrid = false; state.autoSeries = s; state.autoSelectedRound = null; state.autoSubTab = isSeriesSessionActive(s) ? 'live' : 'calendar'; renderAutoHub(); Promise.allSettled([loadAutoHubData(false), ensureF1DriversAndSeason(false)]).then(renderAutoHub); },
+  showAutoGrid: () => { state.autoShowGrid = true; state.autoSelectedRound = null; renderAutoHub(); },
   setAutoSeason: (yr) => { state.autoSeason = yr; renderAutoHub(); ensureF1DriversAndSeason(true).then(renderAutoHub); },
   setAutoSubTab: (t) => { state.autoSubTab = t; renderAutoHub(); },
   setWecClass: (c) => { state.wecClassFilter = c; renderAutoHub(); },
@@ -191,6 +192,7 @@ Object.assign(window, {
   openCircuitModal,
   openCalendarRaceDetail: (ev) => {
     if (ev && ev.isPast && ev.seriesId) {
+      state.autoShowGrid = false;
       state.autoSeries = ev.seriesId;
       state.autoSeason = (ev.date || '2026').slice(0, 4) || '2026';
       setView('autohub');

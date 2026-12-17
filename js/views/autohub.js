@@ -492,12 +492,50 @@ function renderConstructorsStandingsTab(series, yr) {
   `;
 }
 
+function renderAutoGridHome() {
+  const gridOrder = ['f1', 'wec', 'imsa', 'gtwc', 'elms', 'alms', 'nascar', 'motogp', 'formulae'];
+  return `
+    <div class="max-w-5xl mx-auto space-y-8">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black">Sports Mécaniques</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Habillages TV officiels • Synchro F1 &amp; tracés réels</p>
+        </div>
+        <button onclick="refreshAutoHub()" class="m3-touch px-4 py-2 rounded-full bg-m3-surfaceLight dark:bg-[#171E2B] border border-m3-outlineLight dark:border-[#2E3B52] text-xs font-bold flex items-center gap-1.5 hover:brightness-110 transition">
+          <span class="material-symbols-outlined text-[16px]">refresh</span>Actualiser
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 max-w-4xl mx-auto pt-2 pb-6">
+        ${gridOrder.map((id) => {
+          const b = SERIES_BRANDING[id];
+          return `
+            <button onclick="setAutoSeries('${id}')" title="${escapeHtml(b.label)}" aria-label="${escapeHtml(b.label)}"
+                    class="group m3-touch relative h-40 rounded-[28px] p-6 flex items-center justify-center text-white overflow-hidden transition-all duration-200 hover:scale-[1.03] active:scale-[0.98]"
+                    style="background: linear-gradient(142deg, #171E2B 0%, #1B2333 34%, rgba(255,255,255,0.13) 48%, #151C28 62%, #0F141E 100%); border: 1px solid rgba(255,255,255,0.14); box-shadow: 12px 17px 24px -3px rgba(0,0,0,0.42), 0 4px 8px rgba(0,0,0,0.55);">
+              <span class="pointer-events-none absolute inset-0 rounded-[28px] opacity-0 group-hover:opacity-100 transition-opacity duration-200" style="box-shadow: inset 0 0 0 1px rgba(255,255,255,0.28);"></span>
+              <div class="relative z-10 flex items-center justify-center w-full h-full drop-shadow-[4px_4px_3px_rgba(0,0,0,0.85)]">
+                ${renderUnifiedMotorsportLogo(id, 'max-h-14 max-w-[82%] w-auto')}
+              </div>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
 export function renderAutoHub() {
   const container = document.getElementById('view-autohub');
   if (!container) return;
 
+  if (state.autoShowGrid && !state.autoSelectedRound) {
+    container.innerHTML = renderAutoGridHome();
+    return;
+  }
+
   const yr = state.autoSeason || '2026';
-  const seriesOrder = ['f1', 'wec', 'imsa', 'elms', 'alms', 'gtwc', 'motogp', 'formulae', 'nascar'];
+  const seriesOrder = ['f1', 'wec', 'imsa', 'gtwc', 'elms', 'alms', 'nascar', 'motogp', 'formulae'];
   const activeBrand = SERIES_BRANDING[state.autoSeries] || SERIES_BRANDING.f1;
   const sessionActive = isSeriesSessionActive(state.autoSeries);
 
@@ -563,9 +601,14 @@ export function renderAutoHub() {
   container.innerHTML = `
     <div class="max-w-6xl mx-auto space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="text-xl font-black">Sports Mécaniques</h1>
-          <p class="text-xs text-slate-500">Habillages TV officiels • Synchro F1 Calendar (horaires locaux) &amp; tracés réels</p>
+        <div class="flex items-center gap-3">
+          <button onclick="showAutoGrid()" class="m3-touch inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-m3-surfaceHighLight dark:bg-m3-surfaceHighDark text-xs font-black hover:bg-blue-600 hover:text-white transition">
+            <span class="material-symbols-outlined text-[16px]">grid_view</span>Toutes les compétitions
+          </button>
+          <div>
+            <h1 class="text-xl font-black">Sports Mécaniques</h1>
+            <p class="text-xs text-slate-500">Habillages TV officiels • Synchro F1 Calendar (horaires locaux) &amp; tracés réels</p>
+          </div>
         </div>
         <div class="flex items-center gap-2">
           <div class="inline-flex rounded-full bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark p-1">
