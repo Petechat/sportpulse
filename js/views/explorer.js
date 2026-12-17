@@ -1,6 +1,6 @@
 import { SPORT_LIST, getService, getLeagueMeta } from '../core/config.js';
 import { state } from '../core/state.js';
-import { countryToFlag, escapeHtml, escapeJsStr, isoToEspnDate } from '../core/utils.js';
+import { countryToFlag, escapeHtml, escapeJsStr, isoToEspnDate } from '../core/utils.js?v=36';
 import { apiSportsFetch, parseFootballFixture, parseGenericApiGame, parseF1ApiRace } from '../providers/api-sports.js';
 import { fetchEspnScoreboard } from '../providers/espn.js';
 import { fetchOpenLigaMatches } from '../providers/openligadb.js';

@@ -1,6 +1,6 @@
 import { getCache, setCache } from '../core/cache.js';
 import { state } from '../core/state.js';
-import { formatTimeLocal, normalizeText } from '../core/utils.js';
+import { formatTimeLocal, normalizeText } from '../core/utils.js?v=36';
 import { getConstructorMeta } from './entities.js';
 
 const OPENWEC_SERIES_MAP = {

@@ -1,6 +1,6 @@
 import { getCache, setCache } from '../core/cache.js';
 import { state } from '../core/state.js';
-import { formatTimeLocal } from '../core/utils.js';
+import { formatTimeLocal } from '../core/utils.js?v=36';
 
 const TSDB_BASE = 'https://www.thesportsdb.com/api/v1/json/123';
 const PDC_LEAGUE_ID = '4554';

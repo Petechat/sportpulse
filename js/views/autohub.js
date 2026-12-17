@@ -1,10 +1,10 @@
 import { state, TODAY_ISO } from '../core/state.js';
-import { countryToFlag, escapeHtml, escapeJsStr, formatDateFr } from '../core/utils.js';
+import { countryToFlag, escapeHtml, escapeJsStr, formatDateFr } from '../core/utils.js?v=36';
 import { findCircuitInfo, hydrateCircuitSvg } from '../providers/circuits.js';
 import { renderUnifiedMotorsportLogo } from '../core/motorsport-logos.js';
 import { getConstructorMeta } from '../providers/entities.js';
 import { fetchF1RoundDetail } from '../providers/f1-history.js';
-import { fetchOpenWecRoundDetail } from '../providers/openwec.js';
+import { fetchOpenWecRoundDetail } from '../providers/openwec.js?v=36';
 import { NASCAR_2026_DATA } from '../providers/motorsport-history.js';
 import {
   ALMS_2026_DATA,
@@ -35,7 +35,7 @@ import {
   renderNascarStandings,
   renderPastRoundDetailView,
   renderWecTimingTower,
-} from './motorsport-tv.js';
+} from './motorsport-tv.js?v=36';
 
 const SERIES_BRANDING = {
   f1: {
@@ -123,16 +123,22 @@ function renderVerticalCalendarList(cal, series, yr, accentColor) {
         const isPast = Boolean(c.isoDate && c.isoDate < TODAY_ISO);
         const isToday = Boolean(c.isoDate && c.isoDate === TODAY_ISO);
         const rd = c.rd || idx + 1;
-        const roundPayload = JSON.stringify({ series, season: yr, ev: { ...c, rd } }).replace(/'/g, '&#39;');
-        const circuitPayload = JSON.stringify({
-          title: c.name,
-          venue: c.circuit || '',
-          leagueName: SERIES_BRANDING[series]?.label || series.toUpperCase(),
-          seriesId: series,
-          classes: c.classes || '',
-          round: `Manche ${rd}`,
-          date: c.isoDate || '',
-        }).replace(/'/g, '&#39;');
+        if (!window.__spCalItems) window.__spCalItems = [];
+        if (idx === 0) window.__spCalItems = [];
+        const calItemIdx = window.__spCalItems.length;
+        window.__spCalItems.push({
+          isPast,
+          roundCtx: { series, season: yr, ev: { ...c, rd } },
+          circuitEv: {
+            title: c.name,
+            venue: c.circuit || '',
+            leagueName: SERIES_BRANDING[series]?.label || series.toUpperCase(),
+            seriesId: series,
+            classes: c.classes || '',
+            round: `Manche ${rd}`,
+            date: c.isoDate || '',
+          },
+        });
 
         const sessionsPreview = Array.isArray(c.sessions) && c.sessions.length > 0 ? `
           <div class="flex flex-wrap gap-1.5 mt-2">
@@ -155,7 +161,7 @@ function renderVerticalCalendarList(cal, series, yr, accentColor) {
           </div>
         ` : '';
         return `
-          <div onclick='${isPast ? `openRoundDetail(${roundPayload})` : `openCircuitFromCard(${circuitPayload})`}'
+          <div onclick="openCalItem(${calItemIdx})" 
                class="m3-touch cursor-pointer p-3 sm:p-4 rounded-2xl ${tvTheme.card} border ${
                  isToday ? 'ring-2 ring-red-500' : c.highlight ? 'ring-1 ring-amber-400/70' : ''
                } hover:brightness-110 transition flex items-center justify-between gap-2.5 sm:gap-3 shadow-md" style="border-left:4px solid ${tvTheme.accent}">
@@ -669,6 +675,13 @@ export function renderAutoHub() {
     const cInfo = findCircuitInfo(ev.circuit || ev.venue || '', ev.name || '');
     hydrateCircuitSvg('past-circuit-svg', cInfo, 'past-circuit-badge');
   }
+}
+
+export function openCalItem(idx) {
+  const item = window.__spCalItems?.[idx];
+  if (!item) return;
+  if (item.isPast) openRoundDetail(item.roundCtx);
+  else window.openCircuitFromCard?.(item.circuitEv);
 }
 
 export async function openRoundDetail(ctx) {

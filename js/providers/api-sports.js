@@ -1,7 +1,7 @@
 import { getService } from '../core/config.js';
 import { getCache, setCache } from '../core/cache.js';
 import { state } from '../core/state.js';
-import { formatTimeLocal } from '../core/utils.js';
+import { formatTimeLocal } from '../core/utils.js?v=36';
 
 export async function apiSportsFetch(sportId, endpoint, ttlMs = 600000, force = false) {
   const apiKey = (state.apiConfig.apiSportsKey || '').trim();

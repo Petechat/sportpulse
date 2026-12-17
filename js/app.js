@@ -1,22 +1,22 @@
 import { getService } from './core/config.js';
 import { state, STORAGE_KEYS, TODAY_ISO, saveFavorites, toIsoDate } from './core/state.js';
-import { showToast } from './core/utils.js';
+import { showToast } from './core/utils.js?v=36';
 import { checkApiSportsStatus } from './providers/api-sports.js';
 import { loadDailyMatches, loadLiveMatches, loadMatchDetails, runTeamSearch } from './providers/aggregator.js';
 import { loadAutoHubData } from './providers/motorsport.js';
 import { ensureF1DriversAndSeason, isSeriesSessionActive } from './providers/motorsport-cal.js';
-import { loadWinterData } from './providers/winter.js';
+import { loadWinterData } from './providers/winter.js?v=36';
 import { loadAllNews, translateArticleEnToFr, translateAllEnglishNews } from './providers/rss.js';
 import { renderNavigation } from './views/nav.js';
 import { renderHub } from './views/hub.js';
 import { renderMasterPane, renderDetailPane } from './views/master-detail.js';
-import { loadExplorerData, renderExplorer } from './views/explorer.js';
-import { renderAutoHub, refreshAutoHub, openRoundDetail, closeRoundDetail } from './views/autohub.js';
-import { renderWinter, refreshWinter } from './views/winter.js';
+import { loadExplorerData, renderExplorer } from './views/explorer.js?v=36';
+import { renderAutoHub, refreshAutoHub, openRoundDetail, closeRoundDetail, openCalItem } from './views/autohub.js?v=36';
+import { renderWinter, refreshWinter } from './views/winter.js?v=36';
 import { loadCalendarMonth, renderCalendar } from './views/calendar.js';
 import { renderNews } from './views/news.js';
 import { renderSettings, saveSettingsForm, clearAppCache } from './views/settings.js';
-import { closeModal, openAthleteModal, openCircuitModal, openCrewModal, openFavModal, openInstallModal, openTeamModal } from './views/modals.js';
+import { closeModal, openAthleteModal, openCircuitModal, openCrewModal, openFavModal, openInstallModal, openTeamModal } from './views/modals.js?v=36';
 
 function renderAll() {
   renderNavigation();
@@ -188,6 +188,7 @@ Object.assign(window, {
   setElmsClass: (c) => { state.elmsClassFilter = c; renderAutoHub(); },
   setAlmsClass: (c) => { state.almsClassFilter = c; renderAutoHub(); },
   openRoundDetail,
+  openCalItem,
   closeRoundDetail,
   openCircuitModal,
   openCalendarRaceDetail: (ev) => {

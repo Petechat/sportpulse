@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sportpulse-hub-v25';
+const CACHE_NAME = 'sportpulse-hub-v36';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const SHELL_ASSETS = [
   './js/providers/openligadb.js',
   './js/providers/us-leagues.js',
   './js/providers/motorsport.js',
+  './js/providers/openwec.js',
   './js/providers/circuits.js',
   './js/providers/entities.js',
   './js/providers/motorsport-cal.js',

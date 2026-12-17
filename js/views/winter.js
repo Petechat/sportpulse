@@ -1,13 +1,13 @@
 import { state, TODAY_ISO } from '../core/state.js';
-import { countryToFlag, escapeHtml, escapeJsStr } from '../core/utils.js';
+import { countryToFlag, escapeHtml, escapeJsStr } from '../core/utils.js?v=36';
 import {
   WINTER_FALLBACK_DATA,
   loadWinterData,
   fetchIbuCompetitions,
   fetchIbuResults,
   fetchIbuCupStandings,
-} from '../providers/winter.js';
-import { openModal } from './modals.js';
+} from '../providers/winter.js?v=36';
+import { openModal } from './modals.js?v=36';
 
 const NAT_FR = {
   SWE: 'Suède', SE: 'Suède',

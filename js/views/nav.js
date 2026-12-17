@@ -1,6 +1,6 @@
 import { getService } from '../core/config.js';
 import { state } from '../core/state.js';
-import { escapeHtml } from '../core/utils.js';
+import { escapeHtml } from '../core/utils.js?v=36';
 import { getLiveEventsList } from '../providers/aggregator.js';
 
 export function updateApiDot() {

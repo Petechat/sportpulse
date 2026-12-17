@@ -1,6 +1,6 @@
 import { getCache, setCache } from '../core/cache.js';
 import { state } from '../core/state.js';
-import { normalizeText, stripHtmlText } from '../core/utils.js';
+import { normalizeText, stripHtmlText } from '../core/utils.js?v=36';
 
 export const RSS_FEEDS = [
   { id: 'lequipe-une',   name: "L'Équipe Une",       publisher: "L'Équipe",         lang: 'fr', url: 'https://dwh.lequipe.fr/api/edito/rss?path=/',                color: '#EF4444', icon: 'newspaper' },

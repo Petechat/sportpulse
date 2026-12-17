@@ -1,5 +1,5 @@
 import { state } from '../core/state.js';
-import { escapeHtml, escapeJsStr, formatRelativeTime } from '../core/utils.js';
+import { escapeHtml, escapeJsStr, formatRelativeTime } from '../core/utils.js?v=36';
 import { getActiveNewsChannels, isEnglishArticle } from '../providers/rss.js';
 
 function getDisplayArticle(art) {

@@ -1,6 +1,6 @@
 import { getCache, setCache } from '../core/cache.js';
 import { state, TODAY_ISO } from '../core/state.js';
-import { formatTimeLocal, normalizeText, translateLabelFr } from '../core/utils.js';
+import { formatTimeLocal, normalizeText, translateLabelFr } from '../core/utils.js?v=36';
 import { NASCAR_2026_DATA } from './motorsport-history.js';
 import {
   ALMS_2026_DATA,

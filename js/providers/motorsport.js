@@ -1,5 +1,5 @@
 import { getCache, setCache } from '../core/cache.js';
-import { loadOpenWecSeriesData } from './openwec.js';
+import { loadOpenWecSeriesData } from './openwec.js?v=36';
 import { state, TODAY_ISO } from '../core/state.js';
 
 export const WEC_2026_DATA = {

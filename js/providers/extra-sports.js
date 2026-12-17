@@ -1,6 +1,6 @@
 import { getCache, setCache } from '../core/cache.js';
 import { state } from '../core/state.js';
-import { formatTimeLocal } from '../core/utils.js';
+import { formatTimeLocal } from '../core/utils.js?v=36';
 
 export async function fetchOpenDotaProMatches(dateIso) {
   const cacheId = `opendota:pro:${dateIso}`;

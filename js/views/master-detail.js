@@ -1,6 +1,6 @@
 import { SPORT_LIST, getService, getLeagueKey } from '../core/config.js';
 import { state } from '../core/state.js';
-import { escapeHtml, escapeJsStr, formatDateFr, normalizeText, renderTeamLogo, translateEventTextFr, translateLabelFr } from '../core/utils.js';
+import { escapeHtml, escapeJsStr, formatDateFr, normalizeText, renderTeamLogo, translateEventTextFr, translateLabelFr } from '../core/utils.js?v=36';
 import { getLiveEventsList } from '../providers/aggregator.js';
 import { findCircuitInfo, hydrateCircuitSvg } from '../providers/circuits.js';
 import { isEventFavorite } from './hub.js';
