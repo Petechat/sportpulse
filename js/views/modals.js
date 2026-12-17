@@ -1,6 +1,6 @@
 import { SPORT_LIST, getLeagueKey, getService } from '../core/config.js';
 import { state } from '../core/state.js';
-import { countryToFlag, escapeHtml, escapeJsStr, translateLabelFr } from '../core/utils.js?v=36';
+import { countryToFlagHtml, escapeHtml, escapeJsStr, translateLabelFr } from '../core/utils.js?v=37';
 import { fetchF1DriverSeasonHistory } from '../providers/f1-history.js';
 import { getSeriesDriverOrCrewHistory } from '../providers/motorsport-history.js';
 import { loadRealCircuitTrack, resolveCircuitInfo } from '../providers/circuits.js';
@@ -234,7 +234,7 @@ export function openTeamModal(teamName, sportId = 'football', leagueId = null, e
     const bodyEl = document.getElementById(boxId);
     if (!bodyEl || !prof) return;
     if (metaEl) {
-      const parts = [prof.stadium, prof.country ? countryToFlag(prof.country) : '', prof.founded ? `Fondé en ${prof.founded}` : ''].filter(Boolean);
+      const parts = [prof.stadium, prof.country ? countryToFlagHtml(prof.country, 'w-5 h-3.5') : '', prof.founded ? `Fondé en ${prof.founded}` : ''].filter(Boolean);
       metaEl.textContent = parts.join(' • ') || svc.name;
     }
     const rosterHtml = prof.roster.length === 0
@@ -281,7 +281,7 @@ export function openAthleteModal(name, subInfo = '', ctx = null) {
           <div>
             <span class="text-[10px] font-black uppercase text-blue-500">Fiche Athlète / Pilote</span>
             <h3 class="font-black text-lg leading-tight">${escapeHtml(name)}</h3>
-            <p class="text-xs text-slate-500">${escapeHtml(f1Meta?.team_name || subInfo || '')}</p>
+            <p class="text-xs text-slate-500 flex items-center gap-1.5 flex-wrap">${f1Meta?.country_code ? countryToFlagHtml(f1Meta.country_code, 'w-4 h-3') : ''}<span>${escapeHtml(f1Meta?.team_name || subInfo || '')}</span></p>
           </div>
         </div>
         <button onclick="closeModal()" class="w-8 h-8 rounded-full hover:bg-slate-500/20 flex items-center justify-center shrink-0"><span class="material-symbols-outlined">close</span></button>
@@ -323,7 +323,7 @@ export function openAthleteModal(name, subInfo = '', ctx = null) {
     }
     body.innerHTML = `
       <div class="flex flex-wrap gap-2">
-        ${info.nationality ? `<span class="px-2.5 py-1 rounded-full bg-m3-bgLight dark:bg-m3-surfaceHighDark font-bold">${escapeHtml(info.nationality)}</span>` : ''}
+        ${info.nationality ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-m3-bgLight dark:bg-m3-surfaceHighDark font-bold">${countryToFlagHtml(info.nationality, 'w-4 h-3')}</span>` : ''}
         ${info.position ? `<span class="px-2.5 py-1 rounded-full bg-m3-bgLight dark:bg-m3-surfaceHighDark font-bold">${escapeHtml(info.position)}</span>` : ''}
         ${info.birthDate ? `<span class="px-2.5 py-1 rounded-full bg-m3-bgLight dark:bg-m3-surfaceHighDark font-bold">Né le ${escapeHtml(info.birthDate)}</span>` : ''}
       </div>

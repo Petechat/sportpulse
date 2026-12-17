@@ -1,10 +1,10 @@
 import { state, TODAY_ISO } from '../core/state.js';
-import { countryToFlag, escapeHtml, escapeJsStr, formatDateFr } from '../core/utils.js?v=36';
+import { countryToFlagHtml, escapeHtml, escapeJsStr, formatDateFr } from '../core/utils.js?v=37';
 import { findCircuitInfo, hydrateCircuitSvg } from '../providers/circuits.js';
 import { renderUnifiedMotorsportLogo } from '../core/motorsport-logos.js';
 import { getConstructorMeta } from '../providers/entities.js';
 import { fetchF1RoundDetail } from '../providers/f1-history.js';
-import { fetchOpenWecRoundDetail } from '../providers/openwec.js?v=36';
+import { fetchOpenWecRoundDetail } from '../providers/openwec.js?v=37';
 import { NASCAR_2026_DATA } from '../providers/motorsport-history.js';
 import {
   ALMS_2026_DATA,
@@ -35,7 +35,7 @@ import {
   renderNascarStandings,
   renderPastRoundDetailView,
   renderWecTimingTower,
-} from './motorsport-tv.js?v=36';
+} from './motorsport-tv.js?v=37';
 
 const SERIES_BRANDING = {
   f1: {
@@ -169,7 +169,7 @@ function renderVerticalCalendarList(cal, series, yr, accentColor) {
               <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl font-black text-sm sm:text-base flex items-center justify-center shrink-0 text-white leading-none tabular-nums" style="background:${accentColor}">${escapeHtml(String(rd))}</span>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                  <p class="font-black text-xs sm:text-sm truncate">${c.flag ? `<span class="mr-1.5" title="${escapeHtml(c.flag)}">${countryToFlag(c.flag)}</span>` : ''}${escapeHtml(c.name)}</p>
+                  <p class="font-black text-xs sm:text-sm truncate">${c.flag ? `<span class="mr-1.5 inline-flex items-center">${countryToFlagHtml(c.flag, 'w-4 h-3')}</span>` : ''}${escapeHtml(c.name)}</p>
                   ${isPast ? `<span class="px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-black uppercase">Terminée</span>` : ''}
                   ${isToday ? `<span class="px-1.5 sm:px-2 py-0.5 rounded-full bg-red-500 text-white text-[9px] font-black uppercase animate-pulse">Aujourd'hui</span>` : ''}
                   ${!isPast && !isToday ? `<span class="px-1.5 sm:px-2 py-0.5 rounded-full ${tvTheme.badge} text-[9px] font-black uppercase">À venir</span>` : ''}

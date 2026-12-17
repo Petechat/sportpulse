@@ -259,48 +259,68 @@ export function translateEventTextFr(str) {
 }
 
 const COUNTRY_ISO2_MAP = {
-  // ISO-3 -> ISO-2 (IBU / FIS / FIA / IOC)
-  AFG:'AF', ALB:'AL', ALG:'DZ', AND:'AD', ARG:'AR', ARM:'AM', AUS:'AU', AUT:'AT', AZE:'AZ',
-  BAH:'BS', BEL:'BE', BHR:'BH', BLR:'BY', BRA:'BR', BUL:'BG', CAN:'CA', CHI:'CL', CHN:'CN',
-  COL:'CO', CRO:'HR', CYP:'CY', CZE:'CZ', DEN:'DK', EGY:'EG', ESP:'ES', EST:'EE', FIN:'FI',
-  FRA:'FR', GBR:'GB', GEO:'GE', GER:'DE', GRE:'GR', HKG:'HK', HUN:'HU', IDN:'ID', IND:'IN',
-  IRL:'IE', ISL:'IS', ISR:'IL', ITA:'IT', JPN:'JP', KAZ:'KZ', KOR:'KR', KSA:'SA', LAT:'LV',
-  LIE:'LI', LTU:'LT', LUX:'LU', MAR:'MA', MAS:'MY', MDA:'MD', MEX:'MX', MNE:'ME', MON:'MC',
-  NED:'NL', NOR:'NO', NZL:'NZ', OMA:'OM', POL:'PL', POR:'PT', QAT:'QA', ROU:'RO', RSA:'ZA',
-  RUS:'RU', SIN:'SG', SLO:'SI', SRB:'RS', SUI:'CH', SVK:'SK', SWE:'SE', THA:'TH', TUR:'TR',
-  UAE:'AE', UKR:'UA', URU:'UY', USA:'US', VEN:'VE',
-  // Noms FR / EN courants -> ISO-2
-  'FRANCE':'FR', 'ALLEMAGNE':'DE', 'GERMANY':'DE', 'AUTRICHE':'AT', 'AUSTRIA':'AT',
-  'SUISSE':'CH', 'SWITZERLAND':'CH', 'ITALIE':'IT', 'ITALY':'IT', 'ESPAGNE':'ES', 'SPAIN':'ES',
-  'PORTUGAL':'PT', 'BELGIQUE':'BE', 'BELGIUM':'BE', 'PAYS-BAS':'NL', 'NETHERLANDS':'NL',
-  'ROYAUME-UNI':'GB', 'ANGLETERRE':'GB', 'UNITED KINGDOM':'GB', 'GREAT BRITAIN':'GB', 'ENGLAND':'GB',
-  'NORVEGE':'NO', 'NORVÈGE':'NO', 'NORWAY':'NO', 'SUEDE':'SE', 'SUÈDE':'SE', 'SWEDEN':'SE',
-  'FINLANDE':'FI', 'FINLAND':'FI', 'DANEMARK':'DK', 'DENMARK':'DK', 'POLOGNE':'PL', 'POLAND':'PL',
-  'TCHEQUIE':'CZ', 'TCHÉQUIE':'CZ', 'REPUBLIQUE TCHEQUE':'CZ', 'CZECHIA':'CZ', 'CZECH REPUBLIC':'CZ',
+  // Codes IOC / IBU / FIA 3 lettres
+  'FRA':'FR', 'NOR':'NO', 'GER':'DE', 'SWE':'SE', 'ITA':'IT', 'AUT':'AT', 'SUI':'CH', 'CZE':'CZ',
+  'UKR':'UA', 'FIN':'FI', 'SLO':'SI', 'POL':'PL', 'USA':'US', 'CAN':'CA', 'BEL':'BE', 'BUL':'BG',
+  'EST':'EE', 'LAT':'LV', 'LTU':'LT', 'ROU':'RO', 'SVK':'SK', 'KAZ':'KZ', 'JPN':'JP', 'CHN':'CN',
+  'KOR':'KR', 'GBR':'GB', 'UK':'GB', 'ESP':'ES', 'POR':'PT', 'NED':'NL', 'DEN':'DK', 'MON':'MC',
+  'AUS':'AU', 'BRA':'BR', 'MEX':'MX', 'ARG':'AR', 'NZL':'NZ', 'THA':'TH', 'INA':'ID', 'MAS':'MY',
+  'SGP':'SG', 'IND':'IN', 'ZAF':'ZA', 'RSA':'ZA', 'UAE':'AE', 'QAT':'QA', 'BHR':'BH', 'KSA':'SA',
+  'AZE':'AZ', 'TUR':'TR', 'GRE':'GR', 'HUN':'HU', 'CRO':'HR', 'SRB':'RS', 'IRL':'IE', 'COL':'CO',
+  'CHI':'CL', 'ISR':'IL', 'RUS':'RU', 'BLR':'BY',
+  // Noms FR / EN
+  'FRANCE':'FR', 'NORVEGE':'NO', 'NORVÈGE':'NO', 'NORWAY':'NO',
+  'ALLEMAGNE':'DE', 'GERMANY':'DE', 'SUEDE':'SE', 'SUÈDE':'SE', 'SWEDEN':'SE',
+  'ITALIE':'IT', 'ITALY':'IT', 'AUTRICHE':'AT', 'AUSTRIA':'AT',
+  'SUISSE':'CH', 'SWITZERLAND':'CH', 'ESPAGNE':'ES', 'SPAIN':'ES',
+  'PORTUGAL':'PT', 'ROYAUME-UNI':'GB', 'ANGLETERRE':'GB', 'GREAT BRITAIN':'GB', 'UNITED KINGDOM':'GB', 'ENGLAND':'GB', 'SCOTLAND':'GB', 'WALES':'GB',
+  'BELGIQUE':'BE', 'BELGIUM':'BE', 'PAYS-BAS':'NL', 'HOLLANDE':'NL', 'NETHERLANDS':'NL', 'THE NETHERLANDS':'NL',
+  'DANEMARK':'DK', 'DENMARK':'DK', 'FINLANDE':'FI', 'FINLAND':'FI',
+  'POLOGNE':'PL', 'POLAND':'PL', 'TCHEQUIE':'CZ', 'TCHÉQUIE':'CZ', 'CZECHIA':'CZ', 'CZECH REPUBLIC':'CZ', 'RÉPUBLIQUE TCHÈQUE':'CZ',
   'SLOVAQUIE':'SK', 'SLOVAKIA':'SK', 'SLOVENIE':'SI', 'SLOVÉNIE':'SI', 'SLOVENIA':'SI',
   'HONGRIE':'HU', 'HUNGARY':'HU', 'ROUMANIE':'RO', 'ROMANIA':'RO', 'BULGARIE':'BG', 'BULGARIA':'BG',
   'ESTONIE':'EE', 'ESTONIA':'EE', 'LETTONIE':'LV', 'LATVIA':'LV', 'LITUANIE':'LT', 'LITHUANIA':'LT',
   'UKRAINE':'UA', 'KAZAKHSTAN':'KZ', 'TURQUIE':'TR', 'TURKEY':'TR', 'GRECE':'GR', 'GRÈCE':'GR', 'GREECE':'GR',
-  'ETATS-UNIS':'US', 'ÉTATS-UNIS':'US', 'UNITED STATES':'US', 'CANADA':'CA', 'MEXIQUE':'MX', 'MEXICO':'MX',
-  'BRESIL':'BR', 'BRÉSIL':'BR', 'BRAZIL':'BR', 'ARGENTINE':'AR', 'ARGENTINA':'AR', 'CHILI':'CL', 'CHILE':'CL',
+  'IRLANDE':'IE', 'IRELAND':'IE', 'CROATIE':'HR', 'CROATIA':'HR', 'SERBIE':'RS', 'SERBIA':'RS',
+  'ETATS-UNIS':'US', 'ÉTATS-UNIS':'US', 'UNITED STATES':'US', 'UNITED STATES OF AMERICA':'US',
+  'CANADA':'CA', 'MEXIQUE':'MX', 'MEXICO':'MX',
+  'BRESIL':'BR', 'BRÉSIL':'BR', 'BRAZIL':'BR', 'ARGENTINE':'AR', 'ARGENTINA':'AR', 'CHILI':'CL', 'CHILE':'CL', 'COLOMBIE':'CO', 'COLOMBIA':'CO',
   'JAPON':'JP', 'JAPAN':'JP', 'CHINE':'CN', 'CHINA':'CN', 'COREE DU SUD':'KR', 'SOUTH KOREA':'KR',
-  'AUSTRALIE':'AU', 'AUSTRALIA':'AU', 'NOUVELLE-ZELANDE':'NZ', 'NEW ZEALAND':'NZ',
+  'AUSTRALIE':'AU', 'AUSTRALIA':'AU', 'NOUVELLE-ZELANDE':'NZ', 'NOUVELLE-ZÉLANDE':'NZ', 'NEW ZEALAND':'NZ',
   'MONACO':'MC', 'QATAR':'QA', 'BAHREIN':'BH', 'BAHREÏN':'BH', 'BAHRAIN':'BH',
-  'ARABIE SAOUDITE':'SA', 'SAUDI ARABIA':'SA', 'EMIRATS ARABES UNIS':'AE', 'UAE':'AE', 'UNITED ARAB EMIRATES':'AE',
+  'ARABIE SAOUDITE':'SA', 'SAUDI ARABIA':'SA', 'EMIRATS ARABES UNIS':'AE', 'ÉMIRATS ARABES UNIS':'AE', 'UNITED ARAB EMIRATES':'AE',
   'SINGAPOUR':'SG', 'SINGAPORE':'SG', 'MALAISIE':'MY', 'MALAYSIA':'MY', 'INDONESIE':'ID', 'INDONÉSIE':'ID', 'INDONESIA':'ID',
   'THAILANDE':'TH', 'THAÏLANDE':'TH', 'THAILAND':'TH', 'AZERBAIDJAN':'AZ', 'AZERBAÏDJAN':'AZ', 'AZERBAIJAN':'AZ',
+  'INDE':'IN', 'INDIA':'IN', 'AFRIQUE DU SUD':'ZA', 'SOUTH AFRICA':'ZA', 'ISRAEL':'IL', 'ISRAËL':'IL',
   'EUROPE':'EU', 'MONDE':'UN', 'WORLD':'UN', 'INTERNATIONAL':'UN',
 };
+
+export function countryToIso2(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const up = s.toUpperCase();
+  if (COUNTRY_ISO2_MAP[up]) return COUNTRY_ISO2_MAP[up];
+  if (/^[A-Z]{2}$/.test(up)) return up === 'UK' ? 'GB' : up;
+  return '';
+}
 
 export function countryToFlag(raw) {
   const s = String(raw || '').trim();
   if (!s) return '';
-  // Déjà un emoji drapeau
   if (/^[\u{1F1E6}-\u{1F1FF}]{2}$/u.test(s)) return s;
-  const up = s.toUpperCase();
-  let iso2 = COUNTRY_ISO2_MAP[up];
-  if (!iso2 && /^[A-Z]{2}$/.test(up)) iso2 = up === 'UK' ? 'GB' : up;
+  const iso2 = countryToIso2(s);
   if (!iso2) return s;
   if (iso2 === 'UN') return '🌐';
   return String.fromCodePoint(...[...iso2].map((ch) => 0x1F1E6 + ch.charCodeAt(0) - 65));
+}
+
+export function countryToFlagHtml(raw, sizeClass = 'w-5 h-3.5') {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const iso2 = countryToIso2(s);
+  if (!iso2) return escapeHtml(s);
+  if (iso2 === 'UN') return '<span title="International">🌐</span>';
+  const code = iso2.toLowerCase();
+  const emoji = String.fromCodePoint(...[...iso2].map((ch) => 0x1F1E6 + ch.charCodeAt(0) - 65));
+  return `<img src="https://flagcdn.com/w40/${code}.png" alt="${iso2}" title="${escapeHtml(s)}" class="inline-block ${sizeClass} object-cover rounded-[2px] align-middle shadow-sm shrink-0" onerror="this.replaceWith(document.createTextNode('${emoji}'))" />`;
 }

@@ -1,5 +1,5 @@
 import { state } from '../core/state.js';
-import { countryToFlag, escapeHtml, escapeJsStr, formatDateFr, translateLabelFr } from '../core/utils.js?v=36';
+import { countryToFlagHtml, escapeHtml, escapeJsStr, formatDateFr, translateLabelFr } from '../core/utils.js?v=37';
 import { findCircuitInfo, hydrateCircuitSvg } from '../providers/circuits.js';
 import { renderUnifiedMotorsportLogo } from '../core/motorsport-logos.js';
 import { findOpenF1DriverMeta, getConstructorMeta, WEC_PACK_ASSETS } from '../providers/entities.js';
@@ -179,7 +179,7 @@ export function renderF1BroadcastLive(f1, yr) {
             <div>
               <div class="flex items-center gap-2">
                 <span class="px-2 py-0.5 rounded bg-[#E10600] text-[10px] font-black uppercase">${escapeHtml(translateLabelFr(sess?.session_name || 'Course'))}</span>
-                <span class="text-sm leading-none" title="${escapeHtml(sess?.country_name || '')}">${countryToFlag(sess?.country_code || sess?.country_name || '')}</span>
+                ${countryToFlagHtml(sess?.country_code || sess?.country_name || '', 'w-5 h-3.5')}
               </div>
               <h3 class="font-black text-base mt-0.5">${escapeHtml(sess?.meeting_name || sess?.circuit_short_name || 'Grand Prix F1')}</h3>
             </div>
@@ -1088,7 +1088,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
           <div class="flex items-center gap-2.5 flex-wrap">
             ${renderUnifiedMotorsportLogo(series, 'h-5 w-auto')}
             <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase ${tvTheme.badge}">Manche ${escapeHtml(ev.rd || '')} • ${escapeHtml(season)}</span>
-            ${ev.flag ? `<span class="text-sm leading-none" title="${escapeHtml(ev.flag)}">${countryToFlag(ev.flag)}</span>` : ''}
+            ${ev.flag ? countryToFlagHtml(ev.flag, 'w-5 h-3.5') : ''}
           </div>
           <h2 class="text-xl font-black">${escapeHtml(ev.name)}</h2>
           <p class="text-xs ${tvTheme.sub}">${escapeHtml(ev.circuit || '')} • ${escapeHtml(ev.isoDate ? formatDateFr(ev.isoDate) : ev.date)}</p>

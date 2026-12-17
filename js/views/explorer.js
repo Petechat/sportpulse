@@ -1,6 +1,6 @@
 import { SPORT_LIST, getService, getLeagueMeta } from '../core/config.js';
 import { state } from '../core/state.js';
-import { countryToFlag, escapeHtml, escapeJsStr, isoToEspnDate } from '../core/utils.js?v=36';
+import { countryToFlagHtml, escapeHtml, escapeJsStr, isoToEspnDate } from '../core/utils.js?v=37';
 import { apiSportsFetch, parseFootballFixture, parseGenericApiGame, parseF1ApiRace } from '../providers/api-sports.js';
 import { fetchEspnScoreboard } from '../providers/espn.js';
 import { fetchOpenLigaMatches } from '../providers/openligadb.js';
@@ -129,7 +129,7 @@ export function renderExplorer() {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 class="text-xl font-black">Compétitions &amp; Classements</h1>
-          <p class="text-xs text-slate-500">${escapeHtml(svc.name)} • ${escapeHtml(lgMeta.name)} <span title="${escapeHtml(lgMeta.country)}">${countryToFlag(lgMeta.country)}</span></p>
+          <p class="text-xs text-slate-500">${escapeHtml(svc.name)} • ${escapeHtml(lgMeta.name)} ${countryToFlagHtml(lgMeta.country, 'w-4 h-3')}</p>
         </div>
         <select onchange="setExplorerSeason(this.value)" class="px-3.5 py-2 rounded-full text-xs font-bold bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark">
           ${['2026', '2026-2027', '2025', '2024'].map((s) => `<option value="${s}" ${state.expSeason === s ? 'selected' : ''}>Saison ${s}</option>`).join('')}
