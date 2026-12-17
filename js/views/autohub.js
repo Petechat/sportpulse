@@ -1,5 +1,5 @@
 import { state, TODAY_ISO } from '../core/state.js';
-import { escapeHtml, escapeJsStr, formatDateFr } from '../core/utils.js';
+import { countryToFlag, escapeHtml, escapeJsStr, formatDateFr } from '../core/utils.js';
 import { findCircuitInfo, hydrateCircuitSvg } from '../providers/circuits.js';
 import { renderUnifiedMotorsportLogo } from '../core/motorsport-logos.js';
 import { getConstructorMeta } from '../providers/entities.js';
@@ -163,7 +163,7 @@ function renderVerticalCalendarList(cal, series, yr, accentColor) {
               <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl font-black text-sm sm:text-base flex items-center justify-center shrink-0 text-white leading-none tabular-nums" style="background:${accentColor}">${escapeHtml(String(rd))}</span>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                  <p class="font-black text-xs sm:text-sm truncate">${escapeHtml(c.name)}</p>
+                  <p class="font-black text-xs sm:text-sm truncate">${c.flag ? `<span class="mr-1.5" title="${escapeHtml(c.flag)}">${countryToFlag(c.flag)}</span>` : ''}${escapeHtml(c.name)}</p>
                   ${isPast ? `<span class="px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-black uppercase">Terminée</span>` : ''}
                   ${isToday ? `<span class="px-1.5 sm:px-2 py-0.5 rounded-full bg-red-500 text-white text-[9px] font-black uppercase animate-pulse">Aujourd'hui</span>` : ''}
                   ${!isPast && !isToday ? `<span class="px-1.5 sm:px-2 py-0.5 rounded-full ${tvTheme.badge} text-[9px] font-black uppercase">À venir</span>` : ''}
@@ -354,7 +354,7 @@ function renderConstructorsStandingsTab(series, yr) {
         <div class="rounded-3xl bg-zinc-900 border border-zinc-700 overflow-hidden text-white shadow-xl">
           <div class="grid grid-cols-3">
             <div class="col-span-2 bg-[#E30613] px-4 py-2.5 flex items-center gap-2.5">
-              ${renderUnifiedMotorsportLogo('gtwc', 'h-5 w-auto')}
+              <span class="inline-flex items-center px-2 py-1 rounded-lg bg-black shrink-0">${renderUnifiedMotorsportLogo('gtwc', 'h-5 w-auto')}</span>
               <span class="font-black uppercase text-xs tracking-wider">Constructeurs GTWC</span>
             </div>
             <div class="bg-white text-slate-950 px-4 py-2.5 flex items-center justify-center font-black uppercase text-xs">
@@ -458,7 +458,6 @@ function renderConstructorsStandingsTab(series, yr) {
       <div class="rounded-3xl ${cTheme.card} border overflow-hidden shadow-xl">
         <div class="px-4 py-3 ${cTheme.header} border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2.5">
-            ${series === 'nascar' ? '<span class="inline-flex h-4 rounded-sm overflow-hidden"><span class="w-1 bg-[#FFD659]"></span><span class="w-1 bg-[#E4002B]"></span><span class="w-1 bg-[#007AC2]"></span></span>' : ''}
             ${renderUnifiedMotorsportLogo(series, 'h-4 w-auto')}
             <span class="font-black text-xs uppercase tracking-wider">Classement Constructeurs</span>
           </div>

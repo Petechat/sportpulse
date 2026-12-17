@@ -1,5 +1,5 @@
 import { state, TODAY_ISO } from '../core/state.js';
-import { escapeHtml, escapeJsStr } from '../core/utils.js';
+import { countryToFlag, escapeHtml, escapeJsStr } from '../core/utils.js';
 import {
   WINTER_FALLBACK_DATA,
   loadWinterData,
@@ -128,7 +128,7 @@ export function openWinterRaceResults(raceId, raceTitle, stageTitle) {
           <div class="p-3 rounded-2xl ${i === 0 ? 'bg-amber-500/10 border-amber-400/50' : 'bg-m3-bgLight dark:bg-m3-surfaceHighDark border-m3-outlineLight dark:border-m3-outlineDark'} border space-y-1">
             <div class="flex items-center justify-between text-xs">
               <span class="font-black">${medals[i]} #${escapeHtml(r.Rank || i + 1)}</span>
-              <span class="px-1.5 py-0.5 rounded bg-slate-500/15 text-[10px] font-extrabold">${escapeHtml(r.Nat || '')}</span>
+              <span class="text-sm leading-none" title="${escapeHtml(r.Nat || '')}">${countryToFlag(r.Nat || '')}</span>
             </div>
             <p class="font-black text-xs truncate">${escapeHtml(r.Name || r.ShortName || 'Athlète')}</p>
             <div class="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
@@ -156,7 +156,7 @@ export function openWinterRaceResults(raceId, raceTitle, stageTitle) {
               <tr class="hover:bg-sky-500/5">
                 <td class="py-2 px-2.5 font-black tabular-nums ${Number(r.Rank) <= 3 ? 'text-amber-500' : 'text-slate-400'}">${escapeHtml(r.Rank || '-')}</td>
                 <td class="py-2 px-2.5 font-bold">${escapeHtml(r.Name || r.ShortName || 'Athlète')}</td>
-                <td class="py-2 px-2 text-center"><span class="px-1.5 py-0.5 rounded bg-slate-500/15 text-[10px] font-bold">${escapeHtml(r.Nat || '')}</span></td>
+                <td class="py-2 px-2 text-center text-sm leading-none" title="${escapeHtml(r.Nat || '')}">${countryToFlag(r.Nat || '')}</td>
                 <td class="py-2 px-2 text-center tabular-nums text-slate-500">${r.Shootings ? `${escapeHtml(r.Shootings)} <span class="font-bold text-slate-700 dark:text-slate-300">(${escapeHtml(r.ShootingTotal ?? '-')})</span>` : '-'}</td>
                 <td class="py-2 px-2.5 text-right font-black tabular-nums text-sky-500">${escapeHtml(r.Behind && r.Behind !== '0.0' ? r.Behind : (r.TotalTime || '-'))}</td>
               </tr>
@@ -245,7 +245,8 @@ function renderStageCard(item, idx, isLiveApi = false) {
   const title = isLiveApi
     ? (item.Organizer || item.ShortDescription || 'Étape Coupe du Monde')
     : item.stage;
-  const country = NAT_FR[item.Nat || item.flag] || item.country || item.Nat || '';
+  const countryName = NAT_FR[item.Nat || item.flag] || item.country || item.Nat || '';
+  const country = countryToFlag(item.Nat || item.flag || item.country || '') || countryName;
   const dateLabel = isLiveApi
     ? formatDateRangeFr(item.StartDate, item.EndDate)
     : item.dates;
@@ -258,7 +259,7 @@ function renderStageCard(item, idx, isLiveApi = false) {
       ? { txt: 'Terminée • Résultats', cls: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' }
       : { txt: 'À venir', cls: 'bg-sky-500/15 text-sky-500' };
   const subText = isLiveApi
-    ? (country ? `Coupe du Monde IBU • ${country}` : 'Coupe du Monde IBU')
+    ? (countryName ? `Coupe du Monde IBU • ${country}` : 'Coupe du Monde IBU')
     : (item.races || 'Coupe du Monde');
   const onclick = isLiveApi
     ? `openWinterStageModal('${escapeJsStr(title)}', '${escapeJsStr(subText)}', '${escapeJsStr(dateLabel)}', '${escapeJsStr(item.EventId || '')}')`
@@ -268,7 +269,7 @@ function renderStageCard(item, idx, isLiveApi = false) {
     <div onclick="${onclick}" class="m3-touch cursor-pointer hover:border-sky-500 p-4 rounded-2xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border ${st === 'live' ? 'border-red-500/60' : 'border-m3-outlineLight dark:border-m3-outlineDark'} flex flex-col justify-between gap-3">
       <div class="space-y-1.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">Étape ${idx + 1}${country ? ` • ${escapeHtml(country)}` : ''}</span>
+          <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">Étape ${idx + 1}${country ? ` • <span title=\"${escapeHtml(countryName)}\">${escapeHtml(country)}</span>` : ''}</span>
           <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${badge.cls}">${badge.txt}</span>
         </div>
         <p class="font-black text-base leading-snug">${escapeHtml(title)}</p>
@@ -308,7 +309,7 @@ function renderStandingsBlock() {
               <tr>
                 <td class="py-2 px-3 font-black tabular-nums ${Number(r.Rank) <= 3 ? 'text-amber-500' : 'text-slate-400'}">${escapeHtml(r.Rank || '-')}</td>
                 <td class="py-2 px-3 font-bold">${escapeHtml(r.Name || r.ShortName || 'Athlète')}</td>
-                <td class="py-2 px-2 text-center"><span class="px-1.5 py-0.5 rounded bg-slate-500/15 text-[10px] font-bold">${escapeHtml(r.Nat || '')}</span></td>
+                <td class="py-2 px-2 text-center text-sm leading-none" title="${escapeHtml(r.Nat || '')}">${countryToFlag(r.Nat || '')}</td>
                 <td class="py-2 px-3 text-right font-black tabular-nums text-sky-500">${escapeHtml(r.Score ?? '-')}</td>
               </tr>
             `).join('')}

@@ -257,3 +257,50 @@ export function translateEventTextFr(str) {
   }
   return translateLabelFr(s);
 }
+
+const COUNTRY_ISO2_MAP = {
+  // ISO-3 -> ISO-2 (IBU / FIS / FIA / IOC)
+  AFG:'AF', ALB:'AL', ALG:'DZ', AND:'AD', ARG:'AR', ARM:'AM', AUS:'AU', AUT:'AT', AZE:'AZ',
+  BAH:'BS', BEL:'BE', BHR:'BH', BLR:'BY', BRA:'BR', BUL:'BG', CAN:'CA', CHI:'CL', CHN:'CN',
+  COL:'CO', CRO:'HR', CYP:'CY', CZE:'CZ', DEN:'DK', EGY:'EG', ESP:'ES', EST:'EE', FIN:'FI',
+  FRA:'FR', GBR:'GB', GEO:'GE', GER:'DE', GRE:'GR', HKG:'HK', HUN:'HU', IDN:'ID', IND:'IN',
+  IRL:'IE', ISL:'IS', ISR:'IL', ITA:'IT', JPN:'JP', KAZ:'KZ', KOR:'KR', KSA:'SA', LAT:'LV',
+  LIE:'LI', LTU:'LT', LUX:'LU', MAR:'MA', MAS:'MY', MDA:'MD', MEX:'MX', MNE:'ME', MON:'MC',
+  NED:'NL', NOR:'NO', NZL:'NZ', OMA:'OM', POL:'PL', POR:'PT', QAT:'QA', ROU:'RO', RSA:'ZA',
+  RUS:'RU', SIN:'SG', SLO:'SI', SRB:'RS', SUI:'CH', SVK:'SK', SWE:'SE', THA:'TH', TUR:'TR',
+  UAE:'AE', UKR:'UA', URU:'UY', USA:'US', VEN:'VE',
+  // Noms FR / EN courants -> ISO-2
+  'FRANCE':'FR', 'ALLEMAGNE':'DE', 'GERMANY':'DE', 'AUTRICHE':'AT', 'AUSTRIA':'AT',
+  'SUISSE':'CH', 'SWITZERLAND':'CH', 'ITALIE':'IT', 'ITALY':'IT', 'ESPAGNE':'ES', 'SPAIN':'ES',
+  'PORTUGAL':'PT', 'BELGIQUE':'BE', 'BELGIUM':'BE', 'PAYS-BAS':'NL', 'NETHERLANDS':'NL',
+  'ROYAUME-UNI':'GB', 'ANGLETERRE':'GB', 'UNITED KINGDOM':'GB', 'GREAT BRITAIN':'GB', 'ENGLAND':'GB',
+  'NORVEGE':'NO', 'NORVÈGE':'NO', 'NORWAY':'NO', 'SUEDE':'SE', 'SUÈDE':'SE', 'SWEDEN':'SE',
+  'FINLANDE':'FI', 'FINLAND':'FI', 'DANEMARK':'DK', 'DENMARK':'DK', 'POLOGNE':'PL', 'POLAND':'PL',
+  'TCHEQUIE':'CZ', 'TCHÉQUIE':'CZ', 'REPUBLIQUE TCHEQUE':'CZ', 'CZECHIA':'CZ', 'CZECH REPUBLIC':'CZ',
+  'SLOVAQUIE':'SK', 'SLOVAKIA':'SK', 'SLOVENIE':'SI', 'SLOVÉNIE':'SI', 'SLOVENIA':'SI',
+  'HONGRIE':'HU', 'HUNGARY':'HU', 'ROUMANIE':'RO', 'ROMANIA':'RO', 'BULGARIE':'BG', 'BULGARIA':'BG',
+  'ESTONIE':'EE', 'ESTONIA':'EE', 'LETTONIE':'LV', 'LATVIA':'LV', 'LITUANIE':'LT', 'LITHUANIA':'LT',
+  'UKRAINE':'UA', 'KAZAKHSTAN':'KZ', 'TURQUIE':'TR', 'TURKEY':'TR', 'GRECE':'GR', 'GRÈCE':'GR', 'GREECE':'GR',
+  'ETATS-UNIS':'US', 'ÉTATS-UNIS':'US', 'UNITED STATES':'US', 'CANADA':'CA', 'MEXIQUE':'MX', 'MEXICO':'MX',
+  'BRESIL':'BR', 'BRÉSIL':'BR', 'BRAZIL':'BR', 'ARGENTINE':'AR', 'ARGENTINA':'AR', 'CHILI':'CL', 'CHILE':'CL',
+  'JAPON':'JP', 'JAPAN':'JP', 'CHINE':'CN', 'CHINA':'CN', 'COREE DU SUD':'KR', 'SOUTH KOREA':'KR',
+  'AUSTRALIE':'AU', 'AUSTRALIA':'AU', 'NOUVELLE-ZELANDE':'NZ', 'NEW ZEALAND':'NZ',
+  'MONACO':'MC', 'QATAR':'QA', 'BAHREIN':'BH', 'BAHREÏN':'BH', 'BAHRAIN':'BH',
+  'ARABIE SAOUDITE':'SA', 'SAUDI ARABIA':'SA', 'EMIRATS ARABES UNIS':'AE', 'UAE':'AE', 'UNITED ARAB EMIRATES':'AE',
+  'SINGAPOUR':'SG', 'SINGAPORE':'SG', 'MALAISIE':'MY', 'MALAYSIA':'MY', 'INDONESIE':'ID', 'INDONÉSIE':'ID', 'INDONESIA':'ID',
+  'THAILANDE':'TH', 'THAÏLANDE':'TH', 'THAILAND':'TH', 'AZERBAIDJAN':'AZ', 'AZERBAÏDJAN':'AZ', 'AZERBAIJAN':'AZ',
+  'EUROPE':'EU', 'MONDE':'UN', 'WORLD':'UN', 'INTERNATIONAL':'UN',
+};
+
+export function countryToFlag(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  // Déjà un emoji drapeau
+  if (/^[\u{1F1E6}-\u{1F1FF}]{2}$/u.test(s)) return s;
+  const up = s.toUpperCase();
+  let iso2 = COUNTRY_ISO2_MAP[up];
+  if (!iso2 && /^[A-Z]{2}$/.test(up)) iso2 = up === 'UK' ? 'GB' : up;
+  if (!iso2) return s;
+  if (iso2 === 'UN') return '🌐';
+  return String.fromCodePoint(...[...iso2].map((ch) => 0x1F1E6 + ch.charCodeAt(0) - 65));
+}

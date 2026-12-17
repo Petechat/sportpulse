@@ -234,7 +234,7 @@ export function openTeamModal(teamName, sportId = 'football', leagueId = null, e
     const bodyEl = document.getElementById(boxId);
     if (!bodyEl || !prof) return;
     if (metaEl) {
-      const parts = [prof.stadium, prof.country, prof.founded ? `Fondé en ${prof.founded}` : ''].filter(Boolean);
+      const parts = [prof.stadium, prof.country ? countryToFlag(prof.country) : '', prof.founded ? `Fondé en ${prof.founded}` : ''].filter(Boolean);
       metaEl.textContent = parts.join(' • ') || svc.name;
     }
     const rosterHtml = prof.roster.length === 0

@@ -179,7 +179,7 @@ export function renderF1BroadcastLive(f1, yr) {
             <div>
               <div class="flex items-center gap-2">
                 <span class="px-2 py-0.5 rounded bg-[#E10600] text-[10px] font-black uppercase">${escapeHtml(translateLabelFr(sess?.session_name || 'Course'))}</span>
-                <span class="text-[10px] font-bold text-slate-400">${escapeHtml(sess?.country_name || '')}</span>
+                <span class="text-sm leading-none" title="${escapeHtml(sess?.country_name || '')}">${countryToFlag(sess?.country_code || sess?.country_name || '')}</span>
               </div>
               <h3 class="font-black text-base mt-0.5">${escapeHtml(sess?.meeting_name || sess?.circuit_short_name || 'Grand Prix F1')}</h3>
             </div>
@@ -615,7 +615,7 @@ export function renderGtwcTimingTower(standings = [], activeClass = 'Pro', table
     <div class="rounded-3xl bg-zinc-900 border border-zinc-700 overflow-hidden text-white shadow-xl">
       <div class="grid grid-cols-3">
         <div class="col-span-2 bg-[#E30613] px-4 py-2.5 flex items-center gap-2.5">
-          ${renderUnifiedMotorsportLogo('gtwc', 'h-5 w-auto')}
+          <span class="inline-flex items-center px-2 py-1 rounded-lg bg-black shrink-0">${renderUnifiedMotorsportLogo('gtwc', 'h-5 w-auto')}</span>
           <span class="font-black uppercase text-xs tracking-wider">GT World Challenge</span>
         </div>
         <div class="bg-white text-slate-950 px-4 py-2.5 flex items-center justify-center font-black uppercase text-xs">
@@ -772,7 +772,6 @@ export function renderNascarStandings(entries = [], season = '2026', maxRound = 
       <div class="rounded-2xl bg-[#0B0E14] border border-slate-800 overflow-hidden text-white shadow-lg">
         <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 bg-[#141822] border-b border-slate-800">
           <div class="flex items-center gap-2.5">
-            <span class="inline-flex h-5 rounded overflow-hidden"><span class="w-1.5 bg-[#FFD659]"></span><span class="w-1.5 bg-[#E4002B]"></span><span class="w-1.5 bg-[#007AC2]"></span></span>
             ${renderUnifiedMotorsportLogo('nascar', 'h-4 w-auto')}
           </div>
           <span class="text-[10px] sm:text-xs font-black uppercase tracking-wider text-white">
@@ -801,7 +800,6 @@ export function renderNascarStandings(entries = [], season = '2026', maxRound = 
         <div class="lg:col-span-7 rounded-3xl bg-[#0B0E14] border border-slate-800 overflow-hidden text-white shadow-xl">
           <div class="flex items-center justify-between px-4 py-2.5 bg-[#151924] border-b border-slate-800">
             <div class="flex items-center gap-2">
-              <span class="inline-flex h-4 rounded-sm overflow-hidden"><span class="w-1 bg-[#FFD659]"></span><span class="w-1 bg-[#E4002B]"></span><span class="w-1 bg-[#007AC2]"></span></span>
               <span class="font-black text-xs uppercase tracking-wider">${maxRound ? "CLASSEMENT D'ARRIVÉE" : 'TIMING TOWER 2025'}</span>
             </div>
             <span class="px-2 py-0.5 rounded bg-[#FFD659] text-slate-950 font-black text-[10px]">${maxRound ? `MANCHE ${maxRound}` : 'CUP SERIES'}</span>
@@ -963,7 +961,7 @@ function renderSeriesStartingGrid(series, gridRows, season, maxRound, gridOpts =
       <div class="rounded-3xl bg-zinc-900 border border-zinc-700 overflow-hidden text-white shadow-xl">
         <div class="grid grid-cols-3">
           <div class="col-span-2 bg-[#E30613] px-4 py-2.5 flex items-center gap-2.5">
-            ${renderUnifiedMotorsportLogo('gtwc', 'h-5 w-auto')}
+            <span class="inline-flex items-center px-2 py-1 rounded-lg bg-black shrink-0">${renderUnifiedMotorsportLogo('gtwc', 'h-5 w-auto')}</span>
             <span class="font-black uppercase text-xs tracking-wider">Grille de départ</span>
           </div>
           <div class="bg-white text-slate-950 px-4 py-2.5 flex items-center justify-center font-black uppercase text-xs">
@@ -987,7 +985,6 @@ function renderSeriesStartingGrid(series, gridRows, season, maxRound, gridOpts =
       <div class="rounded-3xl bg-[#0B0E14] border border-slate-800 overflow-hidden text-white shadow-xl">
         <div class="flex items-center justify-between px-4 py-2.5 bg-[#151924] border-b border-slate-800">
           <div class="flex items-center gap-2">
-            <span class="inline-flex h-4 rounded-sm overflow-hidden"><span class="w-1 bg-[#FFD659]"></span><span class="w-1 bg-[#E4002B]"></span><span class="w-1 bg-[#007AC2]"></span></span>
             ${renderUnifiedMotorsportLogo('nascar', 'h-4 w-auto')}
             <span class="font-black text-xs uppercase tracking-wider">Grille de départ</span>
           </div>
@@ -1091,7 +1088,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
           <div class="flex items-center gap-2.5 flex-wrap">
             ${renderUnifiedMotorsportLogo(series, 'h-5 w-auto')}
             <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase ${tvTheme.badge}">Manche ${escapeHtml(ev.rd || '')} • ${escapeHtml(season)}</span>
-            ${ev.flag ? `<span class="text-[10px] font-bold ${tvTheme.sub}">${escapeHtml(ev.flag)}</span>` : ''}
+            ${ev.flag ? `<span class="text-sm leading-none" title="${escapeHtml(ev.flag)}">${countryToFlag(ev.flag)}</span>` : ''}
           </div>
           <h2 class="text-xl font-black">${escapeHtml(ev.name)}</h2>
           <p class="text-xs ${tvTheme.sub}">${escapeHtml(ev.circuit || '')} • ${escapeHtml(ev.isoDate ? formatDateFr(ev.isoDate) : ev.date)}</p>
@@ -1489,7 +1486,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
         <div class="rounded-3xl bg-zinc-900 border border-zinc-700 overflow-hidden text-white shadow-xl">
           <div class="grid grid-cols-3">
             <div class="col-span-2 bg-[#E30613] px-4 py-2.5 flex items-center gap-2.5">
-              ${renderUnifiedMotorsportLogo('gtwc', 'h-5 w-auto')}
+              <span class="inline-flex items-center px-2 py-1 rounded-lg bg-black shrink-0">${renderUnifiedMotorsportLogo('gtwc', 'h-5 w-auto')}</span>
               <span class="font-black uppercase text-xs tracking-wider">Pilotes / Équipages • M${escapeHtml(ev.rd)}</span>
             </div>
             <div class="bg-white text-slate-950 px-3 py-2.5 flex items-center justify-center font-black uppercase text-xs">
@@ -1524,7 +1521,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
         <div class="rounded-3xl bg-zinc-900 border border-zinc-700 overflow-hidden text-white shadow-xl">
           <div class="grid grid-cols-3">
             <div class="col-span-2 bg-[#E30613] px-4 py-2.5 flex items-center gap-2.5">
-              ${renderUnifiedMotorsportLogo('gtwc', 'h-5 w-auto')}
+              <span class="inline-flex items-center px-2 py-1 rounded-lg bg-black shrink-0">${renderUnifiedMotorsportLogo('gtwc', 'h-5 w-auto')}</span>
               <span class="font-black uppercase text-xs tracking-wider">Constructeurs • M${escapeHtml(ev.rd)}</span>
             </div>
             <div class="bg-white text-slate-950 px-3 py-2.5 flex items-center justify-center font-black uppercase text-xs">
@@ -1558,7 +1555,6 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
         <div class="rounded-3xl bg-[#0B0E14] border border-slate-800 overflow-hidden text-white shadow-xl">
           <div class="flex items-center justify-between px-4 py-2.5 bg-[#151924] border-b border-slate-800">
             <div class="flex items-center gap-2">
-              <span class="inline-flex h-4 rounded-sm overflow-hidden"><span class="w-1 bg-[#FFD659]"></span><span class="w-1 bg-[#E4002B]"></span><span class="w-1 bg-[#007AC2]"></span></span>
               ${renderUnifiedMotorsportLogo('nascar', 'h-4 w-auto')}
               <span class="font-black text-xs uppercase tracking-wider">Pilotes • Manche ${escapeHtml(ev.rd)}</span>
             </div>
@@ -1594,7 +1590,6 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
         <div class="rounded-3xl bg-[#0B0E14] border border-slate-800 overflow-hidden text-white shadow-xl">
           <div class="flex items-center justify-between px-4 py-2.5 bg-[#151924] border-b border-slate-800">
             <div class="flex items-center gap-2">
-              <span class="inline-flex h-4 rounded-sm overflow-hidden"><span class="w-1 bg-[#FFD659]"></span><span class="w-1 bg-[#E4002B]"></span><span class="w-1 bg-[#007AC2]"></span></span>
               ${renderUnifiedMotorsportLogo('nascar', 'h-4 w-auto')}
               <span class="font-black text-xs uppercase tracking-wider">Constructeurs • Manche ${escapeHtml(ev.rd)}</span>
             </div>
