@@ -1,6 +1,6 @@
 import { SPORT_LIST, getLeagueKey, getService } from '../core/config.js';
 import { state } from '../core/state.js';
-import { escapeHtml, escapeJsStr, translateLabelFr } from '../core/utils.js';
+import { countryToFlag, escapeHtml, escapeJsStr, translateLabelFr } from '../core/utils.js';
 import { fetchF1DriverSeasonHistory } from '../providers/f1-history.js';
 import { getSeriesDriverOrCrewHistory } from '../providers/motorsport-history.js';
 import { loadRealCircuitTrack, resolveCircuitInfo } from '../providers/circuits.js';
