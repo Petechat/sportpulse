@@ -1,6 +1,6 @@
 import { SPORT_LIST, getService } from '../core/config.js';
 import { state } from '../core/state.js';
-import { escapeHtml, escapeJsStr, formatDateFr, formatRelativeTime, renderTeamLogo } from '../core/utils.js?v=36';
+import { escapeHtml, escapeJsStr, formatDateFr, formatRelativeTime, renderTeamLogo } from '../core/utils.js?v=39';
 import { getLiveEventsList } from '../providers/aggregator.js';
 import { isEnglishArticle } from '../providers/rss.js';
 

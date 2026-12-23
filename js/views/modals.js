@@ -1,11 +1,12 @@
 import { SPORT_LIST, getLeagueKey, getService } from '../core/config.js';
 import { state } from '../core/state.js';
-import { countryToFlagHtml, escapeHtml, escapeJsStr, translateLabelFr } from '../core/utils.js?v=37';
+import { countryToFlagHtml, escapeHtml, escapeJsStr, translateLabelFr } from '../core/utils.js?v=39';
 import { fetchF1DriverSeasonHistory } from '../providers/f1-history.js';
 import { getSeriesDriverOrCrewHistory } from '../providers/motorsport-history.js';
 import { loadRealCircuitTrack, resolveCircuitInfo } from '../providers/circuits.js';
 import { findOpenF1DriverMeta, getConstructorMeta } from '../providers/entities.js';
 import { fetchCrewPortraits, fetchTeamProfileAndRoster, lookupPlayerPortrait } from '../providers/thesportsdb.js';
+import { fetchOpenWecDriverHistory, fetchOpenWecSessionCarLaps, fetchOpenWecTeamHistory } from '../providers/openwec.js?v=39';
 
 export function openModal(html) {
   const modal = document.getElementById('universal-modal');
@@ -159,6 +160,7 @@ export function openCrewModal(entry) {
       <div id="${boxId}" class="space-y-2.5">
         <p class="text-xs text-slate-500 py-4 text-center">Chargement des portraits de l'équipage...</p>
       </div>
+      <div id="${boxId}-laps" class="pt-2 border-t border-m3-outlineLight/70 dark:border-m3-outlineDark/70 space-y-2"></div>
       <div id="${boxId}-history" class="pt-2 border-t border-m3-outlineLight/70 dark:border-m3-outlineDark/70 space-y-2"></div>
     </div>
   `);
@@ -173,6 +175,71 @@ export function openCrewModal(entry) {
     crewHistEl.innerHTML = rows.length > 0
       ? renderSeasonHistoryHtml(rows, season, maxRd)
       : `<div class="p-3 rounded-2xl bg-m3-bgLight dark:bg-m3-surfaceHighDark flex items-center justify-between text-xs"><span class="font-bold">Classement : <span class="text-amber-400 font-black">P${entry.pos || '-'}</span></span><span class="font-black tabular-nums">${entry.pts !== undefined ? `${entry.pts} pts` : '-'}</span></div>`;
+  }
+
+  const sRaw2 = String(entry.seriesId || entry.seriesName || state.autoSeries || '').toLowerCase();
+  const sId2 = sRaw2.includes('wec') ? 'wec' : sRaw2.includes('imsa') ? 'imsa' : sRaw2.includes('elms') ? 'elms' : sRaw2.includes('alms') ? 'alms' : sRaw2.includes('gtwc') ? 'gtwc' : (state.autoSeries || 'wec');
+  const hasOwecKey = Boolean((state.apiConfig.openwecKey || '').trim());
+  const roundSessId = entry.sessionId || (() => {
+    const r = state.autoSelectedRound;
+    if (!r) return '';
+    const k = `${r.series}:${r.season}:${r.ev?.rd || r.ev?.openwecEventId || r.ev?.name}`;
+    return state.openwecRoundCache?.[k]?.sessionId || '';
+  })();
+
+  if (hasOwecKey && ['wec', 'imsa', 'elms', 'alms'].includes(sId2)) {
+    if (roundSessId && entry.car) {
+      const lapsEl = document.getElementById(`${boxId}-laps`);
+      if (lapsEl) lapsEl.innerHTML = `<p class="text-[10px] text-slate-500">Chargement des temps au tour OpenWEC...</p>`;
+      fetchOpenWecSessionCarLaps(roundSessId, entry.car).then((laps) => {
+        const el = document.getElementById(`${boxId}-laps`);
+        if (!el) return;
+        if (!Array.isArray(laps) || laps.length === 0) {
+          el.innerHTML = '';
+          return;
+        }
+        el.innerHTML = `
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] font-black uppercase text-cyan-500">Temps au tour (${escapeHtml(entry.car)})</p>
+            <span class="text-[10px] font-bold text-slate-400">${laps.length} tours</span>
+          </div>
+          <div class="max-h-40 overflow-y-auto m3-scroll rounded-xl border border-m3-outlineLight/60 dark:border-m3-outlineDark/60 divide-y divide-m3-outlineLight/40 dark:divide-m3-outlineDark/40 text-[11px]">
+            ${laps.slice(0, 30).map((l, idx) => {
+              const lapNum = l.lap_number || l.lap || (idx + 1);
+              const lapTime = l.lap_time || l.time || l.duration || '-';
+              const drv = l.driver_name || l.driver || '';
+              const isPit = Boolean(l.in_pit || l.pit || l.pit_stop);
+              return `
+                <div class="px-2.5 py-1.5 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="font-black text-slate-400 w-7 tabular-nums">T${escapeHtml(String(lapNum))}</span>
+                    <span class="truncate text-slate-600 dark:text-slate-300">${escapeHtml(drv)}</span>
+                    ${isPit ? `<span class="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-400 font-black text-[9px]">PIT</span>` : ''}
+                  </div>
+                  <span class="font-mono font-bold tabular-nums text-cyan-400 shrink-0">${escapeHtml(String(lapTime))}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      });
+    }
+
+    if (entry.team) {
+      fetchOpenWecTeamHistory(entry.team).then((tRows) => {
+        const el = document.getElementById(`${boxId}-history`);
+        if (!el || !Array.isArray(tRows) || tRows.length === 0) return;
+        const mapped = tRows.slice(0, 12).map((r, idx) => ({
+          round: r.round || r.round_number || idx + 1,
+          raceName: r.event_name || r.race_name || r.event || 'Épreuve',
+          date: String(r.date || r.event_date || '').slice(0, 10),
+          pos: String(r.position || r.pos || '-'),
+          pts: Number(r.points || r.pts || 0),
+          status: r.status || 'Classé',
+        }));
+        el.innerHTML = renderSeasonHistoryHtml(mapped, entry.season || state.autoSeason || '2026', entry.maxRound || null);
+      });
+    }
   }
 
   fetchCrewPortraits(entry.crew || '').then((drivers) => {
@@ -307,6 +374,21 @@ export function openAthleteModal(name, subInfo = '', ctx = null) {
     } else {
       const rows = getSeriesDriverOrCrewHistory(activeSeries, name, season, maxRd);
       histBox.innerHTML = renderSeasonHistoryHtml(rows, season, maxRd);
+      if (Boolean((state.apiConfig.openwecKey || '').trim()) && ['wec', 'imsa', 'elms', 'alms'].includes(activeSeries)) {
+        fetchOpenWecDriverHistory(name).then((dRows) => {
+          const el = document.getElementById(`${boxId}-history`);
+          if (!el || !Array.isArray(dRows) || dRows.length === 0) return;
+          const mapped = dRows.slice(0, 12).map((r, idx) => ({
+            round: r.round || r.round_number || idx + 1,
+            raceName: r.event_name || r.race_name || r.event || 'Épreuve',
+            date: String(r.date || r.event_date || '').slice(0, 10),
+            pos: String(r.position || r.pos || '-'),
+            pts: Number(r.points || r.pts || 0),
+            status: r.status || 'Classé',
+          }));
+          el.innerHTML = renderSeasonHistoryHtml(mapped, season, maxRd);
+        });
+      }
     }
   }
 

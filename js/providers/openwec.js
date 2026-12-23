@@ -1,6 +1,6 @@
 import { getCache, setCache } from '../core/cache.js';
-import { state } from '../core/state.js';
-import { formatTimeLocal, normalizeText } from '../core/utils.js?v=36';
+import { state, TODAY_ISO } from '../core/state.js';
+import { formatTimeLocal, normalizeText } from '../core/utils.js?v=39';
 import { getConstructorMeta } from './entities.js';
 
 const OPENWEC_SERIES_MAP = {
@@ -28,7 +28,7 @@ function getOpenWecHeaders() {
 async function openWecFetch(path, ttlMs = 600000, force = false) {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
   const hasKey = Boolean((state.apiConfig.openwecKey || '').trim());
-  const cacheId = `openwec:v1:${hasKey ? 'auth' : 'pub'}:${cleanPath}`;
+  const cacheId = `openwec:v2:${hasKey ? 'auth' : 'pub'}:${cleanPath}`;
 
   if (!force) {
     const cached = await getCache(cacheId);
@@ -36,7 +36,7 @@ async function openWecFetch(path, ttlMs = 600000, force = false) {
   }
 
   const c = new AbortController();
-  const t = setTimeout(() => c.abort(), 4500);
+  const t = setTimeout(() => c.abort(), 5000);
   try {
     const res = await fetch(`${getOpenWecBase()}${cleanPath}`, {
       headers: getOpenWecHeaders(),
@@ -135,6 +135,77 @@ export async function fetchOpenWecSessionGaps(sessionId, force = false) {
   return Array.isArray(raw) ? raw : (raw?.gaps || raw?.items || raw?.data || []);
 }
 
+export async function fetchOpenWecSessionPace(sessionId, force = false) {
+  if (!sessionId) return [];
+  const res = await openWecFetch(`/api/v1/sessions/${encodeURIComponent(sessionId)}/pace`, 300 * 1000, force);
+  if (!res.ok) return [];
+  const raw = res.data;
+  return Array.isArray(raw) ? raw : (raw?.pace || raw?.cars || raw?.drivers || raw?.items || raw?.data || []);
+}
+
+export async function fetchOpenWecSessionPitWindow(sessionId, force = false) {
+  if (!sessionId) return [];
+  const res = await openWecFetch(`/api/v1/sessions/${encodeURIComponent(sessionId)}/pit-window`, 300 * 1000, force);
+  if (!res.ok) return [];
+  const raw = res.data;
+  return Array.isArray(raw) ? raw : (raw?.pit_windows || raw?.windows || raw?.pits || raw?.items || raw?.data || []);
+}
+
+export async function fetchOpenWecSessionConsistency(sessionId, force = false) {
+  if (!sessionId) return [];
+  const res = await openWecFetch(`/api/v1/sessions/${encodeURIComponent(sessionId)}/consistency`, 300 * 1000, force);
+  if (!res.ok) return [];
+  const raw = res.data;
+  return Array.isArray(raw) ? raw : (raw?.consistency || raw?.drivers || raw?.cars || raw?.items || raw?.data || []);
+}
+
+export async function fetchOpenWecSessionCarLaps(sessionId, carNumber, force = false) {
+  const carClean = String(carNumber || '').replace(/^#+/, '').trim();
+  if (!sessionId || !carClean) return [];
+  const res = await openWecFetch(
+    `/api/v1/sessions/${encodeURIComponent(sessionId)}/laps/${encodeURIComponent(carClean)}`,
+    300 * 1000,
+    force
+  );
+  if (!res.ok) return [];
+  const raw = res.data;
+  return Array.isArray(raw) ? raw : (raw?.laps || raw?.items || raw?.data || []);
+}
+
+export async function fetchOpenWecDriverHistory(name, force = false) {
+  const q = String(name || '').trim();
+  if (!q || !Boolean((state.apiConfig.openwecKey || '').trim())) return [];
+  const searchRes = await openWecFetch(`/api/v1/drivers?search=${encodeURIComponent(q)}`, 1800 * 1000, force);
+  if (!searchRes.ok || !searchRes.data) return [];
+  const raw = searchRes.data;
+  const list = Array.isArray(raw) ? raw : (raw?.drivers || raw?.items || raw?.data || []);
+  const normQ = normalizeText(q);
+  const match = list.find((d) => normalizeText(d.full_name || d.name || '') === normQ) || list[0];
+  const driverId = match?.driver_id || match?.id || match?.slug;
+  if (!driverId) return [];
+  const histRes = await openWecFetch(`/api/v1/drivers/${encodeURIComponent(driverId)}/results`, 1800 * 1000, force);
+  if (!histRes.ok || !histRes.data) return [];
+  const hRaw = histRes.data;
+  return Array.isArray(hRaw) ? hRaw : (hRaw?.results || hRaw?.items || hRaw?.data || []);
+}
+
+export async function fetchOpenWecTeamHistory(teamName, force = false) {
+  const q = String(teamName || '').trim();
+  if (!q || !Boolean((state.apiConfig.openwecKey || '').trim())) return [];
+  const searchRes = await openWecFetch(`/api/v1/teams?search=${encodeURIComponent(q)}`, 1800 * 1000, force);
+  if (!searchRes.ok || !searchRes.data) return [];
+  const raw = searchRes.data;
+  const list = Array.isArray(raw) ? raw : (raw?.teams || raw?.items || raw?.data || []);
+  const normQ = normalizeText(q);
+  const match = list.find((t) => normalizeText(t.name || t.team_name || '') === normQ) || list[0];
+  const teamId = match?.team_id || match?.id || match?.slug;
+  if (!teamId) return [];
+  const histRes = await openWecFetch(`/api/v1/teams/${encodeURIComponent(teamId)}/results`, 1800 * 1000, force);
+  if (!histRes.ok || !histRes.data) return [];
+  const hRaw = histRes.data;
+  return Array.isArray(hRaw) ? hRaw : (hRaw?.results || hRaw?.items || hRaw?.data || []);
+}
+
 export async function loadOpenWecSeriesData(series, year = '2026', force = false) {
   if (!['wec', 'imsa', 'elms', 'alms'].includes(series)) return null;
   const cacheKey = `${series}:${year}`;
@@ -195,12 +266,23 @@ function inferOpenWecClass(rawCls, chassis, team, series) {
     if (/pro[\s/-]*am/.test(hay)) return 'LMP2 PRO/AM';
     if (/oreca 07|dallara p2/.test(hay)) return 'LMP2';
   }
+  if (series === 'imsa') {
+    if (/gtp|499p|963|v-series|arx-06|hybrid v8|valkyrie/.test(hay)) return 'GTP';
+    if (/oreca 07|lmp2/.test(hay)) return 'LMP2';
+    if (/gtd\s*pro/.test(hay)) return 'GTD Pro';
+    if (/gt3|296|911|vantage|z06|m4|hurac|rc f|mustang|amg/.test(hay)) return 'GTD';
+  }
   return '';
 }
 
+function normCar(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  return s.startsWith('#') ? s : `#${s}`;
+}
+
 function mapOpenWecResultRow(r, idx, series = '') {
-  const carRaw = String(r.car_number || r.number || r.car || '').trim();
-  const car = carRaw ? (carRaw.startsWith('#') ? carRaw : `#${carRaw}`) : '';
+  const car = normCar(r.car_number || r.number || r.car);
   const team = r.team_name || r.team || r.entrant || 'Équipe';
   const chassis = r.car_model || r.chassis || r.vehicle || r.manufacturer || '';
   const driversArr = Array.isArray(r.drivers)
@@ -212,6 +294,7 @@ function mapOpenWecResultRow(r, idx, series = '') {
 
   return {
     pos: Number(r.position || r.pos || r.rank || idx + 1),
+    gridPos: Number(r.grid_position || r.starting_position || r.grid || idx + 1),
     cls,
     car,
     crew: crew || team,
@@ -222,11 +305,54 @@ function mapOpenWecResultRow(r, idx, series = '') {
     roundPts: Number(r.points || r.pts || 0),
     gap: r.gap_to_leader || r.gap || r.interval || (r.laps ? `${r.laps} TOURS` : '-'),
     laps: r.laps || r.laps_completed || null,
-    bestLap: r.best_lap || r.fastest_lap || '',
+    bestLap: r.best_lap || r.fastest_lap || r.best_lap_time || '',
     status: r.status || 'Classé',
     isDnf: /dnf|ret|nc|dsq/i.test(String(r.status || '')),
     color: meta.bg || '#3B82F6',
   };
+}
+
+function summarizeOpenWecStints(stintsList = [], results = []) {
+  if (!Array.isArray(stintsList) || stintsList.length === 0) return [];
+  const resMap = new Map();
+  results.forEach((r) => { if (r.car) resMap.set(r.car, r); });
+
+  const grouped = new Map();
+  stintsList.forEach((s) => {
+    const car = normCar(s.car_number || s.number || s.car);
+    if (!car) return;
+    const prev = grouped.get(car) || {
+      car,
+      stints: 0,
+      drivers: [],
+      bestLap: '',
+      totalLaps: 0,
+    };
+    prev.stints += 1;
+    const drv = s.driver_name || s.driver || '';
+    if (drv && !prev.drivers.includes(drv)) prev.drivers.push(drv);
+    const lapTime = s.best_lap || s.fastest_lap || '';
+    if (lapTime && (!prev.bestLap || lapTime < prev.bestLap)) prev.bestLap = lapTime;
+    prev.totalLaps += Number(s.laps || s.lap_count || 0);
+    grouped.set(car, prev);
+  });
+
+  return Array.from(grouped.values())
+    .map((item) => {
+      const ref = resMap.get(item.car) || {};
+      return {
+        car: item.car,
+        pos: ref.pos || 99,
+        cls: ref.cls || '',
+        team: ref.team || '',
+        color: ref.color || '#3B82F6',
+        stints: item.stints,
+        pitStops: Math.max(0, item.stints - 1),
+        drivers: item.drivers.join(' → ') || ref.crew || '',
+        bestLap: ref.bestLap || item.bestLap || '',
+      };
+    })
+    .sort((a, b) => a.pos - b.pos);
 }
 
 function mapOpenWecRaceControlToTimeline(rcList = []) {
@@ -263,22 +389,64 @@ export async function fetchOpenWecRoundDetail(series, season = '2026', ev = {}, 
   const sessRes = await fetchOpenWecSessions(seriesData.seriesKey, season, matchedEv.openwecEventId, force);
   if (!sessRes.ok || !sessRes.sessions.length) return null;
 
-  // Priorité à la séance Course ("Race"), sinon dernière séance
+  // Séance Course ("Race") + Séance Qualifications / Hyperpole
   const raceSession =
     sessRes.sessions.find((s) => /race|course/i.test(String(s.session_type || s.name || s.type || ''))) ||
     sessRes.sessions[sessRes.sessions.length - 1];
+  const qualiSession =
+    sessRes.sessions.find((s) => /hyperpole/i.test(String(s.session_type || s.name || s.type || ''))) ||
+    sessRes.sessions.find((s) => /qualif|qualy|qp/i.test(String(s.session_type || s.name || s.type || '')));
+
   const sessionId = raceSession.session_id || raceSession.id;
+  const qualiId = qualiSession ? (qualiSession.session_id || qualiSession.id) : null;
   if (!sessionId) return null;
 
-  const [resOut, stintsOut, rcOut] = await Promise.all([
+  const [resOut, stintsOut, rcOut, gapsOut, paceOut, pitOut, consOut, qualiOut] = await Promise.all([
     fetchOpenWecSessionResults(sessionId, force),
     fetchOpenWecSessionStints(sessionId, force),
     fetchOpenWecSessionRaceControl(sessionId, force),
+    fetchOpenWecSessionGaps(sessionId, force),
+    fetchOpenWecSessionPace(sessionId, force),
+    fetchOpenWecSessionPitWindow(sessionId, force),
+    fetchOpenWecSessionConsistency(sessionId, force),
+    qualiId && qualiId !== sessionId ? fetchOpenWecSessionResults(qualiId, force) : Promise.resolve({ ok: false, results: [] }),
   ]);
 
   if (!resOut.ok || !resOut.results.length) return null;
 
-  const mappedResults = resOut.results.map((r, idx) => mapOpenWecResultRow(r, idx, series));
+  const gapsMap = new Map();
+  if (Array.isArray(gapsOut)) {
+    gapsOut.forEach((g) => {
+      const c = normCar(g.car_number || g.number || g.car);
+      if (c) gapsMap.set(c, g.gap_to_leader || g.gap || g.interval || '');
+    });
+  }
+
+  let mappedResults = resOut.results.map((r, idx) => {
+    const row = mapOpenWecResultRow(r, idx, series);
+    if ((row.gap === '-' || !row.gap) && gapsMap.has(row.car)) {
+      row.gap = gapsMap.get(row.car);
+    }
+    return row;
+  });
+
+  const stintsSummary = summarizeOpenWecStints(stintsOut, mappedResults);
+  const stintsCountMap = new Map(stintsSummary.map((s) => [s.car, s]));
+  mappedResults = mappedResults.map((row) => {
+    const st = stintsCountMap.get(row.car);
+    return st ? { ...row, stintCount: st.stints, pitStops: st.pitStops, bestLap: row.bestLap || st.bestLap } : row;
+  });
+
+  let mappedGrid = [];
+  if (qualiOut.ok && Array.isArray(qualiOut.results) && qualiOut.results.length > 0) {
+    mappedGrid = qualiOut.results.map((r, idx) => {
+      const row = mapOpenWecResultRow(r, idx, series);
+      return { ...row, gridPos: Number(r.position || r.pos || idx + 1) };
+    });
+  } else if (mappedResults.some((r) => r.gridPos && r.gridPos !== r.pos)) {
+    mappedGrid = mappedResults.slice().sort((a, b) => a.gridPos - b.gridPos);
+  }
+
   const timeline = mapOpenWecRaceControlToTimeline(rcOut);
   const sessions = sessRes.sessions.map((s) => ({
     id: s.session_id || s.id,
@@ -286,13 +454,283 @@ export async function fetchOpenWecRoundDetail(series, season = '2026', ev = {}, 
     timeLocal: s.start_time ? formatTimeLocal(s.start_time) : '',
   }));
 
+  const resByCar = new Map(mappedResults.map((r) => [r.car, r]));
+  const paceSummary = (Array.isArray(paceOut) ? paceOut : []).map((p) => {
+    const car = normCar(p.car_number || p.number || p.car);
+    const ref = resByCar.get(car) || {};
+    return {
+      car,
+      pos: ref.pos || Number(p.position || p.rank || 99),
+      cls: p.class_name || p.category || ref.cls || '',
+      team: p.team_name || p.team || ref.team || '',
+      driver: p.driver_name || p.driver || ref.crew || '',
+      color: ref.color || '#3B82F6',
+      avgLap: p.average_lap || p.avg_lap || p.pace || p.mean_lap || '',
+      bestLap: p.best_lap || p.fastest_lap || ref.bestLap || '',
+      topPct: p.percentile_20 || p.top_20_avg || p.median_lap || '',
+    };
+  }).filter((p) => p.car || p.driver).sort((a, b) => a.pos - b.pos);
+
+  const pitSummary = (Array.isArray(pitOut) ? pitOut : []).map((pw) => {
+    const car = normCar(pw.car_number || pw.number || pw.car);
+    const ref = resByCar.get(car) || {};
+    return {
+      car,
+      pos: ref.pos || 99,
+      cls: pw.class_name || pw.category || ref.cls || '',
+      team: pw.team_name || pw.team || ref.team || '',
+      color: ref.color || '#3B82F6',
+      pitStops: pw.pit_count ?? pw.stops ?? ref.pitStops ?? 0,
+      avgPitTime: pw.avg_pit_duration || pw.avg_pit_time || pw.pit_time || '',
+      totalPitTime: pw.total_pit_time || pw.total_duration || '',
+      windowLaps: pw.window || (pw.first_pit_lap ? `T${pw.first_pit_lap}${pw.last_pit_lap ? ` → T${pw.last_pit_lap}` : ''}` : ''),
+    };
+  }).filter((pw) => pw.car).sort((a, b) => a.pos - b.pos);
+
+  const consistencySummary = (Array.isArray(consOut) ? consOut : []).map((c) => {
+    const car = normCar(c.car_number || c.number || c.car);
+    const ref = resByCar.get(car) || {};
+    return {
+      car,
+      pos: ref.pos || Number(c.rank || 99),
+      cls: c.class_name || c.category || ref.cls || '',
+      team: c.team_name || c.team || ref.team || '',
+      driver: c.driver_name || c.driver || ref.driver || '',
+      color: ref.color || '#3B82F6',
+      stdDev: c.std_dev ?? c.stddev ?? c.consistency_score ?? c.variance ?? '',
+      cleanLaps: c.clean_laps ?? c.valid_laps ?? c.laps ?? '',
+      bestLap: c.best_lap || ref.bestLap || '',
+    };
+  }).filter((c) => c.car || c.driver).sort((a, b) => (Number(a.stdDev) || 999) - (Number(b.stdDev) || 999));
+
   const detail = {
     source: 'openwec',
+    sessionId,
     sessions,
+    grid: mappedGrid,
     results: mappedResults,
     stints: stintsOut,
+    stintsSummary,
+    paceSummary,
+    pitSummary,
+    consistencySummary,
+    gaps: gapsOut,
     timeline,
   };
   state.openwecRoundCache[key] = detail;
   return detail;
+}
+
+export async function fetchOpenWecSeasonStandings(series, year = '2026', force = false) {
+  if (!['wec', 'imsa', 'elms', 'alms'].includes(series)) return null;
+  const key = `${series}:${year}`;
+  if (!force && state.openwecStandingsCache[key]) return state.openwecStandingsCache[key];
+
+  const hasKey = Boolean((state.apiConfig.openwecKey || '').trim());
+  if (!hasKey) return null;
+
+  const seriesData = await loadOpenWecSeriesData(series, year, force);
+  if (!seriesData || !seriesData.ok) return null;
+
+  // 1. Essayer l'endpoint standings / stats s'il est exposé
+  for (const suffix of ['standings', 'stats']) {
+    const res = await openWecFetch(`/api/v1/series/${encodeURIComponent(seriesData.seriesKey)}/seasons/${encodeURIComponent(year)}/${suffix}`, 1800 * 1000, force);
+    if (res.ok && res.data) {
+      const raw = res.data;
+      const list = Array.isArray(raw) ? raw : (raw.standings || raw.drivers || raw.entries || raw.items || []);
+      if (Array.isArray(list) && list.length > 0) {
+        const entries = list.map((r, idx) => mapOpenWecResultRow(r, idx, series));
+        const payload = { source: 'openwec', entries };
+        state.openwecStandingsCache[key] = payload;
+        return payload;
+      }
+    }
+  }
+
+  // 2. Sinon agréger les points sur les manches passées de la saison
+  const pastEvents = (seriesData.events || [])
+    .filter((ev) => ev.openwecEventId && (!ev.isoDate || ev.isoDate <= TODAY_ISO))
+    .slice(0, 10);
+
+  if (pastEvents.length === 0) return null;
+
+  const roundDetails = await Promise.all(
+    pastEvents.map((ev) => fetchOpenWecRoundDetail(series, year, ev, force).catch(() => null))
+  );
+
+  const ptsTable = series === 'imsa'
+    ? [350, 320, 300, 280, 260, 250, 240, 230, 220, 210]
+    : [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+
+  const carMap = new Map();
+  roundDetails.forEach((det) => {
+    if (!det || !Array.isArray(det.results) || det.results.length === 0) return;
+    const byCls = new Map();
+    det.results.forEach((r) => {
+      const cKey = r.cls || 'ALL';
+      if (!byCls.has(cKey)) byCls.set(cKey, []);
+      byCls.get(cKey).push(r);
+    });
+    byCls.forEach((rows) => {
+      const allZero = rows.every((r) => !r.roundPts && !r.pts);
+      rows.forEach((r, idx) => {
+        const addPts = allZero && !r.isDnf ? (ptsTable[idx] || 0) : Number(r.roundPts || r.pts || 0);
+        const k = `${r.cls || ''}:${r.car || r.team}`;
+        const prev = carMap.get(k) || { ...r, pts: 0 };
+        prev.pts += addPts;
+        if (!prev.crew && r.crew) prev.crew = r.crew;
+        carMap.set(k, prev);
+      });
+    });
+  });
+
+  const entries = Array.from(carMap.values())
+    .sort((a, b) => b.pts - a.pts);
+
+  // Recalculer pos par classe
+  const clsCounters = new Map();
+  entries.forEach((e) => {
+    const c = e.cls || 'ALL';
+    const nextPos = (clsCounters.get(c) || 0) + 1;
+    clsCounters.set(c, nextPos);
+    e.pos = nextPos;
+  });
+
+  if (entries.length === 0) return null;
+  const payload = { source: 'openwec', entries };
+  state.openwecStandingsCache[key] = payload;
+  return payload;
+}
+
+export async function fetchOpenWecLiveSession(series, year = '2026', force = false) {
+  if (!['wec', 'imsa', 'elms', 'alms'].includes(series)) return null;
+  const hasKey = Boolean((state.apiConfig.openwecKey || '').trim());
+  if (!hasKey) return null;
+
+  const seriesData = await loadOpenWecSeriesData(series, year, force);
+  if (!seriesData || !seriesData.ok || !seriesData.events.length) return null;
+
+  const todayMs = new Date(`${TODAY_ISO}T12:00:00`).getTime();
+  const activeEv = seriesData.events.find((ev) => {
+    if (!ev.isoDate) return false;
+    const diff = Math.abs(new Date(`${ev.isoDate}T12:00:00`).getTime() - todayMs) / 86400000;
+    return diff <= 3;
+  });
+  if (!activeEv?.openwecEventId) return null;
+
+  const sessRes = await fetchOpenWecSessions(seriesData.seriesKey, year, activeEv.openwecEventId, force);
+  if (!sessRes.ok || !sessRes.sessions.length) return null;
+
+  const targetSess = sessRes.sessions[sessRes.sessions.length - 1];
+  const sessionId = targetSess.session_id || targetSess.id;
+  if (!sessionId) return null;
+
+  const [resOut, rcOut] = await Promise.all([
+    fetchOpenWecSessionResults(sessionId, force),
+    fetchOpenWecSessionRaceControl(sessionId, force),
+  ]);
+  if (!resOut.ok || !resOut.results.length) return null;
+
+  const results = resOut.results.map((r, idx) => mapOpenWecResultRow(r, idx, series));
+  const payload = {
+    source: 'openwec',
+    eventName: activeEv.name,
+    sessionName: targetSess.name || targetSess.session_type || 'Séance',
+    results,
+    timeline: mapOpenWecRaceControlToTimeline(rcOut),
+  };
+  state.openwecLiveCache[series] = payload;
+  return payload;
+}
+
+
+export async function fetchOpenWecSessionSwitch(series, season, ev, targetSessionId, force = false) {
+  const key = `${series}:${season}:${ev.rd || ev.openwecEventId || ev.name}`;
+  const baseDetail = state.openwecRoundCache[key];
+  if (!targetSessionId) return baseDetail || null;
+
+  const [resOut, stintsOut, rcOut, gapsOut, paceOut, pitOut, consOut] = await Promise.all([
+    fetchOpenWecSessionResults(targetSessionId, force),
+    fetchOpenWecSessionStints(targetSessionId, force),
+    fetchOpenWecSessionRaceControl(targetSessionId, force),
+    fetchOpenWecSessionGaps(targetSessionId, force),
+    fetchOpenWecSessionPace(targetSessionId, force),
+    fetchOpenWecSessionPitWindow(targetSessionId, force),
+    fetchOpenWecSessionConsistency(targetSessionId, force),
+  ]);
+
+  if (!resOut.ok || !resOut.results.length) return baseDetail || null;
+
+  const gapsMap = new Map();
+  if (Array.isArray(gapsOut)) {
+    gapsOut.forEach((g) => {
+      const c = normCar(g.car_number || g.number || g.car);
+      if (c) gapsMap.set(c, g.gap_to_leader || g.gap || g.interval || '');
+    });
+  }
+
+  let mappedResults = resOut.results.map((r, idx) => {
+    const row = mapOpenWecResultRow(r, idx, series);
+    if ((row.gap === '-' || !row.gap) && gapsMap.has(row.car)) {
+      row.gap = gapsMap.get(row.car);
+    }
+    return row;
+  });
+
+  const stintsSummary = summarizeOpenWecStints(stintsOut, mappedResults);
+  const stintsCountMap = new Map(stintsSummary.map((s) => [s.car, s]));
+  mappedResults = mappedResults.map((row) => {
+    const st = stintsCountMap.get(row.car);
+    return st ? { ...row, stintCount: st.stints, pitStops: st.pitStops, bestLap: row.bestLap || st.bestLap } : row;
+  });
+
+  const resByCar = new Map(mappedResults.map((r) => [r.car, r]));
+  const paceSummary = (Array.isArray(paceOut) ? paceOut : []).map((p) => {
+    const car = normCar(p.car_number || p.number || p.car);
+    const ref = resByCar.get(car) || {};
+    return {
+      car, pos: ref.pos || 99, cls: p.class_name || ref.cls || '', team: p.team_name || ref.team || '',
+      driver: p.driver_name || p.driver || ref.crew || '', color: ref.color || '#3B82F6',
+      avgLap: p.average_lap || p.avg_lap || p.pace || '', bestLap: p.best_lap || ref.bestLap || '',
+      topPct: p.percentile_20 || p.median_lap || '',
+    };
+  }).filter((p) => p.car || p.driver).sort((a, b) => a.pos - b.pos);
+
+  const pitSummary = (Array.isArray(pitOut) ? pitOut : []).map((pw) => {
+    const car = normCar(pw.car_number || pw.number || pw.car);
+    const ref = resByCar.get(car) || {};
+    return {
+      car, pos: ref.pos || 99, cls: pw.class_name || ref.cls || '', team: pw.team_name || ref.team || '',
+      color: ref.color || '#3B82F6', pitStops: pw.pit_count ?? pw.stops ?? ref.pitStops ?? 0,
+      avgPitTime: pw.avg_pit_duration || pw.avg_pit_time || '', totalPitTime: pw.total_pit_time || '',
+      windowLaps: pw.window || (pw.first_pit_lap ? `T${pw.first_pit_lap}${pw.last_pit_lap ? ` → T${pw.last_pit_lap}` : ''}` : ''),
+    };
+  }).filter((pw) => pw.car).sort((a, b) => a.pos - b.pos);
+
+  const consistencySummary = (Array.isArray(consOut) ? consOut : []).map((c) => {
+    const car = normCar(c.car_number || c.number || c.car);
+    const ref = resByCar.get(car) || {};
+    return {
+      car, pos: ref.pos || 99, cls: c.class_name || ref.cls || '', team: c.team_name || ref.team || '',
+      driver: c.driver_name || c.driver || ref.driver || '', color: ref.color || '#3B82F6',
+      stdDev: c.std_dev ?? c.stddev ?? c.consistency_score ?? '', cleanLaps: c.clean_laps ?? c.laps ?? '',
+      bestLap: c.best_lap || ref.bestLap || '',
+    };
+  }).filter((c) => c.car || c.driver).sort((a, b) => (Number(a.stdDev) || 999) - (Number(b.stdDev) || 999));
+
+  const switched = {
+    ...(baseDetail || {}),
+    source: 'openwec',
+    sessionId: targetSessionId,
+    results: mappedResults,
+    stints: stintsOut,
+    stintsSummary,
+    paceSummary,
+    pitSummary,
+    consistencySummary,
+    gaps: gapsOut,
+    timeline: mapOpenWecRaceControlToTimeline(rcOut),
+  };
+  state.openwecRoundCache[key] = switched;
+  return switched;
 }

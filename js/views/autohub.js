@@ -1,10 +1,10 @@
 import { state, TODAY_ISO } from '../core/state.js';
-import { countryToFlagHtml, escapeHtml, escapeJsStr, formatDateFr } from '../core/utils.js?v=37';
+import { countryToFlagHtml, escapeHtml, escapeJsStr, formatDateFr } from '../core/utils.js?v=39';
 import { findCircuitInfo, hydrateCircuitSvg } from '../providers/circuits.js';
 import { renderUnifiedMotorsportLogo } from '../core/motorsport-logos.js';
 import { getConstructorMeta } from '../providers/entities.js';
 import { fetchF1RoundDetail } from '../providers/f1-history.js';
-import { fetchOpenWecRoundDetail } from '../providers/openwec.js?v=37';
+import { fetchOpenWecRoundDetail, fetchOpenWecSessionSwitch } from '../providers/openwec.js?v=39';
 import { NASCAR_2026_DATA } from '../providers/motorsport-history.js';
 import {
   ALMS_2026_DATA,
@@ -35,7 +35,7 @@ import {
   renderNascarStandings,
   renderPastRoundDetailView,
   renderWecTimingTower,
-} from './motorsport-tv.js?v=37';
+} from './motorsport-tv.js?v=39';
 
 const SERIES_BRANDING = {
   f1: {
@@ -191,6 +191,33 @@ function renderVerticalCalendarList(cal, series, yr, accentColor) {
   `;
 }
 
+function getOpenWecClassEntries(series, yr, classFilter) {
+  const cached = state.openwecStandingsCache?.[`${series}:${yr}`];
+  if (!cached || !Array.isArray(cached.entries) || cached.entries.length === 0) return null;
+  const cf = String(classFilter || '').trim().toLowerCase();
+  if (!cf || cf === 'all') return cached.entries;
+  const filtered = cached.entries.filter((r) => {
+    const rc = String(r.cls || '').trim().toLowerCase();
+    if (!rc) return false;
+    if (series === 'wec') {
+      if (cf === 'hypercar') return (rc.includes('hyper') || rc.includes('lmh') || rc.includes('lmdh')) && !rc.includes('gt');
+      if (cf === 'lmgt3') return rc.includes('gt3') || rc.includes('gte') || rc.includes('gt');
+    }
+    if (series === 'elms') {
+      if (cf === 'lmp2') return rc.includes('lmp2') && !rc.includes('pro') && !rc.includes('am');
+      if (cf.includes('pro')) return rc.includes('lmp2') && (rc.includes('pro') || rc.includes('am'));
+      if (cf === 'lmp3') return rc.includes('lmp3');
+      if (cf === 'lmgt3') return rc.includes('gt3') || rc.includes('gt');
+    }
+    if (series === 'alms') {
+      if (cf === 'gt') return rc === 'gt' || rc.includes('gt3');
+      return rc.includes(cf);
+    }
+    return rc.includes(cf);
+  });
+  return filtered.length > 0 ? filtered.map((r, i) => ({ ...r, pos: i + 1 })) : null;
+}
+
 function renderDriversStandingsTab(series, yr) {
   if (series === 'f1') {
     const drivers = state.f1Jolpica?.drivers || [];
@@ -235,18 +262,21 @@ function renderDriversStandingsTab(series, yr) {
 
   if (series === 'wec') {
     const wf = state.wecClassFilter === 'lmgt3' ? 'lmgt3' : 'hypercar';
-    const entries = wf === 'lmgt3' ? WEC_2026_DATA.lmgt3Drivers : WEC_2026_DATA.hypercarDrivers;
+    const owecEntries = getOpenWecClassEntries('wec', yr, wf);
+    const entries = owecEntries || (wf === 'lmgt3' ? WEC_2026_DATA.lmgt3Drivers : WEC_2026_DATA.hypercarDrivers);
     return renderWecTimingTower(entries, wf, true);
   }
 
   if (series === 'formulae') return renderFormulaEStandings(EXTRA_SERIES_DRIVERS.formulae);
   if (series === 'alms') {
     const af = state.almsClassFilter && state.almsClassFilter !== 'ALL' ? state.almsClassFilter : 'Hypercar';
-    return renderAlmsTimingTower(ALMS_2026_DATA.standings, null, af);
+    const owecEntries = getOpenWecClassEntries('alms', yr, af);
+    return renderAlmsTimingTower(owecEntries || ALMS_2026_DATA.standings, null, af);
   }
   if (series === 'elms') {
     const ef = state.elmsClassFilter || 'LMP2';
-    const filtered = ELMS_2026_DATA.standings.filter((s) => s.cls === ef);
+    const owecEntries = getOpenWecClassEntries('elms', yr, ef);
+    const filtered = owecEntries || ELMS_2026_DATA.standings.filter((s) => s.cls === ef);
     return renderElmsTimingTower(filtered, ef);
   }
   if (series === 'gtwc') {
@@ -256,7 +286,9 @@ function renderDriversStandingsTab(series, yr) {
   }
 
   if (series === 'imsa') {
-    const filtered = IMSA_2026_DATA.standings.filter((s) => !state.imsaClassFilter || state.imsaClassFilter === 'ALL' || s.cls === state.imsaClassFilter);
+    const ic = state.imsaClassFilter || 'ALL';
+    const owecEntries = getOpenWecClassEntries('imsa', yr, ic);
+    const filtered = owecEntries || IMSA_2026_DATA.standings.filter((s) => !state.imsaClassFilter || state.imsaClassFilter === 'ALL' || s.cls === state.imsaClassFilter);
     return `
       <div class="space-y-3">
         <div class="flex flex-wrap gap-2">
@@ -313,9 +345,10 @@ function renderConstructorsStandingsTab(series, yr) {
   let rawRows = [];
   if (series === 'wec') {
     const wf = state.wecClassFilter === 'lmgt3' ? 'lmgt3' : 'hypercar';
-    rawRows = wf === 'lmgt3' ? WEC_2026_DATA.lmgt3Drivers : WEC_2026_DATA.hypercarDrivers;
+    rawRows = getOpenWecClassEntries('wec', yr, wf) || (wf === 'lmgt3' ? WEC_2026_DATA.lmgt3Drivers : WEC_2026_DATA.hypercarDrivers);
   } else if (series === 'imsa') {
-    rawRows = IMSA_2026_DATA.standings.filter((s) => !state.imsaClassFilter || state.imsaClassFilter === 'ALL' || s.cls === state.imsaClassFilter);
+    const ic = state.imsaClassFilter || 'ALL';
+    rawRows = getOpenWecClassEntries('imsa', yr, ic) || IMSA_2026_DATA.standings.filter((s) => !state.imsaClassFilter || state.imsaClassFilter === 'ALL' || s.cls === state.imsaClassFilter);
   } else if (series === 'elms') {
     const ef = state.elmsClassFilter || 'LMP2';
     rawRows = ELMS_2026_DATA.standings.filter((s) => s.cls === ef);
@@ -587,12 +620,28 @@ export function renderAutoHub() {
     const isLoading = (state.autoSeries === 'f1' || isOwecSeries) && !detailData && state.isLoadingRoundDetail;
     bodyHtml = renderPastRoundDetailView(state.autoSelectedRound, detailData, isLoading);
   } else if (activeTab === 'live') {
+    const owecLive = state.openwecLiveCache?.[state.autoSeries];
     if (state.autoSeries === 'f1') bodyHtml = renderF1BroadcastLive(state.f1Live, yr);
-    else if (state.autoSeries === 'wec') bodyHtml = renderWecTimingTower(WEC_2026_DATA.hypercarDrivers, 'hypercar', true);
+    else if (state.autoSeries === 'wec') {
+      const wf = state.wecClassFilter === 'lmgt3' ? 'lmgt3' : 'hypercar';
+      const rows = (owecLive?.results?.length ? owecLive.results.filter((r) => !r.cls || r.cls.toLowerCase().includes(wf === 'lmgt3' ? 'gt' : 'hyper')) : null)
+        || (wf === 'lmgt3' ? WEC_2026_DATA.lmgt3Drivers : WEC_2026_DATA.hypercarDrivers);
+      bodyHtml = renderWecTimingTower(rows, wf, true);
+    }
     else if (state.autoSeries === 'formulae') bodyHtml = renderFormulaEStandings(EXTRA_SERIES_DRIVERS.formulae);
-    else if (state.autoSeries === 'alms') bodyHtml = renderAlmsTimingTower(ALMS_2026_DATA.standings, null, state.almsClassFilter && state.almsClassFilter !== 'ALL' ? state.almsClassFilter : 'Hypercar');
-    else if (state.autoSeries === 'elms') bodyHtml = renderElmsTimingTower(ELMS_2026_DATA.standings, state.elmsClassFilter);
+    else if (state.autoSeries === 'alms') {
+      const af = state.almsClassFilter && state.almsClassFilter !== 'ALL' ? state.almsClassFilter : 'Hypercar';
+      bodyHtml = renderAlmsTimingTower(owecLive?.results?.length ? owecLive.results : ALMS_2026_DATA.standings, null, af);
+    }
+    else if (state.autoSeries === 'elms') {
+      const ef = state.elmsClassFilter || 'LMP2';
+      const rows = owecLive?.results?.length ? owecLive.results : ELMS_2026_DATA.standings.filter((s) => s.cls === ef);
+      bodyHtml = renderElmsTimingTower(rows, ef);
+    }
     else if (state.autoSeries === 'gtwc') bodyHtml = renderGtwcTimingTower(GTWC_2026_DATA.standings.filter((s) => s.cls === state.gtwcClassFilter), state.gtwcClassFilter);
+    else if (state.autoSeries === 'imsa' && owecLive?.results?.length) {
+      bodyHtml = renderImsaTimingTower(owecLive.results, state.imsaClassFilter || 'ALL');
+    }
     else bodyHtml = renderDriversStandingsTab(state.autoSeries, yr);
   } else if (activeTab === 'calendar') {
     const cal = getSeriesCalendar(state.autoSeries, yr);
@@ -688,6 +737,7 @@ export async function openRoundDetail(ctx) {
   state.autoSelectedRound = ctx;
   state.pastRoundClass = '';
   state.tableClassFilters = {};
+  state.openwecAnalyticsTab = 'stints';
   if (ctx.series === 'f1') {
     state.isLoadingRoundDetail = true;
     renderAutoHub();
@@ -712,9 +762,21 @@ export async function refreshAutoHub() {
   state.f1Jolpica = null;
   state.openwecSeriesData = {};
   state.openwecRoundCache = {};
+  state.openwecStandingsCache = {};
+  state.openwecLiveCache = {};
   state.nascarLive = null;
   state.f1RoundDetailCache = {};
   await loadAutoHubData(true);
   await ensureF1DriversAndSeason(true);
+  renderAutoHub();
+}
+
+export async function switchOpenWecSession(sessionId) {
+  const ctx = state.autoSelectedRound;
+  if (!ctx || !sessionId) return;
+  state.isLoadingRoundDetail = true;
+  renderAutoHub();
+  await fetchOpenWecSessionSwitch(ctx.series, ctx.season, ctx.ev, sessionId);
+  state.isLoadingRoundDetail = false;
   renderAutoHub();
 }

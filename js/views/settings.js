@@ -1,6 +1,6 @@
 import { clearAllCache, getCacheStats } from '../core/cache.js';
 import { saveApiConfig, state } from '../core/state.js';
-import { escapeHtml, showToast } from '../core/utils.js?v=36';
+import { escapeHtml, showToast } from '../core/utils.js?v=39';
 import { checkApiSportsStatus } from '../providers/api-sports.js';
 import { testSportsApiProKey } from '../providers/darts.js';
 

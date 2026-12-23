@@ -1,5 +1,5 @@
 import { getCache, setCache } from '../core/cache.js';
-import { formatTimeLocal } from '../core/utils.js?v=36';
+import { formatTimeLocal } from '../core/utils.js?v=39';
 
 function parseTennisCompetition(comp, rawTournament, sportId, leagueMeta, groupingName = '') {
   const competitors = comp.competitors || [];

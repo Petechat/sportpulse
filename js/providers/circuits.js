@@ -1,5 +1,5 @@
 import { getCache, setCache } from '../core/cache.js';
-import { normalizeText } from '../core/utils.js?v=36';
+import { normalizeText } from '../core/utils.js?v=39';
 
 const GH_RAW_BASE = ['https://raw.', 'githubusercontent.com'].join('');
 

@@ -1,5 +1,5 @@
 import { state } from '../core/state.js';
-import { countryToFlagHtml, escapeHtml, escapeJsStr, formatDateFr, translateLabelFr } from '../core/utils.js?v=37';
+import { countryToFlagHtml, escapeHtml, escapeJsStr, formatDateFr, translateLabelFr } from '../core/utils.js?v=39';
 import { findCircuitInfo, hydrateCircuitSvg } from '../providers/circuits.js';
 import { renderUnifiedMotorsportLogo } from '../core/motorsport-logos.js';
 import { findOpenF1DriverMeta, getConstructorMeta, WEC_PACK_ASSETS } from '../providers/entities.js';
@@ -951,6 +951,7 @@ function renderSeriesStartingGrid(series, gridRows, season, maxRound, gridOpts =
               <p class="text-[9px] text-slate-400 truncate">${escapeHtml(sub)}</p>
             </div>
           </div>
+          ${r.bestLap ? `<span class="text-[10px] font-mono font-bold text-cyan-300 shrink-0">${escapeHtml(r.bestLap)}</span>` : ''}
         </div>
       </div>
     `;
@@ -1307,11 +1308,151 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
       : detailData.results;
     if (filteredOwec.length > 0) {
       const allZero = filteredOwec.every((r) => !r.roundPts && !r.pts);
-      const acoPts = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+      const acoPts = series === 'imsa'
+        ? [350, 320, 300, 280, 260, 250, 240, 230, 220, 210]
+        : [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
       effectiveResults = filteredOwec.map((r, idx) => {
         const computedPts = allZero && !r.isDnf ? (acoPts[idx] || 0) : (r.roundPts ?? r.pts ?? 0);
         return { ...r, pos: idx + 1, roundPts: computedPts, pts: computedPts };
       });
+    }
+  }
+
+  let effectiveGrid = gridDetail.grid;
+  if (detailData?.source === 'openwec' && Array.isArray(detailData.grid) && detailData.grid.length > 0) {
+    const filteredGrid = gridCls && gridCls !== 'ALL'
+      ? (gridCls === 'LMP2 + PRO/AM'
+          ? detailData.grid.filter((r) => matchesSeriesClass(r.cls, 'LMP2') || matchesSeriesClass(r.cls, 'LMP2 PRO/AM'))
+          : detailData.grid.filter((r) => matchesSeriesClass(r.cls, gridCls)))
+      : detailData.grid;
+    if (filteredGrid.length > 0) {
+      effectiveGrid = filteredGrid.map((r, idx) => ({ ...r, gridPos: idx + 1 }));
+    }
+  }
+
+  const filterClsRows = (arr) => {
+    if (!Array.isArray(arr)) return [];
+    return activeCls && activeCls !== 'ALL'
+      ? arr.filter((s) => !s.cls || matchesSeriesClass(s.cls, activeCls))
+      : arr;
+  };
+
+  let stintsHtml = '';
+  if (detailData?.source === 'openwec') {
+    const stRows = filterClsRows(detailData.stintsSummary);
+    const paceRows = filterClsRows(detailData.paceSummary);
+    const pitRows = filterClsRows(detailData.pitSummary);
+    const consRows = filterClsRows(detailData.consistencySummary);
+    const aTabs = [];
+    if (stRows.length > 0) aTabs.push({ id: 'stints', label: 'Relais & Arrêts' });
+    if (paceRows.length > 0) aTabs.push({ id: 'pace', label: 'Rythme (Pace)' });
+    if (pitRows.length > 0) aTabs.push({ id: 'pit', label: 'Fenêtres Pit' });
+    if (consRows.length > 0) aTabs.push({ id: 'consistency', label: 'Régularité' });
+
+    if (aTabs.length > 0) {
+      const curATab = aTabs.some((t) => t.id === state.openwecAnalyticsTab) ? state.openwecAnalyticsTab : aTabs[0].id;
+      const crewClick = (row) => `openCrewFromCard(${JSON.stringify({
+        ...row,
+        seriesId: series,
+        seriesName: `${series.toUpperCase()} ${row.cls || activeCls || ''}`,
+        season,
+        maxRound: Number(ev.rd || 1),
+        sessionId: detailData.sessionId || '',
+      }).replace(/'/g, '&#39;')})`;
+
+      let aBody = '';
+      if (curATab === 'stints') {
+        aBody = stRows.slice(0, 15).map((s) => `
+          <div onclick='${crewClick(s)}' class="m3-touch cursor-pointer px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-white/5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-5 font-black tabular-nums ${s.pos <= 3 ? 'text-amber-400' : 'text-slate-400'}">${s.pos}</span>
+              <span class="w-1 h-5 rounded-full shrink-0" style="background:${s.color}"></span>
+              <span class="font-black italic w-9 shrink-0">${escapeHtml(s.car)}</span>
+              <div class="min-w-0">
+                <p class="font-bold truncate">${escapeHtml(s.team)}</p>
+                <p class="text-[10px] ${tvTheme.sub} truncate">${escapeHtml(s.drivers)}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${s.bestLap ? `<span class="text-[11px] font-mono text-purple-300 hidden sm:inline" title="Meilleur tour">⏱ ${escapeHtml(s.bestLap)}</span>` : ''}
+              <span class="px-2 py-0.5 rounded bg-black/30 border border-white/10 font-bold text-[10px] tabular-nums">${s.stints} relais • ${s.pitStops} arrêts</span>
+            </div>
+          </div>
+        `).join('');
+      } else if (curATab === 'pace') {
+        aBody = paceRows.slice(0, 15).map((p) => `
+          <div onclick='${crewClick(p)}' class="m3-touch cursor-pointer px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-white/5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-5 font-black tabular-nums ${p.pos <= 3 ? 'text-amber-400' : 'text-slate-400'}">${p.pos}</span>
+              <span class="w-1 h-5 rounded-full shrink-0" style="background:${p.color}"></span>
+              <span class="font-black italic w-9 shrink-0">${escapeHtml(p.car)}</span>
+              <div class="min-w-0">
+                <p class="font-bold truncate">${escapeHtml(p.team || p.driver)}</p>
+                <p class="text-[10px] ${tvTheme.sub} truncate">${escapeHtml(p.driver || '')}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 font-mono text-[11px]">
+              ${p.avgLap ? `<span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-bold">Moy ${escapeHtml(String(p.avgLap))}</span>` : ''}
+              ${p.bestLap ? `<span class="text-purple-300 hidden sm:inline">Best ${escapeHtml(String(p.bestLap))}</span>` : ''}
+            </div>
+          </div>
+        `).join('');
+      } else if (curATab === 'pit') {
+        aBody = pitRows.slice(0, 15).map((pw) => `
+          <div onclick='${crewClick(pw)}' class="m3-touch cursor-pointer px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-white/5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-5 font-black tabular-nums ${pw.pos <= 3 ? 'text-amber-400' : 'text-slate-400'}">${pw.pos}</span>
+              <span class="w-1 h-5 rounded-full shrink-0" style="background:${pw.color}"></span>
+              <span class="font-black italic w-9 shrink-0">${escapeHtml(pw.car)}</span>
+              <div class="min-w-0">
+                <p class="font-bold truncate">${escapeHtml(pw.team)}</p>
+                ${pw.windowLaps ? `<p class="text-[10px] ${tvTheme.sub} truncate">Fenêtre : ${escapeHtml(String(pw.windowLaps))}</p>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 text-[11px]">
+              ${pw.avgPitTime ? `<span class="font-mono text-amber-300 hidden sm:inline">Moy ${escapeHtml(String(pw.avgPitTime))}</span>` : ''}
+              <span class="px-2 py-0.5 rounded bg-black/30 border border-white/10 font-bold text-[10px] tabular-nums">${pw.pitStops} arrêts</span>
+            </div>
+          </div>
+        `).join('');
+      } else if (curATab === 'consistency') {
+        aBody = consRows.slice(0, 15).map((c, idx) => `
+          <div onclick='${crewClick(c)}' class="m3-touch cursor-pointer px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-white/5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-5 font-black tabular-nums ${idx < 3 ? 'text-emerald-400' : 'text-slate-400'}">${idx + 1}</span>
+              <span class="w-1 h-5 rounded-full shrink-0" style="background:${c.color}"></span>
+              <span class="font-black italic w-9 shrink-0">${escapeHtml(c.car)}</span>
+              <div class="min-w-0">
+                <p class="font-bold truncate">${escapeHtml(c.driver || c.team)}</p>
+                <p class="text-[10px] ${tvTheme.sub} truncate">${escapeHtml(c.team)}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 font-mono text-[11px]">
+              ${c.cleanLaps ? `<span class="text-slate-400 hidden sm:inline">${escapeHtml(String(c.cleanLaps))} tours</span>` : ''}
+              ${c.stdDev !== '' ? `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">σ ${escapeHtml(String(c.stdDev))}</span>` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      stintsHtml = `
+        <div class="rounded-3xl ${tvTheme.card} border overflow-hidden shadow-xl">
+          <div class="px-4 py-3 ${tvTheme.header} border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              ${renderUnifiedMotorsportLogo(series, 'h-3.5 w-auto')}
+              <span class="font-black text-xs uppercase tracking-wider">Analytique &amp; Stratégie (OpenWEC)</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${aTabs.map((t) => `
+                <button onclick="setOwecAnalyticsTab('${t.id}')" class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase transition ${
+                  curATab === t.id ? 'bg-cyan-500 text-slate-950 shadow' : 'bg-black/30 text-slate-300 border border-white/10 hover:text-white'
+                }">${t.label}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="divide-y divide-white/10">${aBody}</div>
+        </div>
+      `;
     }
   }
   const effectiveTimeline = (detailData && Array.isArray(detailData.timeline) && detailData.timeline.length > 0)
@@ -1339,7 +1480,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
   };
 
   let arrivalHtml = '';
-  const arrivalRows = (effectiveResults.length > 0 ? effectiveResults : gen.results).map((r) => ({ ...r, seriesId: series, season, maxRound: Number(ev.rd || 1) }));
+  const arrivalRows = (effectiveResults.length > 0 ? effectiveResults : gen.results).map((r) => ({ ...r, seriesId: series, season, maxRound: Number(ev.rd || 1), sessionId: detailData?.sessionId || '' }));
   if (series === 'wec') arrivalHtml = renderWecTimingTower(arrivalRows, (activeCls || 'hypercar').toLowerCase(), false, ev.rd, 'wec:arrival');
   else if (series === 'formulae') arrivalHtml = renderFormulaEStandings(arrivalRows, ev.rd);
   else if (series === 'alms') arrivalHtml = renderAlmsTimingTower(arrivalRows, ev.rd, activeCls && activeCls !== 'ALL' ? activeCls : 'Hypercar', 'alms:arrival');
@@ -1675,15 +1816,29 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
     `;
   }
 
+  const owecSessionTabsHtml = (detailData?.source === 'openwec' && Array.isArray(detailData.sessions) && detailData.sessions.length > 1) ? `
+    <div class="flex flex-wrap items-center gap-1.5">
+      <span class="text-[10px] font-black uppercase text-slate-400 mr-1">Séance :</span>
+      ${detailData.sessions.map((s) => `
+        <button onclick="switchOpenWecSession('${escapeJsStr(s.id)}')" class="m3-touch px-3 py-1 rounded-full text-[11px] font-black transition ${
+          String(detailData.sessionId) === String(s.id)
+            ? tvTheme.badge
+            : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-slate-600 dark:text-slate-300 hover:border-blue-500'
+        }">${escapeHtml(s.label)}</button>
+      `).join('')}
+    </div>
+  ` : '';
+
   return `
     <div class="space-y-5">
       ${headerHtml}
+      ${owecSessionTabsHtml}
       ${classTabsHtml}
 
       ${effectiveTimeline.length > 0 ? `
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div class="lg:col-span-2">
-            ${renderSeriesStartingGrid(series, gridDetail.grid, season, ev.rd, gridOptions)}
+            ${renderSeriesStartingGrid(series, effectiveGrid, season, ev.rd, gridOptions)}
           </div>
           <div class="rounded-3xl ${tvTheme.card} border p-4 space-y-3">
             <h3 class="font-black text-xs uppercase tracking-wider text-slate-300 border-b border-slate-800 pb-2">Timeline — Moments Clés</h3>
@@ -1701,6 +1856,8 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
       ` : renderSeriesStartingGrid(series, gridDetail.grid, season, ev.rd, gridOptions)}
 
       ${arrivalHtml}
+
+      ${stintsHtml}
 
       ${bottomTablesHtml}
     </div>

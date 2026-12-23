@@ -1,5 +1,5 @@
 import { getCache, setCache } from '../core/cache.js';
-import { loadOpenWecSeriesData } from './openwec.js?v=36';
+import { fetchOpenWecLiveSession, fetchOpenWecSeasonStandings, loadOpenWecSeriesData } from './openwec.js?v=39';
 import { state, TODAY_ISO } from '../core/state.js';
 
 export const WEC_2026_DATA = {
@@ -450,7 +450,11 @@ export async function loadAutoHubData(force = false) {
   if (['wec', 'imsa', 'elms', 'alms'].includes(state.autoSeries)) {
     try {
       const yr = state.autoSeason || '2026';
-      await loadOpenWecSeriesData(state.autoSeries, yr, force);
+      await Promise.allSettled([
+        loadOpenWecSeriesData(state.autoSeries, yr, force),
+        fetchOpenWecSeasonStandings(state.autoSeries, yr, force),
+        fetchOpenWecLiveSession(state.autoSeries, yr, force),
+      ]);
     } catch {}
   }
 

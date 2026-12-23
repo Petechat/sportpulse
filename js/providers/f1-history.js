@@ -1,6 +1,6 @@
 import { getCache, setCache } from '../core/cache.js';
 import { state } from '../core/state.js';
-import { normalizeText, translateLabelFr } from '../core/utils.js?v=36';
+import { normalizeText, translateLabelFr } from '../core/utils.js?v=39';
 
 export async function fetchF1RoundDetail(season, round) {
   const key = `${season}:${round}`;
