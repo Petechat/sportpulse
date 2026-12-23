@@ -1,10 +1,10 @@
 import { state, TODAY_ISO } from '../core/state.js';
-import { countryToFlagHtml, escapeHtml, escapeJsStr, formatDateFr } from '../core/utils.js?v=39';
+import { countryToFlagHtml, escapeHtml, escapeJsStr, formatDateFr } from '../core/utils.js?v=40';
 import { findCircuitInfo, hydrateCircuitSvg } from '../providers/circuits.js';
 import { renderUnifiedMotorsportLogo } from '../core/motorsport-logos.js';
 import { getConstructorMeta } from '../providers/entities.js';
 import { fetchF1RoundDetail } from '../providers/f1-history.js';
-import { fetchOpenWecRoundDetail, fetchOpenWecSessionSwitch } from '../providers/openwec.js?v=39';
+import { fetchOpenWecLiveSession, fetchOpenWecRoundDetail, fetchOpenWecSessionSwitch } from '../providers/openwec.js?v=40';
 import { NASCAR_2026_DATA } from '../providers/motorsport-history.js';
 import {
   ALMS_2026_DATA,
@@ -35,7 +35,7 @@ import {
   renderNascarStandings,
   renderPastRoundDetailView,
   renderWecTimingTower,
-} from './motorsport-tv.js?v=39';
+} from './motorsport-tv.js?v=40';
 
 const SERIES_BRANDING = {
   f1: {
@@ -593,10 +593,13 @@ export function renderAutoHub() {
     </div>
   ` : '';
 
+  const isOwecEndurance = ['wec', 'imsa', 'elms', 'alms'].includes(state.autoSeries);
+  const testLiveActive = Boolean(isOwecEndurance && state.openwecLiveTestMode?.[state.autoSeries]);
+
   // Onglets dans l'ordre exact demandé : [En direct si actif] -> Calendrier -> Classement Pilotes -> Classement Constructeurs
   const navTabs = [];
-  if (sessionActive) {
-    navTabs.push({ id: 'live', label: '● En direct / Week-end en cours', live: true });
+  if (sessionActive || testLiveActive) {
+    navTabs.push({ id: 'live', label: testLiveActive && !sessionActive ? '● Direct (Test OpenWEC)' : '● En direct / Week-end en cours', live: true });
   }
   navTabs.push(
     { id: 'calendar', label: 'Calendrier' },
@@ -605,9 +608,12 @@ export function renderAutoHub() {
   if (!['elms', 'alms'].includes(state.autoSeries)) {
     navTabs.push({ id: 'constructors', label: 'Classement Constructeurs' });
   }
+  if (isOwecEndurance && !sessionActive && !testLiveActive) {
+    navTabs.push({ id: 'test-live', label: '▶ Tester Direct (OpenWEC)', action: `testOpenWecLive('${state.autoSeries}')` });
+  }
 
-  const validTabIds = navTabs.map((t) => t.id);
-  const activeTab = validTabIds.includes(state.autoSubTab) ? state.autoSubTab : (sessionActive ? 'live' : 'calendar');
+  const validTabIds = navTabs.filter((t) => !t.action).map((t) => t.id);
+  const activeTab = validTabIds.includes(state.autoSubTab) ? state.autoSubTab : ((sessionActive || testLiveActive) ? 'live' : 'calendar');
 
   let bodyHtml = '';
   if (state.autoSelectedRound && state.autoSelectedRound.series === state.autoSeries) {
@@ -621,26 +627,109 @@ export function renderAutoHub() {
     bodyHtml = renderPastRoundDetailView(state.autoSelectedRound, detailData, isLoading);
   } else if (activeTab === 'live') {
     const owecLive = state.openwecLiveCache?.[state.autoSeries];
+    const filterOwecLiveRows = (seriesId, rawRows, clsFilter) => {
+      if (!Array.isArray(rawRows) || rawRows.length === 0) return null;
+      const tc = String(clsFilter || '').trim().toLowerCase();
+      let filtered = rawRows;
+      if (tc && tc !== 'all') {
+        filtered = rawRows.filter((r) => {
+          const rc = String(r.cls || '').trim().toLowerCase();
+          if (!rc) return false;
+          if (seriesId === 'wec') return tc === 'lmgt3' ? (rc.includes('gt3') || rc.includes('gt')) : (rc.includes('hyper') || rc.includes('lmh') || rc.includes('lmdh')) && !rc.includes('gt');
+          if (seriesId === 'elms') {
+            if (tc === 'lmp2') return rc.includes('lmp2') && !rc.includes('pro') && !rc.includes('am');
+            if (tc.includes('pro')) return rc.includes('lmp2') && (rc.includes('pro') || rc.includes('am'));
+            if (tc === 'lmp3') return rc.includes('lmp3');
+            if (tc === 'lmgt3') return rc.includes('gt3') || rc.includes('gt');
+          }
+          if (seriesId === 'alms') return tc === 'gt' ? (rc === 'gt' || rc.includes('gt3')) : rc.includes(tc);
+          if (seriesId === 'imsa') {
+            if (tc === 'gtd pro') return rc.includes('gtd') && rc.includes('pro');
+            if (tc === 'gtd') return rc === 'gtd' || (rc.includes('gtd') && !rc.includes('pro'));
+            return rc.includes(tc);
+          }
+          return rc.includes(tc);
+        });
+      }
+      if (!filtered.length) return null;
+      return filtered.map((r, i) => ({ ...r, pos: i + 1 }));
+    };
+
+    const renderOwecLiveMeta = () => {
+      if (!isOwecEndurance) return '';
+      if (state.isLoadingLiveAuto) {
+        return `<div class="p-6 rounded-3xl bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-center text-xs text-slate-500">Connexion au flux Direct OpenWEC...</div>`;
+      }
+      const hasKey = Boolean((state.apiConfig.openwecKey || '').trim());
+      if (!owecLive) {
+        return `
+          <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div>
+              <p class="font-black text-amber-400">${hasKey ? 'Aucune séance OpenWEC trouvée pour cette saison' : 'Clé API OpenWEC requise pour le flux Direct'}</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">${hasKey ? 'Vérifiez la saison sélectionnée (2026) ou réessayez via Actualiser. Affichage des données locales en attendant.' : 'Renseignez votre clé dans Paramètres → OpenWEC API.'}</p>
+            </div>
+            ${testLiveActive ? `<button onclick="stopTestOpenWecLive('${state.autoSeries}')" class="px-3 py-1.5 rounded-full bg-slate-800 text-white font-bold text-[11px]">Quitter le test</button>` : ''}
+          </div>
+        `;
+      }
+      return `
+        <div class="p-3.5 rounded-2xl ${activeTvTheme.card} border flex flex-wrap items-center justify-between gap-3 shadow">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${owecLive.isSimulatedTest ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40' : 'bg-red-600 text-white animate-pulse'}">${owecLive.isSimulatedTest ? 'TEST DIRECT • DERNIÈRE SÉANCE' : '● LIVE OPENWEC'}</span>
+            <div class="min-w-0">
+              <p class="font-black text-xs sm:text-sm truncate">${escapeHtml(owecLive.eventName || activeBrand.label)} — ${escapeHtml(owecLive.sessionName || 'Séance')}</p>
+              <p class="text-[10px] ${activeTvTheme.sub}">${owecLive.results?.length || 0} voitures classées${owecLive.eventDate ? ` • ${escapeHtml(owecLive.eventDate)}` : ''}</p>
+            </div>
+          </div>
+          ${testLiveActive ? `<button onclick="stopTestOpenWecLive('${state.autoSeries}')" class="px-3 py-1.5 rounded-full bg-black/40 border border-white/15 text-xs font-bold hover:bg-white/10 transition">Quitter le test</button>` : ''}
+        </div>
+      `;
+    };
+
+    const renderOwecLiveTimeline = () => {
+      if (!owecLive?.timeline?.length) return '';
+      const flagColor = (f) => f === 'RED' ? 'bg-red-500' : (f === 'YELLOW' || f === 'DOUBLE YELLOW') ? 'bg-amber-400' : f === 'PURPLE' ? 'bg-purple-500' : f === 'CHEQUERED' ? 'bg-white' : 'bg-emerald-500';
+      return `
+        <div class="rounded-3xl ${activeTvTheme.card} border p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-white/10 pb-2">
+            <h3 class="font-black text-xs uppercase tracking-wider text-slate-300">Direction de course (Race Control OpenWEC)</h3>
+            <span class="text-[10px] font-black text-cyan-300">${owecLive.timeline.length} événements</span>
+          </div>
+          <div class="relative pl-5 space-y-2.5 before:content-[''] before:absolute before:left-1.5 before:top-1 before:bottom-1 before:w-0.5 before:bg-slate-700">
+            ${owecLive.timeline.map((t) => `
+              <div class="relative">
+                <span class="absolute -left-[18px] top-1 w-2.5 h-2.5 rounded-full ${flagColor(t.flag)} ring-2 ring-[#111319]"></span>
+                <p class="text-[10px] font-black text-blue-400 uppercase">${escapeHtml(t.lap)}</p>
+                <p class="text-xs text-slate-200 leading-snug">${escapeHtml(t.text)}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    };
+
     if (state.autoSeries === 'f1') bodyHtml = renderF1BroadcastLive(state.f1Live, yr);
     else if (state.autoSeries === 'wec') {
       const wf = state.wecClassFilter === 'lmgt3' ? 'lmgt3' : 'hypercar';
-      const rows = (owecLive?.results?.length ? owecLive.results.filter((r) => !r.cls || r.cls.toLowerCase().includes(wf === 'lmgt3' ? 'gt' : 'hyper')) : null)
-        || (wf === 'lmgt3' ? WEC_2026_DATA.lmgt3Drivers : WEC_2026_DATA.hypercarDrivers);
-      bodyHtml = renderWecTimingTower(rows, wf, true);
+      const rows = filterOwecLiveRows('wec', owecLive?.results, wf) || (wf === 'lmgt3' ? WEC_2026_DATA.lmgt3Drivers : WEC_2026_DATA.hypercarDrivers);
+      bodyHtml = `<div class="space-y-4">${renderOwecLiveMeta()}${renderWecTimingTower(rows, wf, true)}${renderOwecLiveTimeline()}</div>`;
     }
     else if (state.autoSeries === 'formulae') bodyHtml = renderFormulaEStandings(EXTRA_SERIES_DRIVERS.formulae);
     else if (state.autoSeries === 'alms') {
       const af = state.almsClassFilter && state.almsClassFilter !== 'ALL' ? state.almsClassFilter : 'Hypercar';
-      bodyHtml = renderAlmsTimingTower(owecLive?.results?.length ? owecLive.results : ALMS_2026_DATA.standings, null, af);
+      const rows = filterOwecLiveRows('alms', owecLive?.results, af) || ALMS_2026_DATA.standings;
+      bodyHtml = `<div class="space-y-4">${renderOwecLiveMeta()}${renderAlmsTimingTower(rows, null, af)}${renderOwecLiveTimeline()}</div>`;
     }
     else if (state.autoSeries === 'elms') {
       const ef = state.elmsClassFilter || 'LMP2';
-      const rows = owecLive?.results?.length ? owecLive.results : ELMS_2026_DATA.standings.filter((s) => s.cls === ef);
-      bodyHtml = renderElmsTimingTower(rows, ef);
+      const rows = filterOwecLiveRows('elms', owecLive?.results, ef) || ELMS_2026_DATA.standings.filter((s) => s.cls === ef);
+      bodyHtml = `<div class="space-y-4">${renderOwecLiveMeta()}${renderElmsTimingTower(rows, ef)}${renderOwecLiveTimeline()}</div>`;
     }
     else if (state.autoSeries === 'gtwc') bodyHtml = renderGtwcTimingTower(GTWC_2026_DATA.standings.filter((s) => s.cls === state.gtwcClassFilter), state.gtwcClassFilter);
-    else if (state.autoSeries === 'imsa' && owecLive?.results?.length) {
-      bodyHtml = renderImsaTimingTower(owecLive.results, state.imsaClassFilter || 'ALL');
+    else if (state.autoSeries === 'imsa') {
+      const imsaCls = state.imsaClassFilter || 'ALL';
+      const rows = filterOwecLiveRows('imsa', owecLive?.results, imsaCls) || IMSA_2026_DATA.standings.filter((s) => imsaCls === 'ALL' || s.cls === imsaCls);
+      bodyHtml = `<div class="space-y-4">${renderOwecLiveMeta()}${renderImsaTimingTower(rows, imsaCls)}${renderOwecLiveTimeline()}</div>`;
     }
     else bodyHtml = renderDriversStandingsTab(state.autoSeries, yr);
   } else if (activeTab === 'calendar') {
@@ -699,7 +788,7 @@ export function renderAutoHub() {
           ${navTabs.map((t) => {
             const isSel = activeTab === t.id;
             return `
-              <button onclick="setAutoSubTab('${t.id}')" class="m3-touch shrink-0 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-black transition ${
+              <button onclick="${t.action ? t.action : `setAutoSubTab('${t.id}')`}" class="m3-touch shrink-0 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-black transition ${
                 isSel
                   ? (t.live ? 'bg-red-600 text-white shadow' : 'bg-m3-primaryContainerLight dark:bg-m3-primaryContainerDark text-m3-primaryLight dark:text-m3-primaryDark shadow')
                   : (t.live ? 'bg-red-500/15 text-red-500 border border-red-500/30' : 'bg-m3-surfaceLight dark:bg-m3-surfaceDark border border-m3-outlineLight dark:border-m3-outlineDark text-slate-600 dark:text-slate-300')
@@ -778,5 +867,23 @@ export async function switchOpenWecSession(sessionId) {
   renderAutoHub();
   await fetchOpenWecSessionSwitch(ctx.series, ctx.season, ctx.ev, sessionId);
   state.isLoadingRoundDetail = false;
+  renderAutoHub();
+}
+
+export async function testOpenWecLive(series) {
+  if (!['wec', 'imsa', 'elms', 'alms'].includes(series)) return;
+  if (!state.openwecLiveTestMode) state.openwecLiveTestMode = {};
+  state.openwecLiveTestMode[series] = true;
+  state.autoSubTab = 'live';
+  state.isLoadingLiveAuto = true;
+  renderAutoHub();
+  await fetchOpenWecLiveSession(series, state.autoSeason || '2026', true, true);
+  state.isLoadingLiveAuto = false;
+  renderAutoHub();
+}
+
+export function stopTestOpenWecLive(series) {
+  if (state.openwecLiveTestMode) state.openwecLiveTestMode[series] = false;
+  state.autoSubTab = 'calendar';
   renderAutoHub();
 }

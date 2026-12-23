@@ -1,5 +1,5 @@
 import { state } from '../core/state.js';
-import { countryToFlagHtml, escapeHtml, escapeJsStr, formatDateFr, translateLabelFr } from '../core/utils.js?v=39';
+import { countryToFlagHtml, escapeHtml, escapeJsStr, formatDateFr, translateLabelFr } from '../core/utils.js?v=40';
 import { findCircuitInfo, hydrateCircuitSvg } from '../providers/circuits.js';
 import { renderUnifiedMotorsportLogo } from '../core/motorsport-logos.js';
 import { findOpenF1DriverMeta, getConstructorMeta, WEC_PACK_ASSETS } from '../providers/entities.js';

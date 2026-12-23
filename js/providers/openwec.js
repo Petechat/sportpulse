@@ -1,6 +1,6 @@
 import { getCache, setCache } from '../core/cache.js';
 import { state, TODAY_ISO } from '../core/state.js';
-import { formatTimeLocal, normalizeText } from '../core/utils.js?v=39';
+import { formatTimeLocal, normalizeText } from '../core/utils.js?v=40';
 import { getConstructorMeta } from './entities.js';
 
 const OPENWEC_SERIES_MAP = {
@@ -602,7 +602,7 @@ export async function fetchOpenWecSeasonStandings(series, year = '2026', force =
   return payload;
 }
 
-export async function fetchOpenWecLiveSession(series, year = '2026', force = false) {
+export async function fetchOpenWecLiveSession(series, year = '2026', force = false, allowLatestFallback = false) {
   if (!['wec', 'imsa', 'elms', 'alms'].includes(series)) return null;
   const hasKey = Boolean((state.apiConfig.openwecKey || '').trim());
   if (!hasKey) return null;
@@ -611,30 +611,57 @@ export async function fetchOpenWecLiveSession(series, year = '2026', force = fal
   if (!seriesData || !seriesData.ok || !seriesData.events.length) return null;
 
   const todayMs = new Date(`${TODAY_ISO}T12:00:00`).getTime();
-  const activeEv = seriesData.events.find((ev) => {
+  let isSimulatedTest = false;
+  let activeEv = seriesData.events.find((ev) => {
     if (!ev.isoDate) return false;
     const diff = Math.abs(new Date(`${ev.isoDate}T12:00:00`).getTime() - todayMs) / 86400000;
     return diff <= 3;
   });
+
+  if (!activeEv && allowLatestFallback) {
+    const pastEvents = seriesData.events
+      .filter((ev) => ev.openwecEventId && (!ev.isoDate || ev.isoDate <= TODAY_ISO))
+      .sort((a, b) => String(b.isoDate || '').localeCompare(String(a.isoDate || '')));
+    activeEv = pastEvents[0] || seriesData.events.find((ev) => ev.openwecEventId) || null;
+    if (activeEv) isSimulatedTest = true;
+  }
   if (!activeEv?.openwecEventId) return null;
 
   const sessRes = await fetchOpenWecSessions(seriesData.seriesKey, year, activeEv.openwecEventId, force);
   if (!sessRes.ok || !sessRes.sessions.length) return null;
 
-  const targetSess = sessRes.sessions[sessRes.sessions.length - 1];
+  const targetSess =
+    sessRes.sessions.find((s) => /race|course/i.test(String(s.session_type || s.name || s.type || ''))) ||
+    sessRes.sessions[sessRes.sessions.length - 1];
   const sessionId = targetSess.session_id || targetSess.id;
   if (!sessionId) return null;
 
-  const [resOut, rcOut] = await Promise.all([
+  const [resOut, rcOut, gapsOut] = await Promise.all([
     fetchOpenWecSessionResults(sessionId, force),
     fetchOpenWecSessionRaceControl(sessionId, force),
+    fetchOpenWecSessionGaps(sessionId, force),
   ]);
   if (!resOut.ok || !resOut.results.length) return null;
 
-  const results = resOut.results.map((r, idx) => mapOpenWecResultRow(r, idx, series));
+  const gapsMap = new Map();
+  if (Array.isArray(gapsOut)) {
+    gapsOut.forEach((g) => {
+      const c = normCar(g.car_number || g.number || g.car);
+      if (c) gapsMap.set(c, g.gap_to_leader || g.gap || g.interval || '');
+    });
+  }
+
+  const results = resOut.results.map((r, idx) => {
+    const row = mapOpenWecResultRow(r, idx, series);
+    if ((row.gap === '-' || !row.gap) && gapsMap.has(row.car)) row.gap = gapsMap.get(row.car);
+    return row;
+  });
+
   const payload = {
     source: 'openwec',
+    isSimulatedTest,
     eventName: activeEv.name,
+    eventDate: activeEv.isoDate || activeEv.date || '',
     sessionName: targetSess.name || targetSess.session_type || 'Séance',
     results,
     timeline: mapOpenWecRaceControlToTimeline(rcOut),

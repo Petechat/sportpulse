@@ -124,6 +124,8 @@ export const state = {
   openwecRoundCache: {},
   openwecStandingsCache: {},
   openwecLiveCache: {},
+  openwecLiveTestMode: {},
+  isLoadingLiveAuto: false,
   openwecAnalyticsTab: 'stints',
   autoSubTab: 'calendar',
   elmsClassFilter: 'LMP2',

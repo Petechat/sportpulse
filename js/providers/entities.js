@@ -1,6 +1,6 @@
 import { getService } from '../core/config.js';
 import { state } from '../core/state.js';
-import { normalizeText } from '../core/utils.js?v=39';
+import { normalizeText } from '../core/utils.js?v=40';
 
 const F1_LOGOS_DIR = 'assets/logos/F1';
 const WEC_PACK_DIR = 'assets/logos/WEC/WEC Leaderboard Multi Screen';

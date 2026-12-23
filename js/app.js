@@ -1,22 +1,22 @@
 import { getService } from './core/config.js';
 import { state, STORAGE_KEYS, TODAY_ISO, saveFavorites, toIsoDate } from './core/state.js';
-import { showToast } from './core/utils.js?v=39';
+import { showToast } from './core/utils.js?v=40';
 import { checkApiSportsStatus } from './providers/api-sports.js';
 import { loadDailyMatches, loadLiveMatches, loadMatchDetails, runTeamSearch } from './providers/aggregator.js';
 import { loadAutoHubData } from './providers/motorsport.js';
 import { ensureF1DriversAndSeason, isSeriesSessionActive } from './providers/motorsport-cal.js';
-import { loadWinterData } from './providers/winter.js?v=39';
+import { loadWinterData } from './providers/winter.js?v=40';
 import { loadAllNews, translateArticleEnToFr, translateAllEnglishNews } from './providers/rss.js';
 import { renderNavigation } from './views/nav.js';
 import { renderHub } from './views/hub.js';
 import { renderMasterPane, renderDetailPane } from './views/master-detail.js';
-import { loadExplorerData, renderExplorer } from './views/explorer.js?v=39';
-import { renderAutoHub, refreshAutoHub, openRoundDetail, closeRoundDetail, openCalItem, switchOpenWecSession } from './views/autohub.js?v=39';
-import { renderWinter, refreshWinter } from './views/winter.js?v=39';
+import { loadExplorerData, renderExplorer } from './views/explorer.js?v=40';
+import { renderAutoHub, refreshAutoHub, openRoundDetail, closeRoundDetail, openCalItem, switchOpenWecSession, testOpenWecLive, stopTestOpenWecLive } from './views/autohub.js?v=40';
+import { renderWinter, refreshWinter } from './views/winter.js?v=40';
 import { loadCalendarMonth, renderCalendar } from './views/calendar.js';
 import { renderNews } from './views/news.js';
 import { renderSettings, saveSettingsForm, clearAppCache } from './views/settings.js';
-import { closeModal, openAthleteModal, openCircuitModal, openCrewModal, openFavModal, openInstallModal, openTeamModal } from './views/modals.js?v=39';
+import { closeModal, openAthleteModal, openCircuitModal, openCrewModal, openFavModal, openInstallModal, openTeamModal } from './views/modals.js?v=40';
 
 function renderAll() {
   renderNavigation();
@@ -186,6 +186,8 @@ Object.assign(window, {
   setTableClass: (key, val) => { if (!state.tableClassFilters) state.tableClassFilters = {}; state.tableClassFilters[key] = val; renderAutoHub(); },
   setOwecAnalyticsTab: (t) => { state.openwecAnalyticsTab = t; renderAutoHub(); },
   switchOpenWecSession,
+  testOpenWecLive,
+  stopTestOpenWecLive,
   setImsaClass: (c) => { state.imsaClassFilter = c; renderAutoHub(); },
   setElmsClass: (c) => { state.elmsClassFilter = c; renderAutoHub(); },
   setAlmsClass: (c) => { state.almsClassFilter = c; renderAutoHub(); },
