@@ -1,5 +1,5 @@
 import { TODAY_ISO } from '../core/state.js';
-import { normalizeText } from '../core/utils.js?v=40';
+import { normalizeText } from '../core/utils.js?v=41';
 import { getConstructorMeta } from './entities.js';
 import {
   ALMS_2026_DATA,

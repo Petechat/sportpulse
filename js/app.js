@@ -1,22 +1,22 @@
 import { getService } from './core/config.js';
 import { state, STORAGE_KEYS, TODAY_ISO, saveFavorites, toIsoDate } from './core/state.js';
-import { showToast } from './core/utils.js?v=40';
+import { showToast } from './core/utils.js?v=41';
 import { checkApiSportsStatus } from './providers/api-sports.js';
 import { loadDailyMatches, loadLiveMatches, loadMatchDetails, runTeamSearch } from './providers/aggregator.js';
 import { loadAutoHubData } from './providers/motorsport.js';
 import { ensureF1DriversAndSeason, isSeriesSessionActive } from './providers/motorsport-cal.js';
-import { loadWinterData } from './providers/winter.js?v=40';
+import { loadWinterData } from './providers/winter.js?v=41';
 import { loadAllNews, translateArticleEnToFr, translateAllEnglishNews } from './providers/rss.js';
 import { renderNavigation } from './views/nav.js';
 import { renderHub } from './views/hub.js';
 import { renderMasterPane, renderDetailPane } from './views/master-detail.js';
-import { loadExplorerData, renderExplorer } from './views/explorer.js?v=40';
-import { renderAutoHub, refreshAutoHub, openRoundDetail, closeRoundDetail, openCalItem, switchOpenWecSession, testOpenWecLive, stopTestOpenWecLive } from './views/autohub.js?v=40';
-import { renderWinter, refreshWinter } from './views/winter.js?v=40';
+import { loadExplorerData, renderExplorer } from './views/explorer.js?v=41';
+import { renderAutoHub, refreshAutoHub, openRoundDetail, closeRoundDetail, openCalItem, switchOpenWecSession, testOpenWecLive, stopTestOpenWecLive } from './views/autohub.js?v=41';
+import { renderWinter, refreshWinter } from './views/winter.js?v=41';
 import { loadCalendarMonth, renderCalendar } from './views/calendar.js';
 import { renderNews } from './views/news.js';
 import { renderSettings, saveSettingsForm, clearAppCache } from './views/settings.js';
-import { closeModal, openAthleteModal, openCircuitModal, openCrewModal, openFavModal, openInstallModal, openTeamModal } from './views/modals.js?v=40';
+import { closeModal, openAthleteModal, openCircuitModal, openCrewModal, openFavModal, openInstallModal, openTeamModal } from './views/modals.js?v=41';
 
 function renderAll() {
   renderNavigation();

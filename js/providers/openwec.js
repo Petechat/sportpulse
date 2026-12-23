@@ -1,6 +1,6 @@
 import { getCache, setCache } from '../core/cache.js';
 import { state, TODAY_ISO } from '../core/state.js';
-import { formatTimeLocal, normalizeText } from '../core/utils.js?v=40';
+import { formatTimeLocal, normalizeText } from '../core/utils.js?v=41';
 import { getConstructorMeta } from './entities.js';
 
 const OPENWEC_SERIES_MAP = {
@@ -10,36 +10,30 @@ const OPENWEC_SERIES_MAP = {
   alms: ['alms', 'asian-le-mans-series'],
 };
 
-function getOpenWecBase() {
+function getOpenWecBases() {
   const workerBase = (state.apiConfig.workerUrl || '').trim().replace(/\/+$/, '');
-  return workerBase ? `${workerBase}/openwec` : 'https://api.openwec.com';
+  const list = [];
+  if (workerBase) list.push({ url: `${workerBase}/openwec`, via: 'Worker' });
+  list.push({ url: 'https://api.openwec.com', via: 'Direct' });
+  return list;
 }
 
-function getOpenWecHeaders() {
+function getOpenWecHeaders(includeBearer = true) {
   const owecKey = (state.apiConfig.openwecKey || '').trim();
   const headers = { Accept: 'application/json' };
   if (owecKey) {
     headers['x-api-key'] = owecKey;
-    headers['Authorization'] = `Bearer ${owecKey}`;
+    if (includeBearer) headers['Authorization'] = `Bearer ${owecKey}`;
   }
   return headers;
 }
 
-async function openWecFetch(path, ttlMs = 600000, force = false) {
-  const cleanPath = path.startsWith('/') ? path : `/${path}`;
-  const hasKey = Boolean((state.apiConfig.openwecKey || '').trim());
-  const cacheId = `openwec:v2:${hasKey ? 'auth' : 'pub'}:${cleanPath}`;
-
-  if (!force) {
-    const cached = await getCache(cacheId);
-    if (cached !== null) return { ok: true, data: cached, cached: true };
-  }
-
+async function trySingleOpenWecFetch(baseUrl, cleanPath, includeBearer) {
   const c = new AbortController();
-  const t = setTimeout(() => c.abort(), 5000);
+  const t = setTimeout(() => c.abort(), 10000);
   try {
-    const res = await fetch(`${getOpenWecBase()}${cleanPath}`, {
-      headers: getOpenWecHeaders(),
+    const res = await fetch(`${baseUrl}${cleanPath}`, {
+      headers: getOpenWecHeaders(includeBearer),
       signal: c.signal,
     });
     if (res.status === 401 || res.status === 403) {
@@ -49,13 +43,70 @@ async function openWecFetch(path, ttlMs = 600000, force = false) {
       return { ok: false, status: res.status, data: null };
     }
     const data = await res.json();
-    await setCache(cacheId, data, ttlMs);
-    return { ok: true, data };
+    return { ok: true, status: res.status, data };
   } catch (e) {
-    return { ok: false, error: e?.message || 'Erreur réseau', data: null };
+    return { ok: false, networkError: true, error: e?.name === 'AbortError' ? 'Timeout (10s)' : (e?.message || 'Erreur réseau / CORS'), data: null };
   } finally {
     clearTimeout(t);
   }
+}
+
+async function openWecFetch(path, ttlMs = 600000, force = false) {
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  const hasKey = Boolean((state.apiConfig.openwecKey || '').trim());
+  const cacheId = `openwec:v3:${hasKey ? 'auth' : 'pub'}:${cleanPath}`;
+
+  if (!force) {
+    const cached = await getCache(cacheId);
+    if (cached !== null) return { ok: true, data: cached, cached: true };
+  }
+
+  let lastErr = { ok: false, error: 'Erreur inconnue', data: null };
+  for (const base of getOpenWecBases()) {
+    let out = await trySingleOpenWecFetch(base.url, cleanPath, true);
+    if (!out.ok && out.networkError && hasKey) {
+      // Réessayer sans Authorization (certaines config CORS n'autorisent que x-api-key)
+      out = await trySingleOpenWecFetch(base.url, cleanPath, false);
+    }
+    if (out.ok) {
+      state.openwecLastStatus = { ok: true, status: out.status, via: base.via, path: cleanPath };
+      await setCache(cacheId, out.data, ttlMs);
+      return { ok: true, data: out.data, via: base.via };
+    }
+    lastErr = { ...out, via: base.via, path: cleanPath };
+    if (out.requiresKey) break;
+  }
+
+  state.openwecLastStatus = {
+    ok: false,
+    requiresKey: Boolean(lastErr.requiresKey),
+    status: lastErr.status || 0,
+    error: lastErr.error || (lastErr.status ? `HTTP ${lastErr.status}` : 'Inaccessible'),
+    via: lastErr.via || '',
+    path: cleanPath,
+  };
+  return lastErr;
+}
+
+export async function testOpenWecConnection() {
+  const res = await openWecFetch('/api/v1/series', 60 * 1000, true);
+  if (!res.ok) {
+    return {
+      ok: false,
+      status: res.status || 0,
+      requiresKey: Boolean(res.requiresKey),
+      error: res.requiresKey ? 'Clé refusée (HTTP ' + (res.status || 401) + ')' : (res.error || `HTTP ${res.status || '?'}`),
+      via: res.via || '',
+    };
+  }
+  const raw = res.data;
+  const list = Array.isArray(raw) ? raw : (raw?.series || raw?.items || raw?.data || []);
+  return {
+    ok: true,
+    via: res.via || 'Direct',
+    seriesCount: Array.isArray(list) ? list.length : 0,
+    seriesKeys: (Array.isArray(list) ? list : []).map((s) => s.series_key || s.key || s.slug || s.name || s.id).filter(Boolean).slice(0, 6),
+  };
 }
 
 export async function fetchOpenWecSeries(force = false) {
@@ -379,11 +430,20 @@ export async function fetchOpenWecRoundDetail(series, season = '2026', ev = {}, 
   if (!seriesData || !seriesData.ok || !seriesData.events.length) return null;
 
   const targetNorm = normalizeText(ev.name || '');
-  const matchedEv = seriesData.events.find((e) =>
-    (ev.openwecEventId && e.openwecEventId === ev.openwecEventId) ||
-    Number(e.rd) === Number(ev.rd) ||
-    (targetNorm && normalizeText(e.name).includes(targetNorm.slice(0, 8)))
-  );
+  const circuitNorm = normalizeText(ev.circuit || '');
+  const evMs = ev.isoDate ? new Date(`${ev.isoDate}T12:00:00`).getTime() : NaN;
+  const matchedEv = seriesData.events.find((e) => {
+    if (ev.openwecEventId && e.openwecEventId === ev.openwecEventId) return true;
+    if (ev.isoDate && e.isoDate) {
+      const diff = Math.abs(new Date(`${e.isoDate}T12:00:00`).getTime() - evMs) / 86400000;
+      if (!isNaN(diff) && diff <= 4) return true;
+    }
+    const en = normalizeText(e.name || '');
+    const ec = normalizeText(e.circuit || '');
+    if (targetNorm && en && (en.includes(targetNorm.slice(0, 7)) || targetNorm.includes(en.slice(0, 7)))) return true;
+    if (circuitNorm && ec && (ec.includes(circuitNorm.slice(0, 7)) || circuitNorm.includes(ec.slice(0, 7)))) return true;
+    return Number(e.rd) === Number(ev.rd);
+  });
   if (!matchedEv?.openwecEventId) return null;
 
   const sessRes = await fetchOpenWecSessions(seriesData.seriesKey, season, matchedEv.openwecEventId, force);

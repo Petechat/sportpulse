@@ -124,6 +124,7 @@ export const state = {
   openwecRoundCache: {},
   openwecStandingsCache: {},
   openwecLiveCache: {},
+  openwecLastStatus: null,
   openwecLiveTestMode: {},
   isLoadingLiveAuto: false,
   openwecAnalyticsTab: 'stints',

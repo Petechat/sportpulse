@@ -1,11 +1,11 @@
 import { SPORT_LIST, getService, getLeagueKey } from '../core/config.js';
 import { state, TODAY_ISO, toIsoDate } from '../core/state.js';
-import { escapeHtml, escapeJsStr, formatDateFr, normalizeText } from '../core/utils.js?v=40';
+import { escapeHtml, escapeJsStr, formatDateFr, normalizeText } from '../core/utils.js?v=41';
 import { fetchEspnScoreboard } from '../providers/espn.js';
 import { fetchOpenLigaMonth } from '../providers/openligadb.js';
 import { fetchMlbMonth, fetchNhlMonth } from '../providers/us-leagues.js';
 import { fetchF1CalendarForMonth, getStaticMotorsportCalendarEvents } from '../providers/motorsport.js';
-import { fetchWinterCalendarForMonth } from '../providers/winter.js?v=40';
+import { fetchWinterCalendarForMonth } from '../providers/winter.js?v=41';
 import { fetchDartsMonthEvents } from '../providers/darts.js';
 import { apiSportsFetch, parseFootballFixture } from '../providers/api-sports.js';
 import { isEventFavorite } from './hub.js';

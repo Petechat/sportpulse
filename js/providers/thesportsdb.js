@@ -1,6 +1,6 @@
 import { getCache, setCache } from '../core/cache.js';
 import { getService } from '../core/config.js';
-import { normalizeText } from '../core/utils.js?v=40';
+import { normalizeText } from '../core/utils.js?v=41';
 
 const TSDB_BASE = 'https://www.thesportsdb.com/api/v1/json/123';
 

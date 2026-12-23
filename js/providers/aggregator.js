@@ -1,14 +1,14 @@
 import { SPORT_LIST, getService, findLeagueMeta, getLeagueKey } from '../core/config.js';
 import { getCache, setCache } from '../core/cache.js';
 import { state, TODAY_ISO } from '../core/state.js';
-import { isoToEspnDate, normalizeText } from '../core/utils.js?v=40';
+import { isoToEspnDate, normalizeText } from '../core/utils.js?v=41';
 import { apiSportsFetch, parseFootballFixture, parseGenericApiGame, parseF1ApiRace } from './api-sports.js';
 import { fetchEspnScoreboard, fetchEspnStandings, fetchEspnSummary } from './espn.js';
 import { fetchOpenLigaMatches, fetchOpenLigaStandings } from './openligadb.js';
 import { fetchMlbGames, fetchNhlStandings } from './us-leagues.js';
 import { fetchOpenDotaProMatches, fetchLichessBroadcasts, fetchFootballDataStandings, fetchBalldontlieNbaFallback } from './extra-sports.js';
 import { fetchDartsEventsByDate, fetchDartsLiveMatches, fetchDartsStandings, fetchDartsMatchDetails } from './darts.js';
-import { fetchWinterEventsByDate } from './winter.js?v=40';
+import { fetchWinterEventsByDate } from './winter.js?v=41';
 
 export async function loadDailyMatches(force = false) {
   const dateIso = state.selectedDate;

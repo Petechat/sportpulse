@@ -1,12 +1,12 @@
 import { SPORT_LIST, getLeagueKey, getService } from '../core/config.js';
 import { state } from '../core/state.js';
-import { countryToFlagHtml, escapeHtml, escapeJsStr, translateLabelFr } from '../core/utils.js?v=40';
+import { countryToFlagHtml, escapeHtml, escapeJsStr, translateLabelFr } from '../core/utils.js?v=41';
 import { fetchF1DriverSeasonHistory } from '../providers/f1-history.js';
 import { getSeriesDriverOrCrewHistory } from '../providers/motorsport-history.js';
 import { loadRealCircuitTrack, resolveCircuitInfo } from '../providers/circuits.js';
 import { findOpenF1DriverMeta, getConstructorMeta } from '../providers/entities.js';
 import { fetchCrewPortraits, fetchTeamProfileAndRoster, lookupPlayerPortrait } from '../providers/thesportsdb.js';
-import { fetchOpenWecDriverHistory, fetchOpenWecSessionCarLaps, fetchOpenWecTeamHistory } from '../providers/openwec.js?v=40';
+import { fetchOpenWecDriverHistory, fetchOpenWecSessionCarLaps, fetchOpenWecTeamHistory } from '../providers/openwec.js?v=41';
 
 export function openModal(html) {
   const modal = document.getElementById('universal-modal');

@@ -1,5 +1,5 @@
 import { state } from '../core/state.js';
-import { countryToFlagHtml, escapeHtml, escapeJsStr, formatDateFr, translateLabelFr } from '../core/utils.js?v=40';
+import { countryToFlagHtml, escapeHtml, escapeJsStr, formatDateFr, translateLabelFr } from '../core/utils.js?v=41';
 import { findCircuitInfo, hydrateCircuitSvg } from '../providers/circuits.js';
 import { renderUnifiedMotorsportLogo } from '../core/motorsport-logos.js';
 import { findOpenF1DriverMeta, getConstructorMeta, WEC_PACK_ASSETS } from '../providers/entities.js';
@@ -1829,9 +1829,30 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
     </div>
   ` : '';
 
+  const isOwecSeries = ['wec', 'imsa', 'elms', 'alms'].includes(series);
+  const hasOwecKey = Boolean((state.apiConfig.openwecKey || '').trim());
+  let owecDiagHtml = '';
+  if (isOwecSeries && detailData?.source !== 'openwec') {
+    const st = state.openwecLastStatus;
+    const reason = !hasOwecKey
+      ? 'Clé API OpenWEC non renseignée (Paramètres → OpenWEC API).'
+      : st && !st.ok
+        ? `OpenWEC : ${st.error || `HTTP ${st.status}`}${st.via ? ` (${st.via})` : ''}`
+        : `Aucune donnée OpenWEC disponible pour cette manche (${season}). Affichage des données locales.`;
+    owecDiagHtml = `
+      <div class="px-3.5 py-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="font-bold text-amber-300">ℹ ${escapeHtml(reason)}</span>
+        <div class="flex items-center gap-2">
+          ${!hasOwecKey ? `<button onclick="setView('settings')" class="px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 font-black text-[10px]">Configurer la clé</button>` : `<button onclick="refreshAutoHub()" class="px-2.5 py-1 rounded-full bg-slate-800 text-white font-bold text-[10px]">Réessayer OpenWEC</button>`}
+        </div>
+      </div>
+    `;
+  }
+
   return `
     <div class="space-y-5">
       ${headerHtml}
+      ${owecDiagHtml}
       ${owecSessionTabsHtml}
       ${classTabsHtml}
 
@@ -1853,7 +1874,7 @@ export function renderPastRoundDetailView(roundCtx, detailData, isLoading = fals
             </div>
           </div>
         </div>
-      ` : renderSeriesStartingGrid(series, gridDetail.grid, season, ev.rd, gridOptions)}
+      ` : renderSeriesStartingGrid(series, effectiveGrid, season, ev.rd, gridOptions)}
 
       ${arrivalHtml}
 

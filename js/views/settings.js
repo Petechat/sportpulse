@@ -1,6 +1,6 @@
 import { clearAllCache, getCacheStats } from '../core/cache.js';
 import { saveApiConfig, state } from '../core/state.js';
-import { escapeHtml, showToast } from '../core/utils.js?v=40';
+import { escapeHtml, showToast } from '../core/utils.js?v=41';
 import { checkApiSportsStatus } from '../providers/api-sports.js';
 import { testSportsApiProKey } from '../providers/darts.js';
 
@@ -243,6 +243,10 @@ export async function saveSettingsForm(testKey = false) {
     if (state.apiConfig.sportsApiProKey) {
       const sap = await testSportsApiProKey(state.apiConfig.sportsApiProKey);
       msgs.push(sap.ok ? `SportsAPI Pro OK (${sap.liveCount} direct)` : `SportsAPI Pro : ${sap.error}`);
+    }
+    if (state.apiConfig.openwecKey) {
+      const ow = await testOpenWecConnection();
+      msgs.push(ow.ok ? `OpenWEC OK (${ow.seriesCount} séries via ${ow.via})` : `OpenWEC : ${ow.error}`);
     }
     showToast(msgs.length ? msgs.join(' • ') : 'Paramètres enregistrés');
   } else {

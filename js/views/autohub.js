@@ -1,10 +1,10 @@
 import { state, TODAY_ISO } from '../core/state.js';
-import { countryToFlagHtml, escapeHtml, escapeJsStr, formatDateFr } from '../core/utils.js?v=40';
+import { countryToFlagHtml, escapeHtml, escapeJsStr, formatDateFr } from '../core/utils.js?v=41';
 import { findCircuitInfo, hydrateCircuitSvg } from '../providers/circuits.js';
 import { renderUnifiedMotorsportLogo } from '../core/motorsport-logos.js';
 import { getConstructorMeta } from '../providers/entities.js';
 import { fetchF1RoundDetail } from '../providers/f1-history.js';
-import { fetchOpenWecLiveSession, fetchOpenWecRoundDetail, fetchOpenWecSessionSwitch } from '../providers/openwec.js?v=40';
+import { fetchOpenWecLiveSession, fetchOpenWecRoundDetail, fetchOpenWecSessionSwitch } from '../providers/openwec.js?v=41';
 import { NASCAR_2026_DATA } from '../providers/motorsport-history.js';
 import {
   ALMS_2026_DATA,
@@ -35,7 +35,7 @@ import {
   renderNascarStandings,
   renderPastRoundDetailView,
   renderWecTimingTower,
-} from './motorsport-tv.js?v=40';
+} from './motorsport-tv.js?v=41';
 
 const SERIES_BRANDING = {
   f1: {
